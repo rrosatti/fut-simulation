@@ -99,6 +99,9 @@ export interface Player {
   injured: boolean;
   condition: number;
   injuryWeeks: number;
+  yellowCards: number;
+  redCards: number;
+  suspensionWeeks: number;
   superstar: boolean;
 }
 
@@ -123,6 +126,10 @@ export interface MatchResult {
   homeShots: number;
   awayShots: number;
   possession: [number, number];
+  homeYellowCards?: number;
+  awayYellowCards?: number;
+  homeRedCards?: number;
+  awayRedCards?: number;
   matchday?: number;
   competition?: string;
 }

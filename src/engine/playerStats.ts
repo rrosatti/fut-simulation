@@ -19,3 +19,19 @@ export function applyMatchPlayerStats(players: Player[], results: MatchResult[],
     return awayId ? addTeamStats(withHome, awayId, result.awayGoals) : withHome;
   }, players);
 }
+
+export function applyMatchDiscipline(players: Player[], results: MatchResult[], clubs: Club[]): Player[] {
+  return results.reduce((current, result) => {
+    const homeId = clubs.find((club) => club.name === result.homeClub)?.id;
+    const awayId = clubs.find((club) => club.name === result.awayClub)?.id;
+    const updateTeam = (roster: Player[], clubId: string | undefined, yellows: number, reds: number): Player[] => {
+      if (!clubId) return roster;
+      const defenders = roster.filter((player) => player.clubId === clubId && ['CB', 'DM', 'LB', 'RB'].includes(player.position)).sort((first, second) => second.level - first.level);
+      return roster.map((player) => {
+        if (player.id === defenders[0]?.id) return { ...player, yellowCards: player.yellowCards + yellows, redCards: player.redCards + reds, suspensionWeeks: reds > 0 ? Math.max(player.suspensionWeeks, 2) : player.suspensionWeeks };
+        return player;
+      });
+    };
+    return updateTeam(updateTeam(current, homeId, result.homeYellowCards || 0, result.homeRedCards || 0), awayId, result.awayYellowCards || 0, result.awayRedCards || 0);
+  }, players);
+}

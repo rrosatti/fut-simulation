@@ -16,7 +16,7 @@ import { seedScouts } from './data/scouts';
 import { seedCoaches } from './data/coaches';
 import { seedPlayers } from './data/players';
 import { generateLeagueFixtures } from './engine/fixtureGenerator';
-import { applyMatchPlayerStats } from './engine/playerStats';
+import { applyMatchDiscipline, applyMatchPlayerStats } from './engine/playerStats';
 
 function App(): JSX.Element {
   const [saves, setSaves] = useState<CareerSave[]>(listSaves);
@@ -45,7 +45,7 @@ function App(): JSX.Element {
     const alreadyPlayed = save.fixtures.some((fixture) => fixture.result?.homeClub === recorded.homeClub && fixture.result?.awayClub === recorded.awayClub);
     if (alreadyPlayed) return notify('That fixture has already been recorded.');
     const fixtures = save.fixtures.map((fixture) => fixture.result ? fixture : fixture.homeClubId === clubs.find((club) => club.name === recorded.homeClub)?.id && fixture.awayClubId === clubs.find((club) => club.name === recorded.awayClub)?.id && fixture.matchday === recorded.matchday ? { ...fixture, played: true, result: recorded } : fixture);
-    const next = saves.map((item) => item.id === saveId ? { ...item, matchHistory: [...item.matchHistory, recorded], leagueTable: applyMatchToTable(item.leagueTable, recorded), fixtures, players: applyMatchPlayerStats(item.players, [recorded], clubs) } : item);
+    const next = saves.map((item) => item.id === saveId ? { ...item, matchHistory: [...item.matchHistory, recorded], leagueTable: applyMatchToTable(item.leagueTable, recorded), fixtures, players: applyMatchDiscipline(applyMatchPlayerStats(item.players, [recorded], clubs), [recorded], clubs) } : item);
     setSaves(next);
     saveCareers(next);
   };

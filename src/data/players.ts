@@ -35,6 +35,9 @@ export const seedPlayers: Player[] = clubs.flatMap((club, clubIndex) =>
       injured: false,
       condition: 82 + ((clubIndex + playerIndex * 5) % 18),
       injuryWeeks: 0,
+      yellowCards: 0,
+      redCards: 0,
+      suspensionWeeks: 0,
       superstar: level >= 80,
     };
   }),

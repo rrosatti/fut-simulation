@@ -18,6 +18,10 @@ export function simulateMatch(home: Club, away: Club): MatchResult {
   const homeGoals = goalsFor(clamp(0.55 + homeShare * 1.55, 0.65, 2.45));
   const awayGoals = goalsFor(clamp(0.35 + (1 - homeShare) * 1.35, 0.45, 2.05));
   const homePossession = clamp(Math.round(45 + (home.level - away.level) * 0.22 + 4), 35, 65);
+  const homeYellowCards = Math.floor(Math.random() * 3);
+  const awayYellowCards = Math.floor(Math.random() * 3);
+  const homeRedCards = Math.random() < 0.04 ? 1 : 0;
+  const awayRedCards = Math.random() < 0.04 ? 1 : 0;
 
   return {
     homeClub: home.name,
@@ -26,6 +30,10 @@ export function simulateMatch(home: Club, away: Club): MatchResult {
     awayGoals,
     homeShots: 7 + Math.floor(Math.random() * 10) + homeGoals * 2,
     awayShots: 6 + Math.floor(Math.random() * 9) + awayGoals * 2,
-    possession: [homePossession, 100 - homePossession]
+    possession: [homePossession, 100 - homePossession],
+    homeYellowCards,
+    awayYellowCards,
+    homeRedCards,
+    awayRedCards
   };
 }

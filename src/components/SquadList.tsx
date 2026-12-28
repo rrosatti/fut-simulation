@@ -24,6 +24,7 @@ export function SquadList({ players }: SquadListProps): JSX.Element {
             <th>AGE</th>
             <th>LVL</th>
             <th>FIT</th>
+            <th>CARDS</th>
             <th>G</th>
             <th>A</th>
             <th>VALUE</th>
@@ -47,6 +48,7 @@ export function SquadList({ players }: SquadListProps): JSX.Element {
                 <b>{player.level}</b>
               </td>
               <td className={player.condition < 70 ? "injured" : "available"}>{player.condition}%</td>
+              <td>{player.yellowCards}Y / {player.redCards}R{player.suspensionWeeks > 0 && ' · Susp.'}</td>
               <td>{player.goals}</td>
               <td>{player.assists}</td>
               <td>£{player.marketValue}m</td>
