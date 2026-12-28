@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import './styles.css';
 import { clubs } from './data/clubs';
 import { createCareer, listSaves, saveCareers } from './data/saves';
@@ -13,15 +14,14 @@ const seedRows: Array<[string, number, number, number, number, number, number]> 
 const seedTable: LeagueRow[] = seedRows.map(([club, played, won, drawn, lost, points, gd], pos): LeagueRow => ({ pos: pos + 1, club, played, won, drawn, lost, points, gd }));
 
 function App(): JSX.Element {
-  const [screen, setScreen] = useState<'home' | 'dashboard'>('home');
   const [saves, setSaves] = useState<CareerSave[]>(listSaves);
   const [manager, setManager] = useState<string>('');
   const [selectedClubId, setSelectedClubId] = useState<string>(clubs[0].id);
   const [saveName, setSaveName] = useState<string>('');
-  const [activeSave, setActiveSave] = useState<CareerSave | null>(null);
   const [toast, setToast] = useState<string>('');
   const club = clubs.find((item) => item.id === selectedClubId) || clubs[0];
   const clubTable = useMemo(() => seedTable.map((row) => row.club === club.name ? { ...row, club: club.name } : row), [club.name]);
+  const navigate = useNavigate();
 
   const notify = (message: string): void => { setToast(message); window.setTimeout(() => setToast(''), 2600); };
   const createSave = (): void => {
@@ -30,14 +30,24 @@ function App(): JSX.Element {
     const next = [item, ...saves];
     setSaves(next);
     saveCareers(next);
-    setActiveSave(item);
-    setScreen('dashboard');
+    navigate(`/career/${item.id}`);
   };
-  const openSave = (item: CareerSave): void => { setActiveSave(item); setSelectedClubId(item.clubId); setScreen('dashboard'); };
+  const openSave = (item: CareerSave): void => { setSelectedClubId(item.clubId); navigate(`/career/${item.id}`); };
 
-  return screen === 'dashboard'
-    ? <DashboardPage club={club} manager={activeSave?.manager} save={activeSave} table={clubTable} clubs={clubs} onHome={() => setScreen('home')} onToast={notify} />
-    : <><HomePage clubs={clubs} saves={saves} manager={manager} saveName={saveName} selectedClubId={selectedClubId} onManagerChange={setManager} onSaveNameChange={setSaveName} onClubChange={setSelectedClubId} onCreateCareer={createSave} onOpenSave={openSave} />{toast && <div className="toast">{toast}</div>}</>;
+  return <><Routes>
+    <Route path="/" element={<HomePage clubs={clubs} saves={saves} manager={manager} saveName={saveName} selectedClubId={selectedClubId} onManagerChange={setManager} onSaveNameChange={setSaveName} onClubChange={setSelectedClubId} onCreateCareer={createSave} onOpenSave={openSave} />} />
+    <Route path="/career/:saveId" element={<CareerRoute saves={saves} clubs={clubs} table={clubTable} onHome={() => navigate('/')} onToast={notify} />} />
+    <Route path="*" element={<Navigate to="/" replace />} />
+  </Routes>{toast && <div className="toast">{toast}</div>}</>;
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+interface CareerRouteProps { saves: CareerSave[]; clubs: typeof clubs; table: LeagueRow[]; onHome: () => void; onToast: (message: string) => void }
+function CareerRoute({ saves, clubs: availableClubs, table, onHome, onToast }: CareerRouteProps): JSX.Element {
+  const { saveId } = useParams<{ saveId: string }>();
+  const save = saves.find((item) => item.id === saveId) || null;
+  if (!save) return <Navigate to="/" replace />;
+  const club = availableClubs.find((item) => item.id === save.clubId) || availableClubs[0];
+  return <DashboardPage club={club} manager={save.manager} save={save} table={table} clubs={availableClubs} onHome={onHome} onToast={onToast} />;
+}
+
+createRoot(document.getElementById('root')!).render(<BrowserRouter><App /></BrowserRouter>);
