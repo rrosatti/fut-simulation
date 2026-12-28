@@ -1,0 +1,21 @@
+import type { Club, MatchResult, Player } from '../types';
+
+function addTeamStats(players: Player[], clubId: string, goals: number): Player[] {
+  if (goals <= 0) return players;
+  const scorers = players.filter((player) => player.clubId === clubId && (player.position === 'FW' || player.position === 'WG')).sort((first, second) => second.level - first.level);
+  const assister = players.filter((player) => player.clubId === clubId && player.position === 'WG').sort((first, second) => second.level - first.level)[0];
+  return players.map((player) => {
+    if (player.id === scorers[0]?.id) return { ...player, goals: player.goals + goals, assists: player.assists + (assister?.id === player.id ? 0 : goals) };
+    if (player.id === assister?.id) return { ...player, assists: player.assists + goals };
+    return player;
+  });
+}
+
+export function applyMatchPlayerStats(players: Player[], results: MatchResult[], clubs: Club[]): Player[] {
+  return results.reduce((current, result) => {
+    const homeId = clubs.find((club) => club.name === result.homeClub)?.id;
+    const awayId = clubs.find((club) => club.name === result.awayClub)?.id;
+    const withHome = homeId ? addTeamStats(current, homeId, result.homeGoals) : current;
+    return awayId ? addTeamStats(withHome, awayId, result.awayGoals) : withHome;
+  }, players);
+}

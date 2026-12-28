@@ -1,6 +1,7 @@
 import { applyMatchToTable } from './leagueTable';
 import { simulateMatch } from './matchSimulation';
 import { generateLeagueFixtures } from './fixtureGenerator';
+import { applyMatchPlayerStats } from './playerStats';
 import type { CareerSave, Club, MatchResult } from '../types';
 
 export interface AdvanceMatchdayResult {
@@ -34,11 +35,12 @@ export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchda
   });
   const activeClubIds = new Set(fixtures.flatMap((fixture) => [fixture.homeClubId, fixture.awayClubId]));
   const players = save.players.map((player) => ({ ...player, condition: activeClubIds.has(player.clubId) ? Math.max(55, player.condition - 5) : Math.min(100, player.condition + 2) }));
+  const playerStats = applyMatchPlayerStats(players, results, clubs);
   const date = new Date(`${save.currentDate}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + 7);
 
   return {
-    save: { ...save, currentMatchday: save.currentMatchday + 1, currentDate: date.toISOString().slice(0, 10), leagueTable, fixtures: playedFixtures, players, matchHistory: [...save.matchHistory, ...results] },
+    save: { ...save, currentMatchday: save.currentMatchday + 1, currentDate: date.toISOString().slice(0, 10), leagueTable, fixtures: playedFixtures, players: playerStats, matchHistory: [...save.matchHistory, ...results] },
     results
   };
 }
