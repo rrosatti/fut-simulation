@@ -23,6 +23,7 @@ export interface CareerSave {
   offers: TransferOffer[];
   currentMatchday: number;
   currentDate: string;
+  cupMatches: CupMatch[];
 }
 
 export interface LeagueRow {
@@ -47,6 +48,10 @@ export interface CupMatch {
   awayClubId?: string;
   homeLabel?: string;
   awayLabel?: string;
+  status: 'scheduled' | 'played';
+  homeGoals?: number;
+  awayGoals?: number;
+  winnerClubId?: string;
 }
 
 export type PlayerPosition = 'GK' | 'LB' | 'RB' | 'CB' | 'DM' | 'MD' | 'WG' | 'FW';

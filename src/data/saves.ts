@@ -1,12 +1,14 @@
 import type { CareerSave } from '../types';
 import { seedLeagueTable } from './league';
+import { createCupBracket } from '../engine/cup';
+import { clubs } from './clubs';
 
 const STORAGE_KEY = 'fut-simulator-saves';
 
 export function listSaves(): CareerSave[] {
   try {
     const saves = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') as Partial<CareerSave>[];
-    return saves.map((save): CareerSave => ({ ...save, matchHistory: save.matchHistory || [], leagueTable: save.leagueTable || seedLeagueTable, offers: save.offers || [], currentMatchday: save.currentMatchday || 1, currentDate: save.currentDate || '2025-08-16' } as CareerSave));
+    return saves.map((save): CareerSave => ({ ...save, matchHistory: save.matchHistory || [], leagueTable: save.leagueTable || seedLeagueTable, offers: save.offers || [], currentMatchday: save.currentMatchday || 1, currentDate: save.currentDate || '2025-08-16', cupMatches: save.cupMatches || createCupBracket(clubs) } as CareerSave));
   } catch {
     return [];
   }
@@ -16,7 +18,7 @@ export function saveCareers(saves: CareerSave[]): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(saves));
 }
 
-export function createCareer({ name, manager, clubId, leagueTable }: Pick<CareerSave, 'name' | 'manager' | 'clubId' | 'leagueTable'>): CareerSave {
+export function createCareer({ name, manager, clubId, leagueTable, cupMatches }: Pick<CareerSave, 'name' | 'manager' | 'clubId' | 'leagueTable' | 'cupMatches'>): CareerSave {
   return {
     id: crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`,
     name: name.trim(),
@@ -28,6 +30,7 @@ export function createCareer({ name, manager, clubId, leagueTable }: Pick<Career
     leagueTable,
     offers: [],
     currentMatchday: 1,
-    currentDate: '2025-08-16'
+    currentDate: '2025-08-16',
+    cupMatches
   };
 }
