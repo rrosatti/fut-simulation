@@ -1,0 +1,13 @@
+.transfer-panel { overflow: hidden; }
+.transfer-list { border-top: 1px solid #edf0ec; }
+.transfer-row { display: grid; grid-template-columns: 1.5fr .7fr .55fr .65fr auto 18px; gap: 14px; align-items: center; padding: 15px 20px; border-bottom: 1px solid #f0f2ef; font-size: 12px; }
+.transfer-player strong, .transfer-player span { display: block; }
+.transfer-player strong { color: #252a26; }
+.transfer-player span, .transfer-age { color: #7d867e; font-size: 11px; margin-top: 3px; }
+.transfer-club { display: flex; align-items: center; gap: 7px; color: #606960; }
+.transfer-value { color: #252a26; }
+.approach-button { border: 1px solid #efc5ca; background: #fff5f5; color: #c44755; border-radius: 4px; padding: 8px 10px; display: flex; gap: 6px; align-items: center; cursor: pointer; font-size: 11px; }
+.approach-button:hover { background: #d54c5c; color: #fff; }
+.transfer-arrow { color: #b0b7b0; }
+@media(max-width:850px) { .transfer-row { grid-template-columns: 1.4fr .7fr .6fr auto; } .transfer-arrow { display: none; } }
+@media(max-width:620px) { .transfer-row { grid-template-columns: 1fr auto; gap: 8px; } .transfer-club, .transfer-age { display: none; } }

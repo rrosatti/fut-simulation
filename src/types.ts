@@ -33,7 +33,7 @@ export interface LeagueRow {
   gd: number;
 }
 
-export type DashboardTab = 'Overview' | 'Squad' | 'Fixtures' | 'Finances';
+export type DashboardTab = 'Overview' | 'Squad' | 'Fixtures' | 'Transfers' | 'Finances';
 
 export type PlayerPosition = 'GK' | 'LB' | 'RB' | 'CB' | 'DM' | 'MD' | 'WG' | 'FW';
 
