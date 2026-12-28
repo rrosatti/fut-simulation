@@ -1,34 +1,37 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowRight, CalendarDays, ChevronDown, CircleDollarSign, Flag, LayoutDashboard, Plus, Save, Shield, Trophy, Users, X } from 'lucide-react';
+import { ArrowRight, CalendarDays, CircleDollarSign, LayoutDashboard, Save, Shield, Trophy, Users, X, type LucideIcon } from 'lucide-react';
 import './styles.css';
 import { clubs } from './data/clubs';
 import { createCareer, listSaves, saveCareers } from './data/saves';
+import type { CareerSave, Club, DashboardTab, LeagueRow } from './types';
 
-const seedTable = [
+const seedRows: Array<[string, number, number, number, number, number, number]> = [
   ['Northbridge FC', 12, 9, 2, 1, 29, 27], ['Lakeside Athletic', 12, 8, 2, 2, 26, 19], ['Redmont United', 12, 6, 3, 3, 21, 12], ['Oakvale Rovers', 12, 5, 2, 5, 17, -1], ['Harbor Town', 12, 3, 2, 7, 11, -9], ['Verdant City', 12, 1, 1, 10, 4, -18]
-].map((row, i) => ({ pos: i + 1, club: row[0], played: row[1], won: row[2], drawn: row[3], lost: row[4], points: row[5], gd: row[6] }));
+];
+const seedTable: LeagueRow[] = seedRows.map(([club, played, won, drawn, lost, points, gd], i): LeagueRow => ({ pos: i + 1, club, played, won, drawn, lost, points, gd }));
 
-function ClubBadge({ club, small = false }) { return <span className={small ? 'club-badge small' : 'club-badge'} style={{ background: club?.color || '#cf3f51' }}>{club?.short || 'FC'}</span>; }
+interface ClubBadgeProps { club?: Club; small?: boolean }
+function ClubBadge({ club, small = false }: ClubBadgeProps): JSX.Element { return <span className={small ? 'club-badge small' : 'club-badge'} style={{ background: club?.color || '#cf3f51' }}>{club?.short || 'FC'}</span>; }
 
-function App() {
-  const [screen, setScreen] = useState('home');
-  const [saves, setSaves] = useState(listSaves);
+function App(): JSX.Element {
+  const [screen, setScreen] = useState<'home' | 'dashboard'>('home');
+  const [saves, setSaves] = useState<CareerSave[]>(listSaves);
   const [manager, setManager] = useState('');
   const [selected, setSelected] = useState(clubs[0].id);
   const [saveName, setSaveName] = useState('');
-  const [activeSave, setActiveSave] = useState(null);
+  const [activeSave, setActiveSave] = useState<CareerSave | null>(null);
   const [toast, setToast] = useState('');
   const club = clubs.find(c => c.id === selected) || clubs[0];
   const clubTable = useMemo(() => seedTable.map(row => row.club === club.name ? { ...row, club: club.name } : row), [club.name]);
 
-  const notify = (message) => { setToast(message); window.setTimeout(() => setToast(''), 2600); };
-  const createSave = () => {
+  const notify = (message: string): void => { setToast(message); window.setTimeout(() => setToast(''), 2600); };
+  const createSave = (): void => {
     if (!manager.trim() || !saveName.trim()) return notify('Add your manager name and a save name first.');
     const item = createCareer({ name: saveName, manager, clubId: club.id });
     const next = [item, ...saves]; setSaves(next); saveCareers(next); setActiveSave(item); setScreen('dashboard');
   };
-  const openSave = (item) => { setActiveSave(item); setSelected(item.clubId); setScreen('dashboard'); };
+  const openSave = (item: CareerSave): void => { setActiveSave(item); setSelected(item.clubId); setScreen('dashboard'); };
 
   if (screen === 'dashboard') return <Dashboard club={club} manager={activeSave?.manager} save={activeSave} table={clubTable} onHome={() => setScreen('home')} onToast={notify} />;
   return <main className="app-shell"><div className="grain" />
@@ -40,11 +43,13 @@ function App() {
   </main>;
 }
 
-function Dashboard({ club, manager, save, table, onHome, onToast }) {
-  const [tab, setTab] = useState('Overview');
-  const nav = [['Overview', LayoutDashboard], ['Squad', Users], ['Fixtures', CalendarDays], ['Finances', CircleDollarSign]];
+interface DashboardProps { club: Club; manager?: string; save: CareerSave | null; table: LeagueRow[]; onHome: () => void; onToast: (message: string) => void }
+function Dashboard({ club, manager, save, table, onHome, onToast }: DashboardProps): JSX.Element {
+  const [tab, setTab] = useState<DashboardTab>('Overview');
+  const nav: Array<[DashboardTab, LucideIcon]> = [['Overview', LayoutDashboard], ['Squad', Users], ['Fixtures', CalendarDays], ['Finances', CircleDollarSign]];
   return <main className="dashboard"><aside><div className="brand side-brand"><span className="brand-mark">F</span><span>FUT <em>SIMULATOR</em></span></div><div className="club-identity"><ClubBadge club={club} /><strong>{club.name}</strong><span>Manager: {manager}</span></div><nav>{nav.map(([label, Icon]) => <button key={label} className={tab === label ? 'active' : ''} onClick={() => setTab(label)}><Icon size={17} />{label}</button>)}</nav><div className="aside-footer"><button onClick={onHome}><X size={15} />Exit to start</button><small>Autosaved just now</small></div></aside><section className="dash-content"><header className="dash-header"><div><p className="eyebrow">{save?.season || '2025/26'} season · Matchday 13</p><h1>{tab}</h1></div><div className="date-pill"><CalendarDays size={15} /> Saturday, 12 October</div></header>{tab === 'Overview' && <><div className="stat-cards"><Stat label="League position" value="1st" detail="+2 places this month" accent="green" /><Stat label="Club level" value={club.level} detail="+3 since last season" accent="red" /><Stat label="Transfer budget" value={`£${club.budget}m`} detail="Next window: 14 days" accent="gold" /><Stat label="Next fixture" value="vs LA" detail="Home · in 3 days" accent="blue" /></div><div className="dash-grid"><div className="dash-card table-card"><div className="card-head"><div><p className="eyebrow">Division 1 · 2025/26</p><h2>League table</h2></div><button onClick={() => onToast('Full league table is coming next.')}>View all <ArrowRight size={15} /></button></div><table><thead><tr><th>#</th><th>CLUB</th><th>PL</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>PTS</th></tr></thead><tbody>{table.map(row => <tr key={row.club} className={row.club === club.name ? 'highlight' : ''}><td>{row.pos}</td><td><span className="table-club"><ClubBadge club={clubs.find(c => c.name === row.club)} small />{row.club}</span></td><td>{row.played}</td><td>{row.won}</td><td>{row.drawn}</td><td>{row.lost}</td><td>{row.gd > 0 ? `+${row.gd}` : row.gd}</td><td><b>{row.points}</b></td></tr>)}</tbody></table></div><div className="dash-card next-card"><div className="card-head"><div><p className="eyebrow">Next match</p><h2>Matchday 13</h2></div><span className="competition">LEAGUE</span></div><div className="match-date">Saturday · 12 October · 15:00</div><div className="fixture"><div><ClubBadge club={club} /><strong>{club.short}</strong><small>Home</small></div><span className="versus">VS</span><div><ClubBadge club={clubs[1]} /><strong>{clubs[1].short}</strong><small>Away</small></div></div><button className="primary" onClick={() => onToast('Match simulation will be available in the next update.')}>Prepare for match <ArrowRight size={16} /></button></div></div></>}{tab !== 'Overview' && <div className="coming"><Shield size={30} /><h2>{tab} is ready to be built</h2><p>The career foundation is in place. This module will connect to the same saved world.</p></div>}</section></main>;
 }
-function Stat({ label, value, detail, accent }) { return <div className={`stat-card ${accent}`}><span>{label}</span><strong>{value}</strong><small>{detail}</small></div>; }
+interface StatProps { label: string; value: string | number; detail: string; accent: string }
+function Stat({ label, value, detail, accent }: StatProps): JSX.Element { return <div className={`stat-card ${accent}`}><span>{label}</span><strong>{value}</strong><small>{detail}</small></div>; }
 
-createRoot(document.getElementById('root')).render(<App />);
+createRoot(document.getElementById('root')!).render(<App />);

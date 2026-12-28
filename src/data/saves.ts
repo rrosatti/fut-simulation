@@ -1,18 +1,20 @@
+import type { CareerSave } from '../types';
+
 const STORAGE_KEY = 'fut-simulator-saves';
 
-export function listSaves() {
+export function listSaves(): CareerSave[] {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') as CareerSave[];
   } catch {
     return [];
   }
 }
 
-export function saveCareers(saves) {
+export function saveCareers(saves: CareerSave[]): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(saves));
 }
 
-export function createCareer({ name, manager, clubId }) {
+export function createCareer({ name, manager, clubId }: Pick<CareerSave, 'name' | 'manager' | 'clubId'>): CareerSave {
   return {
     id: crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`,
     name: name.trim(),

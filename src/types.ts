@@ -1,0 +1,34 @@
+export interface Club {
+  id: string;
+  name: string;
+  country: string;
+  division: number;
+  level: number;
+  color: string;
+  stadium: string;
+  capacity: number;
+  budget: number;
+  short: string;
+}
+
+export interface CareerSave {
+  id: string;
+  name: string;
+  manager: string;
+  clubId: string;
+  createdAt: string;
+  season: string;
+}
+
+export interface LeagueRow {
+  pos: number;
+  club: string;
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  points: number;
+  gd: number;
+}
+
+export type DashboardTab = 'Overview' | 'Squad' | 'Fixtures' | 'Finances';
