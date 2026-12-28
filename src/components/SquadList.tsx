@@ -5,9 +5,11 @@ import '../squad.css';
 interface SquadListProps {
   players: Player[];
   onRenew: (player: Player) => void;
+  startingXI: string[];
+  onToggleStarter: (player: Player) => void;
 }
 
-export function SquadList({ players, onRenew }: SquadListProps): JSX.Element {
+export function SquadList({ players, onRenew, startingXI, onToggleStarter }: SquadListProps): JSX.Element {
   return (
     <div className="dash-card squad-panel">
       <div className="card-head">
@@ -15,12 +17,13 @@ export function SquadList({ players, onRenew }: SquadListProps): JSX.Element {
           <p className="eyebrow">First team · {players.length} players</p>
           <h2>Squad overview</h2>
         </div>
-        <span className="competition">PLAYER DATA</span>
+        <span className="competition">{startingXI.length}/11 STARTERS</span>
       </div>
       <table>
         <thead>
           <tr>
             <th>PLAYER</th>
+            <th>XI</th>
             <th>POS</th>
             <th>AGE</th>
             <th>LVL</th>
@@ -43,6 +46,7 @@ export function SquadList({ players, onRenew }: SquadListProps): JSX.Element {
                   <span className="superstar">SUPERSTAR</span>
                 )}
               </td>
+              <td><button className={`starter-button ${startingXI.includes(player.id) ? 'selected' : ''}`} onClick={() => onToggleStarter(player)}>{startingXI.includes(player.id) ? 'Starter' : 'Bench'}</button></td>
               <td>
                 <span className="position-pill">{player.position}</span>
               </td>

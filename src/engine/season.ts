@@ -2,6 +2,7 @@ import { applyMatchToTable } from './leagueTable';
 import { simulateMatch } from './matchSimulation';
 import { generateLeagueFixtures } from './fixtureGenerator';
 import { applyMatchDiscipline, applyMatchMorale, applyMatchPlayerStats } from './playerStats';
+import { isTransferWindowOpen } from './transferWindow';
 import type { CareerSave, Club, MatchResult } from '../types';
 
 export interface AdvanceMatchdayResult {
@@ -41,13 +42,14 @@ export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchda
     const resetTable = save.leagueTable.map((row, index) => ({ ...row, pos: index + 1, played: 0, won: 0, drawn: 0, lost: 0, points: 0, gd: 0 }));
     const nextYear = Number(save.currentDate.slice(0, 4)) + 1;
     const nextDate = `${nextYear}-08-16`;
-    return { save: { ...save, season: nextSeasonLabel(save.season), currentMatchday: 1, currentDate: nextDate, leagueTable: resetTable, fixtures: generateLeagueFixtures(clubs), players: processLoanReturns(rollContractYears(save.players), nextDate) }, results: [], seasonEnded: true };
+    return { save: { ...save, season: nextSeasonLabel(save.season), currentMatchday: 1, currentDate: nextDate, transferWindow: isTransferWindowOpen(nextDate) ? 'open' : 'closed', leagueTable: resetTable, fixtures: generateLeagueFixtures(clubs), players: processLoanReturns(rollContractYears(save.players), nextDate) }, results: [], seasonEnded: true };
   }
 
   const results = fixtures.map((fixture): MatchResult => {
     const home = clubs.find((club) => club.id === fixture.homeClubId)!;
     const away = clubs.find((club) => club.id === fixture.awayClubId)!;
-    return { ...simulateMatch(home, away, save.players, home.id === save.clubId ? save.tacticalStyle : 'Balanced', away.id === save.clubId ? save.tacticalStyle : 'Balanced'), matchday: save.currentMatchday, competition: 'League' };
+    const matchPlayers = save.startingXI.length ? save.players.filter((player) => player.clubId !== save.clubId || save.startingXI.includes(player.id)) : save.players;
+    return { ...simulateMatch(home, away, matchPlayers, home.id === save.clubId ? save.tacticalStyle : 'Balanced', away.id === save.clubId ? save.tacticalStyle : 'Balanced'), matchday: save.currentMatchday, competition: 'League' };
   });
   const leagueTable = results.reduce((table, result) => applyMatchToTable(table, result), save.leagueTable);
   const playedFixtures = save.fixtures.map((fixture) => {
@@ -67,7 +69,7 @@ export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchda
   const nextDate = date.toISOString().slice(0, 10);
 
   return {
-    save: { ...save, currentMatchday: save.currentMatchday + 1, currentDate: nextDate, leagueTable, fixtures: playedFixtures, players: processLoanReturns(playerStats, nextDate), matchHistory: [...save.matchHistory, ...results] },
+    save: { ...save, currentMatchday: save.currentMatchday + 1, currentDate: nextDate, transferWindow: isTransferWindowOpen(nextDate) ? 'open' : 'closed', leagueTable, fixtures: playedFixtures, players: processLoanReturns(playerStats, nextDate), matchHistory: [...save.matchHistory, ...results] },
     results
   };
 }

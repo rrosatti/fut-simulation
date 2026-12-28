@@ -30,6 +30,8 @@ export interface CareerSave {
   coach: Coach;
   trainingIntensity: TrainingIntensity;
   tacticalStyle: TacticalStyle;
+  startingXI: string[];
+  transferWindow: 'open' | 'closed';
   fixtures: Fixture[];
   players: Player[];
 }
