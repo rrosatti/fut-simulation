@@ -1,4 +1,4 @@
-import type { Player } from "../types";
+import type { Formation, Player } from "../types";
 import '../fixtures.css';
 import '../squad.css';
 
@@ -7,9 +7,11 @@ interface SquadListProps {
   onRenew: (player: Player) => void;
   startingXI: string[];
   onToggleStarter: (player: Player) => void;
+  formation: Formation;
+  onFormationChange: (formation: Formation) => void;
 }
 
-export function SquadList({ players, onRenew, startingXI, onToggleStarter }: SquadListProps): JSX.Element {
+export function SquadList({ players, onRenew, startingXI, onToggleStarter, formation, onFormationChange }: SquadListProps): JSX.Element {
   return (
     <div className="dash-card squad-panel">
       <div className="card-head">
@@ -17,7 +19,7 @@ export function SquadList({ players, onRenew, startingXI, onToggleStarter }: Squ
           <p className="eyebrow">First team · {players.length} players</p>
           <h2>Squad overview</h2>
         </div>
-        <span className="competition">{startingXI.length}/11 STARTERS</span>
+        <label className="formation-control">Formation <select value={formation} onChange={(event) => onFormationChange(event.target.value as Formation)}><option>4-3-3</option><option>4-4-2</option><option>3-5-2</option><option>4-2-3-1</option></select></label>
       </div>
       <table>
         <thead>

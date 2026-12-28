@@ -30,6 +30,7 @@ export interface CareerSave {
   coach: Coach;
   trainingIntensity: TrainingIntensity;
   tacticalStyle: TacticalStyle;
+  formation: Formation;
   startingXI: string[];
   transferWindow: 'open' | 'closed';
   boardConfidence: number;
@@ -111,6 +112,7 @@ export type DashboardTab = 'Overview' | 'Squad' | 'Fixtures' | 'Cup' | 'Transfer
 
 export type TrainingIntensity = 'Recovery' | 'Balanced' | 'Intensive';
 export type TacticalStyle = 'Balanced' | 'Possession' | 'Counter-Attack' | 'High Press';
+export type Formation = '4-3-3' | '4-4-2' | '3-5-2' | '4-2-3-1';
 
 export type CupRound = 'Quarter-final' | 'Semi-final' | 'Final';
 

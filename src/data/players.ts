@@ -11,13 +11,13 @@ const names = [
   "Cameron Dale",
   "Isaac Moore",
 ];
-const positions: PlayerPosition[] = ["GK", "CB", "DM", "WG", "FW"];
+const positions: PlayerPosition[] = ["GK", "CB", "DM", "WG", "FW", "LB", "RB", "CB", "DM", "MD", "WG", "FW", "CB", "DM", "FW"];
 
 export const seedPlayers: Player[] = clubs.flatMap((club, clubIndex) =>
   positions.map((position, playerIndex): Player => {
     const level = Math.min(96, club.level + 4 - playerIndex * 3);
     return {
-      id: `${club.id}-${position.toLowerCase()}`,
+      id: `${club.id}-${position.toLowerCase()}-${playerIndex + 1}`,
       name: names[(clubIndex * 2 + playerIndex) % names.length],
       clubId: club.id,
       position,

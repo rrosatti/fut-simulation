@@ -46,6 +46,7 @@ export function createCareer({ name, manager, clubId, leagueTable, cupMatches, e
     coach,
     trainingIntensity: 'Balanced',
     tacticalStyle: 'Balanced',
+    formation: '4-3-3',
     startingXI: players.filter((player) => player.clubId === clubId).slice(0, 11).map((player) => player.id),
     transferWindow: 'open',
     boardConfidence: 65,
