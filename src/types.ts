@@ -65,6 +65,7 @@ export interface ClubEconomy {
   budget: number;
   stadiumCapacity: number;
   ticketPrice: number;
+  advertisingRevenue: number;
 }
 
 export interface BoardObjective {
@@ -164,6 +165,7 @@ export interface TransferOffer {
   status: TransferOfferStatus;
   createdAt: string;
   type: 'transfer' | 'loan';
+  direction?: 'incoming' | 'outgoing';
   durationMonths?: number;
 }
 

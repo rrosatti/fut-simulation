@@ -38,7 +38,7 @@ export function DashboardPage({ club, manager, save, table, clubs, onHome, onToa
   const cupMatches = save?.cupMatches || createCupBracket(clubs);
   const seedPlayers = save?.players || defaultPlayers;
   const squad = seedPlayers.filter((player) => player.clubId === club.id);
-  const economy = save?.economy || { budget: club.budget, stadiumCapacity: club.capacity, ticketPrice: 32 };
+  const economy = save?.economy || { budget: club.budget, stadiumCapacity: club.capacity, ticketPrice: 32, advertisingRevenue: 0.8 };
   const scouts: Scout[] = save?.scouts || [];
   const standing = table.find((row) => row.club === club.name);
   const division = save?.clubDivisions?.[club.id] || club.division;

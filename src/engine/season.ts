@@ -85,9 +85,15 @@ export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchda
   const date = new Date(`${save.currentDate}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + 7);
   const nextDate = date.toISOString().slice(0, 10);
+  const managedResult = results.find((result) => result.homeClub === clubs.find((club) => club.id === save.clubId)?.name || result.awayClub === clubs.find((club) => club.id === save.clubId)?.name);
+  const attendance = save.economy.stadiumCapacity * 0.78;
+  const ticketIncome = attendance * save.economy.ticketPrice / 1000000;
+  const advertisingIncome = save.economy.advertisingRevenue || 0.8;
+  const wageCost = save.players.filter((player) => player.clubId === save.clubId).reduce((total, player) => total + player.salary, 0) / 52;
+  const economy = { ...save.economy, budget: Math.round((save.economy.budget + (managedResult ? ticketIncome : 0) + advertisingIncome - wageCost) * 100) / 100 };
 
   return {
-    save: { ...save, currentMatchday: save.currentMatchday + 1, currentDate: nextDate, transferWindow: isTransferWindowOpen(nextDate) ? 'open' : 'closed', leagueTable, fixtures: playedFixtures, players: processLoanReturns(playerStats, nextDate), matchHistory: [...save.matchHistory, ...results] },
+    save: { ...save, currentMatchday: save.currentMatchday + 1, currentDate: nextDate, transferWindow: isTransferWindowOpen(nextDate) ? 'open' : 'closed', economy, leagueTable, fixtures: playedFixtures, players: processLoanReturns(playerStats, nextDate), matchHistory: [...save.matchHistory, ...results] },
     results
   };
 }
