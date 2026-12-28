@@ -2,13 +2,14 @@ import type { CareerSave } from '../types';
 import { seedLeagueTable } from './league';
 import { createCupBracket } from '../engine/cup';
 import { clubs } from './clubs';
+import { seedScouts } from './scouts';
 
 const STORAGE_KEY = 'fut-simulator-saves';
 
 export function listSaves(): CareerSave[] {
   try {
     const saves = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') as Partial<CareerSave>[];
-    return saves.map((save): CareerSave => ({ ...save, matchHistory: save.matchHistory || [], leagueTable: save.leagueTable || seedLeagueTable, offers: save.offers || [], currentMatchday: save.currentMatchday || 1, currentDate: save.currentDate || '2025-08-16', cupMatches: save.cupMatches || createCupBracket(clubs), economy: save.economy || { budget: clubs.find((club) => club.id === save.clubId)?.budget || 0, stadiumCapacity: clubs.find((club) => club.id === save.clubId)?.capacity || 0, ticketPrice: 32 } } as CareerSave));
+    return saves.map((save): CareerSave => ({ ...save, matchHistory: save.matchHistory || [], leagueTable: save.leagueTable || seedLeagueTable, offers: save.offers || [], currentMatchday: save.currentMatchday || 1, currentDate: save.currentDate || '2025-08-16', cupMatches: save.cupMatches || createCupBracket(clubs), economy: save.economy || { budget: clubs.find((club) => club.id === save.clubId)?.budget || 0, stadiumCapacity: clubs.find((club) => club.id === save.clubId)?.capacity || 0, ticketPrice: 32 }, scouts: save.scouts || seedScouts } as CareerSave));
   } catch {
     return [];
   }
@@ -18,7 +19,7 @@ export function saveCareers(saves: CareerSave[]): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(saves));
 }
 
-export function createCareer({ name, manager, clubId, leagueTable, cupMatches, economy }: Pick<CareerSave, 'name' | 'manager' | 'clubId' | 'leagueTable' | 'cupMatches' | 'economy'>): CareerSave {
+export function createCareer({ name, manager, clubId, leagueTable, cupMatches, economy, scouts }: Pick<CareerSave, 'name' | 'manager' | 'clubId' | 'leagueTable' | 'cupMatches' | 'economy' | 'scouts'>): CareerSave {
   return {
     id: crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`,
     name: name.trim(),
@@ -32,6 +33,7 @@ export function createCareer({ name, manager, clubId, leagueTable, cupMatches, e
     currentMatchday: 1,
     currentDate: '2025-08-16',
     cupMatches,
-    economy
+    economy,
+    scouts
   };
 }

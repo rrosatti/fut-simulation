@@ -25,12 +25,20 @@ export interface CareerSave {
   currentDate: string;
   cupMatches: CupMatch[];
   economy: ClubEconomy;
+  scouts: Scout[];
 }
 
 export interface ClubEconomy {
   budget: number;
   stadiumCapacity: number;
   ticketPrice: number;
+}
+
+export interface Scout {
+  id: string;
+  name: string;
+  level: 1 | 2 | 3 | 4 | 5;
+  assignedLeague: string;
 }
 
 export interface LeagueRow {
@@ -44,7 +52,7 @@ export interface LeagueRow {
   gd: number;
 }
 
-export type DashboardTab = 'Overview' | 'Squad' | 'Fixtures' | 'Cup' | 'Transfers' | 'Finances';
+export type DashboardTab = 'Overview' | 'Squad' | 'Fixtures' | 'Cup' | 'Transfers' | 'Scouting' | 'Finances';
 
 export type CupRound = 'Quarter-final' | 'Semi-final' | 'Final';
 
