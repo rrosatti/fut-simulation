@@ -15,12 +15,20 @@ function nextSeasonLabel(season: string): string {
   return `${start + 1}/${String(start + 2).slice(-2)}`;
 }
 
+function processLoanReturns(players: CareerSave['players'], date: string): CareerSave['players'] {
+  return players.map((player) => {
+    if (!player.loanUntil || !player.loanedFromClubId || player.loanUntil > date) return player;
+    return { ...player, clubId: player.loanedFromClubId, loanedFromClubId: undefined, loanUntil: undefined };
+  });
+}
+
 export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchdayResult {
   const fixtures = save.fixtures.filter((fixture) => fixture.matchday === save.currentMatchday && !fixture.played);
   if (fixtures.length === 0) {
     const resetTable = save.leagueTable.map((row, index) => ({ ...row, pos: index + 1, played: 0, won: 0, drawn: 0, lost: 0, points: 0, gd: 0 }));
     const nextYear = Number(save.currentDate.slice(0, 4)) + 1;
-    return { save: { ...save, season: nextSeasonLabel(save.season), currentMatchday: 1, currentDate: `${nextYear}-08-16`, leagueTable: resetTable, fixtures: generateLeagueFixtures(clubs) }, results: [], seasonEnded: true };
+    const nextDate = `${nextYear}-08-16`;
+    return { save: { ...save, season: nextSeasonLabel(save.season), currentMatchday: 1, currentDate: nextDate, leagueTable: resetTable, fixtures: generateLeagueFixtures(clubs), players: processLoanReturns(save.players, nextDate) }, results: [], seasonEnded: true };
   }
 
   const results = fixtures.map((fixture): MatchResult => {
@@ -43,9 +51,10 @@ export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchda
   const playerStats = applyMatchDiscipline(applyMatchPlayerStats(players, results, clubs), results, clubs).map((player) => ({ ...player, suspensionWeeks: Math.max(0, player.suspensionWeeks - 1) }));
   const date = new Date(`${save.currentDate}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + 7);
+  const nextDate = date.toISOString().slice(0, 10);
 
   return {
-    save: { ...save, currentMatchday: save.currentMatchday + 1, currentDate: date.toISOString().slice(0, 10), leagueTable, fixtures: playedFixtures, players: playerStats, matchHistory: [...save.matchHistory, ...results] },
+    save: { ...save, currentMatchday: save.currentMatchday + 1, currentDate: nextDate, leagueTable, fixtures: playedFixtures, players: processLoanReturns(playerStats, nextDate), matchHistory: [...save.matchHistory, ...results] },
     results
   };
 }

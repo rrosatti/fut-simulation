@@ -1,4 +1,4 @@
-import { ArrowRight, Send } from "lucide-react";
+import { ArrowRight, Handshake, Send } from "lucide-react";
 import type { Club, Player, TransferOffer } from "../types";
 import { ClubBadge } from "./ClubBadge";
 import "../transfer.css";
@@ -9,6 +9,7 @@ interface TransferMarketProps {
   currentClubId: string;
   offers: TransferOffer[];
   onApproach: (player: Player) => void;
+  onLoan: (player: Player) => void;
 }
 
 export function TransferMarket({
@@ -17,6 +18,7 @@ export function TransferMarket({
   currentClubId,
   offers,
   onApproach,
+  onLoan,
 }: TransferMarketProps): JSX.Element {
   const targets = players
     .filter((player) => player.clubId !== currentClubId)
@@ -58,6 +60,10 @@ export function TransferMarket({
               >
                 <Send size={14} />
                 {offer ? "Offer sent" : "Approach"}
+              </button>
+              <button className="loan-button" disabled={Boolean(offer)} onClick={() => onLoan(player)}>
+                <Handshake size={14} />
+                {offer ? "Pending" : "Loan"}
               </button>
               <ArrowRight size={15} className="transfer-arrow" />
             </div>

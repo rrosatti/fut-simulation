@@ -102,6 +102,8 @@ export interface Player {
   yellowCards: number;
   redCards: number;
   suspensionWeeks: number;
+  loanedFromClubId?: string;
+  loanUntil?: string;
   superstar: boolean;
 }
 
@@ -116,6 +118,8 @@ export interface TransferOffer {
   counterAmount?: number;
   status: TransferOfferStatus;
   createdAt: string;
+  type: 'transfer' | 'loan';
+  durationMonths?: number;
 }
 
 export interface MatchResult {
