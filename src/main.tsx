@@ -68,6 +68,16 @@ function App(): JSX.Element {
     saveCareers(next);
     notify(`Loan request sent for ${player.name}.`);
   };
+  const renewContract = (saveId: string, player: Player): void => {
+    const save = saves.find((item) => item.id === saveId);
+    if (!save) return;
+    const signingBonus = Math.round(player.salary * 0.75 * 10) / 10;
+    if (save.economy.budget < signingBonus) return notify('The club cannot afford this renewal bonus.');
+    const next = saves.map((item) => item.id === saveId ? { ...item, players: item.players.map((current) => current.id === player.id ? { ...current, salary: Math.round(current.salary * 1.1 * 10) / 10, contractYearsRemaining: 3 } : current), economy: { ...item.economy, budget: Math.round((item.economy.budget - signingBonus) * 10) / 10 } } : item);
+    setSaves(next);
+    saveCareers(next);
+    notify(`${player.name} renewed for three seasons.`);
+  };
   const respondToOffer = (saveId: string, offer: TransferOffer, status: TransferOffer['status']): void => {
     const currentSave = saves.find((item) => item.id === saveId);
     if (!currentSave) return;
@@ -144,18 +154,18 @@ function App(): JSX.Element {
 
   return <><Routes>
     <Route path="/" element={<HomePage clubs={clubs} saves={saves} manager={manager} saveName={saveName} selectedClubId={selectedClubId} onManagerChange={setManager} onSaveNameChange={setSaveName} onClubChange={setSelectedClubId} onCreateCareer={createSave} onOpenSave={openSave} onExportSaves={exportSaves} onImportSaves={importSaves} />} />
-    <Route path="/career/:saveId" element={<CareerRoute saves={saves} clubs={clubs} table={clubTable} onHome={() => navigate('/')} onToast={notify} onMatchPlayed={recordMatch} onApproach={submitOffer} onLoan={submitLoan} onRespond={respondToOffer} onAdvance={advanceDay} onCupAdvance={advanceCup} onEconomyChange={updateEconomy} onUpgradeStadium={upgradeStadium} onAssignScout={assignScout} />} />
+    <Route path="/career/:saveId" element={<CareerRoute saves={saves} clubs={clubs} table={clubTable} onHome={() => navigate('/')} onToast={notify} onMatchPlayed={recordMatch} onApproach={submitOffer} onLoan={submitLoan} onRenew={renewContract} onRespond={respondToOffer} onAdvance={advanceDay} onCupAdvance={advanceCup} onEconomyChange={updateEconomy} onUpgradeStadium={upgradeStadium} onAssignScout={assignScout} />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>{toast && <div className="toast">{toast}</div>}</>;
 }
 
-interface CareerRouteProps { saves: CareerSave[]; clubs: typeof clubs; table: LeagueRow[]; onHome: () => void; onToast: (message: string) => void; onMatchPlayed: (saveId: string, result: MatchResult) => void; onApproach: (saveId: string, player: Player) => void; onLoan: (saveId: string, player: Player) => void; onRespond: (saveId: string, offer: TransferOffer, status: TransferOffer['status']) => void; onAdvance: (saveId: string) => void; onCupAdvance: (saveId: string) => void; onEconomyChange: (saveId: string, economy: ClubEconomy) => void; onUpgradeStadium: (saveId: string) => void; onAssignScout: (saveId: string, scoutId: string, league: string) => void }
-function CareerRoute({ saves, clubs: availableClubs, table, onHome, onToast, onMatchPlayed, onApproach, onLoan, onRespond, onAdvance, onCupAdvance, onEconomyChange, onUpgradeStadium, onAssignScout }: CareerRouteProps): JSX.Element {
+interface CareerRouteProps { saves: CareerSave[]; clubs: typeof clubs; table: LeagueRow[]; onHome: () => void; onToast: (message: string) => void; onMatchPlayed: (saveId: string, result: MatchResult) => void; onApproach: (saveId: string, player: Player) => void; onLoan: (saveId: string, player: Player) => void; onRenew: (saveId: string, player: Player) => void; onRespond: (saveId: string, offer: TransferOffer, status: TransferOffer['status']) => void; onAdvance: (saveId: string) => void; onCupAdvance: (saveId: string) => void; onEconomyChange: (saveId: string, economy: ClubEconomy) => void; onUpgradeStadium: (saveId: string) => void; onAssignScout: (saveId: string, scoutId: string, league: string) => void }
+function CareerRoute({ saves, clubs: availableClubs, table, onHome, onToast, onMatchPlayed, onApproach, onLoan, onRenew, onRespond, onAdvance, onCupAdvance, onEconomyChange, onUpgradeStadium, onAssignScout }: CareerRouteProps): JSX.Element {
   const { saveId } = useParams<{ saveId: string }>();
   const save = saves.find((item) => item.id === saveId) || null;
   if (!save) return <Navigate to="/" replace />;
   const club = availableClubs.find((item) => item.id === save.clubId) || availableClubs[0];
-  return <DashboardPage club={club} manager={save.manager} save={save} table={save.leagueTable || table} clubs={availableClubs} onHome={onHome} onToast={onToast} onMatchPlayed={(result) => onMatchPlayed(save.id, result)} onApproach={(player) => onApproach(save.id, player)} onLoan={(player) => onLoan(save.id, player)} onRespond={(offer, status) => onRespond(save.id, offer, status)} onAdvance={() => onAdvance(save.id)} onCupAdvance={() => onCupAdvance(save.id)} onEconomyChange={(economy) => onEconomyChange(save.id, economy)} onUpgradeStadium={() => onUpgradeStadium(save.id)} onAssignScout={(scoutId, league) => onAssignScout(save.id, scoutId, league)} />;
+  return <DashboardPage club={club} manager={save.manager} save={save} table={save.leagueTable || table} clubs={availableClubs} onHome={onHome} onToast={onToast} onMatchPlayed={(result) => onMatchPlayed(save.id, result)} onApproach={(player) => onApproach(save.id, player)} onLoan={(player) => onLoan(save.id, player)} onRenew={(player) => onRenew(save.id, player)} onRespond={(offer, status) => onRespond(save.id, offer, status)} onAdvance={() => onAdvance(save.id)} onCupAdvance={() => onCupAdvance(save.id)} onEconomyChange={(economy) => onEconomyChange(save.id, economy)} onUpgradeStadium={() => onUpgradeStadium(save.id)} onAssignScout={(scoutId, league) => onAssignScout(save.id, scoutId, league)} />;
 }
 
 createRoot(document.getElementById('root')!).render(<BrowserRouter><App /></BrowserRouter>);

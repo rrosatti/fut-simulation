@@ -8,3 +8,7 @@
 .position-pill { background: #eef0ec; color: #606960; padding: 4px 6px; border-radius: 3px; font: 10px 'DM Mono'; }
 .available { color: #4b9e77 !important; }
 .injured { color: #d04c5b !important; }
+.contract-ok { color: #606960; }
+.contract-warning { color: #b1832f; font-weight: 600; }
+.renew-button { display: block; margin: 5px 0 0 auto; border: 1px solid #d7c38d; background: #fffaf0; color: #9a7425; border-radius: 3px; padding: 4px 7px; font-size: 10px; cursor: pointer; }
+.renew-button:hover { background: #b1832f; color: #fff; }

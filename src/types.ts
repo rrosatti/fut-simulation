@@ -95,6 +95,7 @@ export interface Player {
   goals: number;
   assists: number;
   salary: number;
+  contractYearsRemaining: number;
   marketValue: number;
   injured: boolean;
   condition: number;

@@ -22,13 +22,17 @@ function processLoanReturns(players: CareerSave['players'], date: string): Caree
   });
 }
 
+function rollContractYears(players: CareerSave['players']): CareerSave['players'] {
+  return players.map((player) => ({ ...player, contractYearsRemaining: Math.max(0, player.contractYearsRemaining - 1) }));
+}
+
 export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchdayResult {
   const fixtures = save.fixtures.filter((fixture) => fixture.matchday === save.currentMatchday && !fixture.played);
   if (fixtures.length === 0) {
     const resetTable = save.leagueTable.map((row, index) => ({ ...row, pos: index + 1, played: 0, won: 0, drawn: 0, lost: 0, points: 0, gd: 0 }));
     const nextYear = Number(save.currentDate.slice(0, 4)) + 1;
     const nextDate = `${nextYear}-08-16`;
-    return { save: { ...save, season: nextSeasonLabel(save.season), currentMatchday: 1, currentDate: nextDate, leagueTable: resetTable, fixtures: generateLeagueFixtures(clubs), players: processLoanReturns(save.players, nextDate) }, results: [], seasonEnded: true };
+    return { save: { ...save, season: nextSeasonLabel(save.season), currentMatchday: 1, currentDate: nextDate, leagueTable: resetTable, fixtures: generateLeagueFixtures(clubs), players: processLoanReturns(rollContractYears(save.players), nextDate) }, results: [], seasonEnded: true };
   }
 
   const results = fixtures.map((fixture): MatchResult => {

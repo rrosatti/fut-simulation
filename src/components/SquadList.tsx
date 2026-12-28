@@ -4,9 +4,10 @@ import '../squad.css';
 
 interface SquadListProps {
   players: Player[];
+  onRenew: (player: Player) => void;
 }
 
-export function SquadList({ players }: SquadListProps): JSX.Element {
+export function SquadList({ players, onRenew }: SquadListProps): JSX.Element {
   return (
     <div className="dash-card squad-panel">
       <div className="card-head">
@@ -28,6 +29,7 @@ export function SquadList({ players }: SquadListProps): JSX.Element {
             <th>G</th>
             <th>A</th>
             <th>VALUE</th>
+            <th>CONTRACT</th>
             <th>STATUS</th>
           </tr>
         </thead>
@@ -52,8 +54,14 @@ export function SquadList({ players }: SquadListProps): JSX.Element {
               <td>{player.goals}</td>
               <td>{player.assists}</td>
               <td>£{player.marketValue}m</td>
-              <td className={player.injured ? "injured" : "available"}>
-                {player.injured ? "Injured" : "Available"}
+              <td>
+                <span className={player.contractYearsRemaining <= 1 ? "contract-warning" : "contract-ok"}>
+                  {player.contractYearsRemaining} yr{player.contractYearsRemaining === 1 ? "" : "s"}
+                </span>
+                {player.contractYearsRemaining <= 1 && <button className="renew-button" onClick={() => onRenew(player)}>Renew</button>}
+              </td>
+              <td className={player.injured ? "injured" : player.contractYearsRemaining === 0 ? "injured" : "available"}>
+                {player.injured ? "Injured" : player.contractYearsRemaining === 0 ? "Contract expired" : "Available"}
               </td>
             </tr>
           ))}
