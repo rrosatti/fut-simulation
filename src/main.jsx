@@ -3,19 +3,17 @@ import { createRoot } from 'react-dom/client';
 import { ArrowRight, CalendarDays, ChevronDown, CircleDollarSign, Flag, LayoutDashboard, Plus, Save, Shield, Trophy, Users, X } from 'lucide-react';
 import './styles.css';
 import { clubs } from './data/clubs';
+import { createCareer, listSaves, saveCareers } from './data/saves';
 
 const seedTable = [
   ['Northbridge FC', 12, 9, 2, 1, 29, 27], ['Lakeside Athletic', 12, 8, 2, 2, 26, 19], ['Redmont United', 12, 6, 3, 3, 21, 12], ['Oakvale Rovers', 12, 5, 2, 5, 17, -1], ['Harbor Town', 12, 3, 2, 7, 11, -9], ['Verdant City', 12, 1, 1, 10, 4, -18]
 ].map((row, i) => ({ pos: i + 1, club: row[0], played: row[1], won: row[2], drawn: row[3], lost: row[4], points: row[5], gd: row[6] }));
 
-const saveKey = 'fut-simulator-saves';
-const loadSaves = () => { try { return JSON.parse(localStorage.getItem(saveKey) || '[]'); } catch { return []; } };
-
 function ClubBadge({ club, small = false }) { return <span className={small ? 'club-badge small' : 'club-badge'} style={{ background: club?.color || '#cf3f51' }}>{club?.short || 'FC'}</span>; }
 
 function App() {
   const [screen, setScreen] = useState('home');
-  const [saves, setSaves] = useState(loadSaves);
+  const [saves, setSaves] = useState(listSaves);
   const [manager, setManager] = useState('');
   const [selected, setSelected] = useState(clubs[0].id);
   const [saveName, setSaveName] = useState('');
@@ -27,8 +25,8 @@ function App() {
   const notify = (message) => { setToast(message); window.setTimeout(() => setToast(''), 2600); };
   const createSave = () => {
     if (!manager.trim() || !saveName.trim()) return notify('Add your manager name and a save name first.');
-    const item = { id: crypto.randomUUID(), name: saveName.trim(), manager: manager.trim(), clubId: club.id, createdAt: new Date().toISOString(), season: '2025/26' };
-    const next = [item, ...saves]; setSaves(next); localStorage.setItem(saveKey, JSON.stringify(next)); setActiveSave(item); setScreen('dashboard');
+    const item = createCareer({ name: saveName, manager, clubId: club.id });
+    const next = [item, ...saves]; setSaves(next); saveCareers(next); setActiveSave(item); setScreen('dashboard');
   };
   const openSave = (item) => { setActiveSave(item); setSelected(item.clubId); setScreen('dashboard'); };
 
