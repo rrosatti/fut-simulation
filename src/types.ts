@@ -24,6 +24,13 @@ export interface CareerSave {
   currentMatchday: number;
   currentDate: string;
   cupMatches: CupMatch[];
+  economy: ClubEconomy;
+}
+
+export interface ClubEconomy {
+  budget: number;
+  stadiumCapacity: number;
+  ticketPrice: number;
 }
 
 export interface LeagueRow {
