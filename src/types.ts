@@ -38,6 +38,7 @@ export interface CareerSave {
   lastSeasonSummary?: SeasonSummary;
   fixtures: Fixture[];
   players: Player[];
+  youthAcademy: YouthPlayer[];
 }
 
 export interface SeasonSummary {
@@ -47,6 +48,17 @@ export interface SeasonSummary {
   relegated: string[];
   managedClubPosition: number;
   managedClubPoints: number;
+}
+
+export interface YouthPlayer {
+  id: string;
+  name: string;
+  clubId: string;
+  position: PlayerPosition;
+  age: number;
+  level: number;
+  potential: number;
+  joinedAt: string;
 }
 
 export interface ClubEconomy {
