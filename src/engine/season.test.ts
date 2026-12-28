@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import { advanceMatchday, resetPlayersForNewSeason } from './season';
+import { createCareer } from '../data/saves';
+import { clubs } from '../data/clubs';
+import { seedLeagueTable } from '../data/league';
+import { seedPlayers } from '../data/players';
+import { seedCoaches } from '../data/coaches';
+import { seedScouts } from '../data/scouts';
+import { createCupBracket } from './cup';
+import { generateLeagueFixtures } from './fixtureGenerator';
+
+const createTestCareer = () => createCareer({
+  name: 'Test career',
+  manager: 'Tester',
+  clubId: clubs[0].id,
+  leagueTable: seedLeagueTable,
+  cupMatches: createCupBracket(clubs),
+  economy: { budget: 10, stadiumCapacity: 1000, ticketPrice: 32, advertisingRevenue: 0.8 },
+  scouts: seedScouts,
+  coach: seedCoaches[0],
+  fixtures: generateLeagueFixtures(clubs),
+  players: seedPlayers
+});
+
+describe('resetPlayersForNewSeason', () => {
+  it('archives season stats into history and resets current-season counters', () => {
+    const save = createTestCareer();
+    const withStats = save.players.map((player, index) => index === 0
+      ? { ...player, goals: 5, assists: 2, appearances: 10, minutesPlayed: 900 }
+      : player
+    );
+    const reset = resetPlayersForNewSeason(withStats, '2025/26');
+    const first = reset[0];
+    expect(first.age).toBe(withStats[0].age + 1);
+    expect(first).toMatchObject({ goals: 0, assists: 0, appearances: 0, minutesPlayed: 0 });
+    expect(first.seasonHistory).toHaveLength(1);
+    expect(first.seasonHistory[0]).toMatchObject({ season: '2025/26', clubId: first.clubId, goals: 5, assists: 2, appearances: 10 });
+  });
+
+  it('clears injuries and suspensions and refreshes condition and morale', () => {
+    const save = createTestCareer();
+    const worn = save.players.map((player, index) => index === 0
+      ? { ...player, injured: true, injuryWeeks: 2, suspensionWeeks: 1, yellowCards: 3, redCards: 1, condition: 60, morale: 40 }
+      : player
+    );
+    expect(resetPlayersForNewSeason(worn, '2025/26')[0]).toMatchObject({ injured: false, injuryWeeks: 0, suspensionWeeks: 0, yellowCards: 0, redCards: 0, condition: 100, morale: 75 });
+  });
+});
+
+describe('advanceMatchday season rollover', () => {
+  it('archives awards, resets stats, ages players, and rebuilds the season', () => {
+    const save = createTestCareer();
+    const withStats = save.players.map((player, index) => index === 0
+      ? { ...player, goals: 12, appearances: 8, minutesPlayed: 720 }
+      : index === 1
+        ? { ...player, assists: 10 }
+        : player
+    );
+    const advanced = advanceMatchday({ ...save, players: withStats, currentMatchday: 99 }, clubs);
+
+    expect(advanced.seasonEnded).toBe(true);
+    expect(advanced.save.season).toBe('2026/27');
+    expect(advanced.save.currentMatchday).toBe(1);
+    expect(advanced.save.leagueTable.every((row) => row.played === 0 && row.points === 0 && row.gd === 0)).toBe(true);
+    expect(advanced.save.cupMatches.every((match) => match.status === 'scheduled')).toBe(true);
+    expect(advanced.save.players.every((player) => player.goals === 0 && player.assists === 0 && player.appearances === 0)).toBe(true);
+    expect(advanced.save.players[0].age).toBe(save.players[0].age + 1);
+    expect(advanced.save.players.every((player) => player.seasonHistory.some((entry) => entry.season === '2025/26'))).toBe(true);
+    expect(advanced.save.seasonAwards).toHaveLength(1);
+    expect(advanced.save.seasonAwards[0].season).toBe('2025/26');
+    expect(advanced.save.seasonAwards[0].goldenBootPlayerId).toBe(withStats[0].id);
+    expect(advanced.save.youthAcademy).toHaveLength(save.youthAcademy.length + 3);
+  });
+});

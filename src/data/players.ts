@@ -40,6 +40,7 @@ export const seedPlayers: Player[] = clubs.flatMap((club, clubIndex) =>
       redCards: 0,
       suspensionWeeks: 0,
       superstar: level >= 80,
+      seasonHistory: [],
     };
   }),
 );

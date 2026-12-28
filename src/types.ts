@@ -40,6 +40,7 @@ export interface CareerSave {
   fixtures: Fixture[];
   players: Player[];
   youthAcademy: YouthPlayer[];
+  seasonAwards: SeasonAwards[];
 }
 
 export interface SeasonSummary {
@@ -60,6 +61,24 @@ export interface YouthPlayer {
   level: number;
   potential: number;
   joinedAt: string;
+}
+
+export interface PlayerSeasonHistory {
+  season: string;
+  clubId: string;
+  appearances: number;
+  minutesPlayed: number;
+  goals: number;
+  assists: number;
+  cleanSheets: number;
+  goalsConceded: number;
+}
+
+export interface SeasonAwards {
+  season: string;
+  goldenBootPlayerId?: string;
+  goldenGlovePlayerId?: string;
+  playerOfTheSeasonPlayerId?: string;
 }
 
 export interface ClubEconomy {
@@ -157,6 +176,7 @@ export interface Player {
   loanedFromClubId?: string;
   loanUntil?: string;
   superstar: boolean;
+  seasonHistory: PlayerSeasonHistory[];
 }
 
 export type TransferOfferStatus = 'pending' | 'accepted' | 'rejected' | 'countered';
