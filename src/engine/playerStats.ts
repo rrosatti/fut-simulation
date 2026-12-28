@@ -35,3 +35,16 @@ export function applyMatchDiscipline(players: Player[], results: MatchResult[], 
     return updateTeam(updateTeam(current, homeId, result.homeYellowCards || 0, result.homeRedCards || 0), awayId, result.awayYellowCards || 0, result.awayRedCards || 0);
   }, players);
 }
+
+export function applyMatchMorale(players: Player[], results: MatchResult[], clubs: Club[]): Player[] {
+  return results.reduce((current, result) => {
+    const homeId = clubs.find((club) => club.name === result.homeClub)?.id;
+    const awayId = clubs.find((club) => club.name === result.awayClub)?.id;
+    const homeDelta = result.homeGoals > result.awayGoals ? 4 : result.homeGoals < result.awayGoals ? -3 : 1;
+    const awayDelta = result.awayGoals > result.homeGoals ? 4 : result.awayGoals < result.homeGoals ? -3 : 1;
+    return current.map((player) => {
+      const delta = player.clubId === homeId ? homeDelta : player.clubId === awayId ? awayDelta : 0;
+      return delta === 0 ? player : { ...player, morale: Math.min(100, Math.max(0, player.morale + delta)) };
+    });
+  }, players);
+}

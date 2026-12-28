@@ -1,7 +1,7 @@
 import { applyMatchToTable } from './leagueTable';
 import { simulateMatch } from './matchSimulation';
 import { generateLeagueFixtures } from './fixtureGenerator';
-import { applyMatchDiscipline, applyMatchPlayerStats } from './playerStats';
+import { applyMatchDiscipline, applyMatchMorale, applyMatchPlayerStats } from './playerStats';
 import type { CareerSave, Club, MatchResult } from '../types';
 
 export interface AdvanceMatchdayResult {
@@ -61,7 +61,7 @@ export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchda
     const picksUpInjury = condition < 65 && Math.random() < 0.12;
     return { ...player, condition, injured: picksUpInjury, injuryWeeks: picksUpInjury ? 1 + Math.floor(Math.random() * 3) : 0 };
   });
-  const playerStats = applyTraining(save, applyMatchDiscipline(applyMatchPlayerStats(players, results, clubs), results, clubs).map((player) => ({ ...player, suspensionWeeks: Math.max(0, player.suspensionWeeks - 1) })));
+  const playerStats = applyTraining(save, applyMatchMorale(applyMatchDiscipline(applyMatchPlayerStats(players, results, clubs), results, clubs).map((player) => ({ ...player, suspensionWeeks: Math.max(0, player.suspensionWeeks - 1) })), results, clubs));
   const date = new Date(`${save.currentDate}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + 7);
   const nextDate = date.toISOString().slice(0, 10);

@@ -104,6 +104,7 @@ export interface Player {
   marketValue: number;
   injured: boolean;
   condition: number;
+  morale: number;
   injuryWeeks: number;
   yellowCards: number;
   redCards: number;

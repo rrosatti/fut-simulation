@@ -14,7 +14,7 @@ function goalsFor(expectedGoals: number): number {
 export function getTeamStrength(club: Club, players: Player[] = []): number {
   const roster = players.filter((player) => player.clubId === club.id && !player.injured && player.suspensionWeeks === 0);
   if (roster.length === 0) return club.level;
-  const averageLevel = roster.reduce((total, player) => total + player.level * (player.condition / 100), 0) / roster.length;
+  const averageLevel = roster.reduce((total, player) => total + player.level * (player.condition / 100) * (0.8 + player.morale / 500), 0) / roster.length;
   return club.level * 0.4 + averageLevel * 0.6;
 }
 
