@@ -32,3 +32,13 @@ export interface LeagueRow {
 }
 
 export type DashboardTab = 'Overview' | 'Squad' | 'Fixtures' | 'Finances';
+
+export interface MatchResult {
+  homeClub: string;
+  awayClub: string;
+  homeGoals: number;
+  awayGoals: number;
+  homeShots: number;
+  awayShots: number;
+  possession: [number, number];
+}
