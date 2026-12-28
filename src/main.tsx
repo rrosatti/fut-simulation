@@ -5,6 +5,7 @@ import './styles.css';
 import { clubs } from './data/clubs';
 import { seedLeagueTable } from './data/league';
 import { createCareer, listSaves, saveCareers } from './data/saves';
+import { applyMatchToTable } from './engine/leagueTable';
 import { DashboardPage } from './pages/DashboardPage';
 import { HomePage } from './pages/HomePage';
 import type { CareerSave, LeagueRow, MatchResult } from './types';
@@ -22,7 +23,7 @@ function App(): JSX.Element {
   const notify = (message: string): void => { setToast(message); window.setTimeout(() => setToast(''), 2600); };
   const createSave = (): void => {
     if (!manager.trim() || !saveName.trim()) return notify('Add your manager name and a save name first.');
-    const item = createCareer({ name: saveName, manager, clubId: club.id });
+    const item = createCareer({ name: saveName, manager, clubId: club.id, leagueTable: seedLeagueTable });
     const next = [item, ...saves];
     setSaves(next);
     saveCareers(next);
@@ -30,7 +31,7 @@ function App(): JSX.Element {
   };
   const openSave = (item: CareerSave): void => { setSelectedClubId(item.clubId); navigate(`/career/${item.id}`); };
   const recordMatch = (saveId: string, result: MatchResult): void => {
-    const next = saves.map((save) => save.id === saveId ? { ...save, matchHistory: [...save.matchHistory, result] } : save);
+    const next = saves.map((save) => save.id === saveId ? { ...save, matchHistory: [...save.matchHistory, result], leagueTable: applyMatchToTable(save.leagueTable, result) } : save);
     setSaves(next);
     saveCareers(next);
   };
@@ -48,7 +49,7 @@ function CareerRoute({ saves, clubs: availableClubs, table, onHome, onToast, onM
   const save = saves.find((item) => item.id === saveId) || null;
   if (!save) return <Navigate to="/" replace />;
   const club = availableClubs.find((item) => item.id === save.clubId) || availableClubs[0];
-  return <DashboardPage club={club} manager={save.manager} save={save} table={table} clubs={availableClubs} onHome={onHome} onToast={onToast} onMatchPlayed={(result) => onMatchPlayed(save.id, result)} />;
+  return <DashboardPage club={club} manager={save.manager} save={save} table={save.leagueTable || table} clubs={availableClubs} onHome={onHome} onToast={onToast} onMatchPlayed={(result) => onMatchPlayed(save.id, result)} />;
 }
 
 createRoot(document.getElementById('root')!).render(<BrowserRouter><App /></BrowserRouter>);

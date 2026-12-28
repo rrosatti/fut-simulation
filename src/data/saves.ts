@@ -1,11 +1,12 @@
 import type { CareerSave } from '../types';
+import { seedLeagueTable } from './league';
 
 const STORAGE_KEY = 'fut-simulator-saves';
 
 export function listSaves(): CareerSave[] {
   try {
     const saves = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') as Partial<CareerSave>[];
-    return saves.map((save): CareerSave => ({ ...save, matchHistory: save.matchHistory || [] } as CareerSave));
+    return saves.map((save): CareerSave => ({ ...save, matchHistory: save.matchHistory || [], leagueTable: save.leagueTable || seedLeagueTable } as CareerSave));
   } catch {
     return [];
   }
@@ -15,7 +16,7 @@ export function saveCareers(saves: CareerSave[]): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(saves));
 }
 
-export function createCareer({ name, manager, clubId }: Pick<CareerSave, 'name' | 'manager' | 'clubId'>): CareerSave {
+export function createCareer({ name, manager, clubId, leagueTable }: Pick<CareerSave, 'name' | 'manager' | 'clubId' | 'leagueTable'>): CareerSave {
   return {
     id: crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`,
     name: name.trim(),
@@ -23,6 +24,7 @@ export function createCareer({ name, manager, clubId }: Pick<CareerSave, 'name' 
     clubId,
     createdAt: new Date().toISOString(),
     season: '2025/26',
-    matchHistory: []
+    matchHistory: [],
+    leagueTable
   };
 }

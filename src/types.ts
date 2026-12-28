@@ -19,6 +19,7 @@ export interface CareerSave {
   createdAt: string;
   season: string;
   matchHistory: MatchResult[];
+  leagueTable: LeagueRow[];
 }
 
 export interface LeagueRow {
