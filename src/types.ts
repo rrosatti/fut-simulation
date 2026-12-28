@@ -61,6 +61,7 @@ export interface TransferOffer {
   fromClubId: string;
   toClubId: string;
   amount: number;
+  counterAmount?: number;
   status: TransferOfferStatus;
   createdAt: string;
 }

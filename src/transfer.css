@@ -12,3 +12,10 @@
 .transfer-arrow { color: #b0b7b0; }
 @media(max-width:850px) { .transfer-row { grid-template-columns: 1.4fr .7fr .6fr auto; } .transfer-arrow { display: none; } }
 @media(max-width:620px) { .transfer-row { grid-template-columns: 1fr auto; gap: 8px; } .transfer-club, .transfer-age { display: none; } }
+.transfer-inbox { margin-top: 15px; overflow: hidden; }
+.empty-inbox { padding: 24px; } .empty-inbox h2 { margin: 8px 0 4px; font: 600 18px 'Space Grotesk'; } .empty-inbox p:last-child { color: #7d867e; font-size: 12px; }
+.offer-row { display: grid; grid-template-columns: 1fr 90px auto; gap: 15px; align-items: center; padding: 14px 20px; border-top: 1px solid #f0f2ef; font-size: 12px; }
+.offer-row strong, .offer-row small { display: block; } .offer-row strong { color: #252a26; } .offer-row small { color: #7d867e; margin-top: 3px; }
+.offer-status { font: 10px 'DM Mono'; text-transform: uppercase; color: #b1832f; } .offer-status.accepted { color: #4b9e77; } .offer-status.rejected { color: #d04c5b; }
+.offer-actions { display: flex; gap: 5px; } .offer-actions button { border: 1px solid #dfe4de; background: #f7f8f6; color: #606960; border-radius: 3px; padding: 6px 8px; font-size: 10px; cursor: pointer; } .offer-actions button:first-child { color: #3e8b68; }
+@media(max-width:620px) { .offer-row { grid-template-columns: 1fr; gap: 8px; } }
