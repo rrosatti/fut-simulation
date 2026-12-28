@@ -28,6 +28,7 @@ export interface CareerSave {
   economy: ClubEconomy;
   scouts: Scout[];
   coach: Coach;
+  fixtures: Fixture[];
 }
 
 export interface ClubEconomy {
@@ -131,4 +132,5 @@ export interface Fixture {
   homeClubId: string;
   awayClubId: string;
   played: boolean;
+  result?: MatchResult;
 }

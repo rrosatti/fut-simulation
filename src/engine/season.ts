@@ -1,6 +1,6 @@
-import { generateLeagueFixtures } from './fixtureGenerator';
 import { applyMatchToTable } from './leagueTable';
 import { simulateMatch } from './matchSimulation';
+import { generateLeagueFixtures } from './fixtureGenerator';
 import type { CareerSave, Club, MatchResult } from '../types';
 
 export interface AdvanceMatchdayResult {
@@ -15,11 +15,11 @@ function nextSeasonLabel(season: string): string {
 }
 
 export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchdayResult {
-  const fixtures = generateLeagueFixtures(clubs).filter((fixture) => fixture.matchday === save.currentMatchday);
+  const fixtures = save.fixtures.filter((fixture) => fixture.matchday === save.currentMatchday && !fixture.played);
   if (fixtures.length === 0) {
     const resetTable = save.leagueTable.map((row, index) => ({ ...row, pos: index + 1, played: 0, won: 0, drawn: 0, lost: 0, points: 0, gd: 0 }));
     const nextYear = Number(save.currentDate.slice(0, 4)) + 1;
-    return { save: { ...save, season: nextSeasonLabel(save.season), currentMatchday: 1, currentDate: `${nextYear}-08-16`, leagueTable: resetTable }, results: [], seasonEnded: true };
+    return { save: { ...save, season: nextSeasonLabel(save.season), currentMatchday: 1, currentDate: `${nextYear}-08-16`, leagueTable: resetTable, fixtures: generateLeagueFixtures(clubs) }, results: [], seasonEnded: true };
   }
 
   const results = fixtures.map((fixture): MatchResult => {
@@ -28,11 +28,15 @@ export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchda
     return { ...simulateMatch(home, away), matchday: save.currentMatchday, competition: 'League' };
   });
   const leagueTable = results.reduce((table, result) => applyMatchToTable(table, result), save.leagueTable);
+  const playedFixtures = save.fixtures.map((fixture) => {
+    const result = results.find((candidate) => candidate.homeClub === clubs.find((club) => club.id === fixture.homeClubId)?.name && candidate.awayClub === clubs.find((club) => club.id === fixture.awayClubId)?.name);
+    return result ? { ...fixture, played: true, result } : fixture;
+  });
   const date = new Date(`${save.currentDate}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + 7);
 
   return {
-    save: { ...save, currentMatchday: save.currentMatchday + 1, currentDate: date.toISOString().slice(0, 10), leagueTable, matchHistory: [...save.matchHistory, ...results] },
+    save: { ...save, currentMatchday: save.currentMatchday + 1, currentDate: date.toISOString().slice(0, 10), leagueTable, fixtures: playedFixtures, matchHistory: [...save.matchHistory, ...results] },
     results
   };
 }

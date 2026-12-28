@@ -14,6 +14,7 @@ import { HomePage } from './pages/HomePage';
 import type { CareerSave, ClubEconomy, LeagueRow, MatchResult, Player, Scout, TransferOffer } from './types';
 import { seedScouts } from './data/scouts';
 import { seedCoaches } from './data/coaches';
+import { generateLeagueFixtures } from './engine/fixtureGenerator';
 
 function App(): JSX.Element {
   const [saves, setSaves] = useState<CareerSave[]>(listSaves);
@@ -28,7 +29,7 @@ function App(): JSX.Element {
   const notify = (message: string): void => { setToast(message); window.setTimeout(() => setToast(''), 2600); };
   const createSave = (): void => {
     if (!manager.trim() || !saveName.trim()) return notify('Add your manager name and a save name first.');
-    const item = createCareer({ name: saveName, manager, clubId: club.id, leagueTable: seedLeagueTable, cupMatches: createCupBracket(clubs), economy: { budget: club.budget, stadiumCapacity: club.capacity, ticketPrice: 32 }, scouts: seedScouts, coach: seedCoaches[0] });
+    const item = createCareer({ name: saveName, manager, clubId: club.id, leagueTable: seedLeagueTable, cupMatches: createCupBracket(clubs), economy: { budget: club.budget, stadiumCapacity: club.capacity, ticketPrice: 32 }, scouts: seedScouts, coach: seedCoaches[0], fixtures: generateLeagueFixtures(clubs) });
     const next = [item, ...saves];
     setSaves(next);
     saveCareers(next);
@@ -36,7 +37,13 @@ function App(): JSX.Element {
   };
   const openSave = (item: CareerSave): void => { setSelectedClubId(item.clubId); navigate(`/career/${item.id}`); };
   const recordMatch = (saveId: string, result: MatchResult): void => {
-    const next = saves.map((save) => save.id === saveId ? { ...save, matchHistory: [...save.matchHistory, result], leagueTable: applyMatchToTable(save.leagueTable, result) } : save);
+    const save = saves.find((item) => item.id === saveId);
+    if (!save) return;
+    const recorded = { ...result, matchday: result.matchday || save.currentMatchday, competition: result.competition || 'League' };
+    const alreadyPlayed = save.fixtures.some((fixture) => fixture.result?.homeClub === recorded.homeClub && fixture.result?.awayClub === recorded.awayClub);
+    if (alreadyPlayed) return notify('That fixture has already been recorded.');
+    const fixtures = save.fixtures.map((fixture) => fixture.result ? fixture : fixture.homeClubId === clubs.find((club) => club.name === recorded.homeClub)?.id && fixture.awayClubId === clubs.find((club) => club.name === recorded.awayClub)?.id && fixture.matchday === recorded.matchday ? { ...fixture, played: true, result: recorded } : fixture);
+    const next = saves.map((item) => item.id === saveId ? { ...item, matchHistory: [...item.matchHistory, recorded], leagueTable: applyMatchToTable(item.leagueTable, recorded), fixtures } : item);
     setSaves(next);
     saveCareers(next);
   };
