@@ -106,9 +106,33 @@ function App(): JSX.Element {
     setSaves(next);
     saveCareers(next);
   };
+  const exportSaves = (): void => {
+    const blob = new Blob([JSON.stringify(saves, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'fut-simulator-saves.json';
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+  const importSaves = (file: File): void => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const imported = JSON.parse(String(reader.result)) as CareerSave[];
+        if (!Array.isArray(imported)) throw new Error('Invalid save file');
+        setSaves(imported);
+        saveCareers(imported);
+        notify(`${imported.length} career saves imported.`);
+      } catch {
+        notify('That save file could not be imported.');
+      }
+    };
+    reader.readAsText(file);
+  };
 
   return <><Routes>
-    <Route path="/" element={<HomePage clubs={clubs} saves={saves} manager={manager} saveName={saveName} selectedClubId={selectedClubId} onManagerChange={setManager} onSaveNameChange={setSaveName} onClubChange={setSelectedClubId} onCreateCareer={createSave} onOpenSave={openSave} />} />
+    <Route path="/" element={<HomePage clubs={clubs} saves={saves} manager={manager} saveName={saveName} selectedClubId={selectedClubId} onManagerChange={setManager} onSaveNameChange={setSaveName} onClubChange={setSelectedClubId} onCreateCareer={createSave} onOpenSave={openSave} onExportSaves={exportSaves} onImportSaves={importSaves} />} />
     <Route path="/career/:saveId" element={<CareerRoute saves={saves} clubs={clubs} table={clubTable} onHome={() => navigate('/')} onToast={notify} onMatchPlayed={recordMatch} onApproach={submitOffer} onRespond={respondToOffer} onAdvance={advanceDay} onCupAdvance={advanceCup} onEconomyChange={updateEconomy} onUpgradeStadium={upgradeStadium} onAssignScout={assignScout} />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>{toast && <div className="toast">{toast}</div>}</>;
