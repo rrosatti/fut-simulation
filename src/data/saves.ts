@@ -6,7 +6,7 @@ const STORAGE_KEY = 'fut-simulator-saves';
 export function listSaves(): CareerSave[] {
   try {
     const saves = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') as Partial<CareerSave>[];
-    return saves.map((save): CareerSave => ({ ...save, matchHistory: save.matchHistory || [], leagueTable: save.leagueTable || seedLeagueTable, offers: save.offers || [] } as CareerSave));
+    return saves.map((save): CareerSave => ({ ...save, matchHistory: save.matchHistory || [], leagueTable: save.leagueTable || seedLeagueTable, offers: save.offers || [], currentMatchday: save.currentMatchday || 1, currentDate: save.currentDate || '2025-08-16' } as CareerSave));
   } catch {
     return [];
   }
@@ -26,6 +26,8 @@ export function createCareer({ name, manager, clubId, leagueTable }: Pick<Career
     season: '2025/26',
     matchHistory: [],
     leagueTable,
-    offers: []
+    offers: [],
+    currentMatchday: 1,
+    currentDate: '2025-08-16'
   };
 }

@@ -21,6 +21,8 @@ export interface CareerSave {
   matchHistory: MatchResult[];
   leagueTable: LeagueRow[];
   offers: TransferOffer[];
+  currentMatchday: number;
+  currentDate: string;
 }
 
 export interface LeagueRow {
@@ -74,6 +76,8 @@ export interface MatchResult {
   homeShots: number;
   awayShots: number;
   possession: [number, number];
+  matchday?: number;
+  competition?: string;
 }
 
 export interface Fixture {
