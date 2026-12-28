@@ -1,4 +1,4 @@
-import type { Club, MatchResult, Player } from '../types';
+import type { Club, MatchResult, Player, TacticalStyle } from '../types';
 
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 
@@ -18,13 +18,17 @@ export function getTeamStrength(club: Club, players: Player[] = []): number {
   return club.level * 0.4 + averageLevel * 0.6;
 }
 
-export function simulateMatch(home: Club, away: Club, players: Player[] = []): MatchResult {
-  const homeStrength = getTeamStrength(home, players) + 4;
-  const awayStrength = getTeamStrength(away, players);
+const tacticModifier = (tactic: TacticalStyle): number => tactic === 'Possession' ? 1 : tactic === 'Counter-Attack' ? 2 : tactic === 'High Press' ? 3 : 0;
+const possessionModifier = (tactic: TacticalStyle): number => tactic === 'Possession' ? 7 : tactic === 'Counter-Attack' ? -5 : tactic === 'High Press' ? 2 : 0;
+const shotModifier = (tactic: TacticalStyle): number => tactic === 'Possession' ? 1 : tactic === 'Counter-Attack' ? 2 : tactic === 'High Press' ? 3 : 0;
+
+export function simulateMatch(home: Club, away: Club, players: Player[] = [], homeTactic: TacticalStyle = 'Balanced', awayTactic: TacticalStyle = 'Balanced'): MatchResult {
+  const homeStrength = getTeamStrength(home, players) + 4 + tacticModifier(homeTactic);
+  const awayStrength = getTeamStrength(away, players) + tacticModifier(awayTactic);
   const homeShare = homeStrength / (homeStrength + awayStrength);
   const homeGoals = goalsFor(clamp(0.55 + homeShare * 1.55, 0.65, 2.45));
   const awayGoals = goalsFor(clamp(0.35 + (1 - homeShare) * 1.35, 0.45, 2.05));
-  const homePossession = clamp(Math.round(45 + (home.level - away.level) * 0.22 + 4), 35, 65);
+  const homePossession = clamp(Math.round(45 + (home.level - away.level) * 0.22 + 4 + possessionModifier(homeTactic) - possessionModifier(awayTactic)), 30, 70);
   const homeYellowCards = Math.floor(Math.random() * 3);
   const awayYellowCards = Math.floor(Math.random() * 3);
   const homeRedCards = Math.random() < 0.04 ? 1 : 0;
@@ -35,8 +39,8 @@ export function simulateMatch(home: Club, away: Club, players: Player[] = []): M
     awayClub: away.name,
     homeGoals,
     awayGoals,
-    homeShots: 7 + Math.floor(Math.random() * 10) + homeGoals * 2,
-    awayShots: 6 + Math.floor(Math.random() * 9) + awayGoals * 2,
+    homeShots: 7 + Math.floor(Math.random() * 10) + homeGoals * 2 + shotModifier(homeTactic),
+    awayShots: 6 + Math.floor(Math.random() * 9) + awayGoals * 2 + shotModifier(awayTactic),
     possession: [homePossession, 100 - homePossession],
     homeYellowCards,
     awayYellowCards,

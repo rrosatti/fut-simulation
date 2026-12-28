@@ -29,6 +29,7 @@ export interface CareerSave {
   scouts: Scout[];
   coach: Coach;
   trainingIntensity: TrainingIntensity;
+  tacticalStyle: TacticalStyle;
   fixtures: Fixture[];
   players: Player[];
 }
@@ -70,6 +71,7 @@ export interface LeagueRow {
 export type DashboardTab = 'Overview' | 'Squad' | 'Fixtures' | 'Cup' | 'Transfers' | 'Scouting' | 'Coaching' | 'History' | 'Awards' | 'Finances';
 
 export type TrainingIntensity = 'Recovery' | 'Balanced' | 'Intensive';
+export type TacticalStyle = 'Balanced' | 'Possession' | 'Counter-Attack' | 'High Press';
 
 export type CupRound = 'Quarter-final' | 'Semi-final' | 'Final';
 

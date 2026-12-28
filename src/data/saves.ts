@@ -12,7 +12,7 @@ const STORAGE_KEY = 'fut-simulator-saves';
 export function listSaves(): CareerSave[] {
   try {
     const saves = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') as Partial<CareerSave>[];
-    return saves.map((save): CareerSave => ({ ...save, updatedAt: save.updatedAt || save.createdAt || new Date().toISOString(), matchHistory: save.matchHistory || [], leagueTable: save.leagueTable || seedLeagueTable, offers: (save.offers || []).map((offer) => ({ ...offer, type: offer.type || 'transfer' })), currentMatchday: save.currentMatchday || 1, currentDate: save.currentDate || '2025-08-16', cupMatches: save.cupMatches || createCupBracket(clubs), economy: save.economy || { budget: clubs.find((club) => club.id === save.clubId)?.budget || 0, stadiumCapacity: clubs.find((club) => club.id === save.clubId)?.capacity || 0, ticketPrice: 32 }, scouts: save.scouts || seedScouts, coach: save.coach || seedCoaches[0], trainingIntensity: save.trainingIntensity || 'Balanced', fixtures: save.fixtures || generateLeagueFixtures(clubs), players: (save.players || seedPlayers).map((player) => ({ ...player, condition: player.condition || 100, contractYearsRemaining: player.contractYearsRemaining ?? 2, injuryWeeks: player.injuryWeeks || 0, yellowCards: player.yellowCards || 0, redCards: player.redCards || 0, suspensionWeeks: player.suspensionWeeks || 0 })) } as CareerSave));
+    return saves.map((save): CareerSave => ({ ...save, updatedAt: save.updatedAt || save.createdAt || new Date().toISOString(), matchHistory: save.matchHistory || [], leagueTable: save.leagueTable || seedLeagueTable, offers: (save.offers || []).map((offer) => ({ ...offer, type: offer.type || 'transfer' })), currentMatchday: save.currentMatchday || 1, currentDate: save.currentDate || '2025-08-16', cupMatches: save.cupMatches || createCupBracket(clubs), economy: save.economy || { budget: clubs.find((club) => club.id === save.clubId)?.budget || 0, stadiumCapacity: clubs.find((club) => club.id === save.clubId)?.capacity || 0, ticketPrice: 32 }, scouts: save.scouts || seedScouts, coach: save.coach || seedCoaches[0], trainingIntensity: save.trainingIntensity || 'Balanced', tacticalStyle: save.tacticalStyle || 'Balanced', fixtures: save.fixtures || generateLeagueFixtures(clubs), players: (save.players || seedPlayers).map((player) => ({ ...player, condition: player.condition || 100, contractYearsRemaining: player.contractYearsRemaining ?? 2, injuryWeeks: player.injuryWeeks || 0, yellowCards: player.yellowCards || 0, redCards: player.redCards || 0, suspensionWeeks: player.suspensionWeeks || 0 })) } as CareerSave));
   } catch {
     return [];
   }
@@ -42,6 +42,7 @@ export function createCareer({ name, manager, clubId, leagueTable, cupMatches, e
     scouts,
     coach,
     trainingIntensity: 'Balanced',
+    tacticalStyle: 'Balanced',
     fixtures,
     players
   };
