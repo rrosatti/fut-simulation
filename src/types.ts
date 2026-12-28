@@ -98,6 +98,7 @@ export interface Player {
   marketValue: number;
   injured: boolean;
   condition: number;
+  injuryWeeks: number;
   superstar: boolean;
 }
 

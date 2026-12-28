@@ -34,7 +34,12 @@ export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchda
     return result ? { ...fixture, played: true, result } : fixture;
   });
   const activeClubIds = new Set(fixtures.flatMap((fixture) => [fixture.homeClubId, fixture.awayClubId]));
-  const players = save.players.map((player) => ({ ...player, condition: activeClubIds.has(player.clubId) ? Math.max(55, player.condition - 5) : Math.min(100, player.condition + 2) }));
+  const players = save.players.map((player) => {
+    const condition = activeClubIds.has(player.clubId) ? Math.max(55, player.condition - 5) : Math.min(100, player.condition + 2);
+    if (player.injured) return { ...player, condition, injuryWeeks: Math.max(0, player.injuryWeeks - 1), injured: player.injuryWeeks > 1 };
+    const picksUpInjury = condition < 65 && Math.random() < 0.12;
+    return { ...player, condition, injured: picksUpInjury, injuryWeeks: picksUpInjury ? 1 + Math.floor(Math.random() * 3) : 0 };
+  });
   const playerStats = applyMatchPlayerStats(players, results, clubs);
   const date = new Date(`${save.currentDate}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + 7);
