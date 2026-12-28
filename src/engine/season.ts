@@ -89,7 +89,7 @@ export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchda
   const attendance = save.economy.stadiumCapacity * 0.78;
   const ticketIncome = attendance * save.economy.ticketPrice / 1000000;
   const advertisingIncome = save.economy.advertisingRevenue || 0.8;
-  const wageCost = save.players.filter((player) => player.clubId === save.clubId).reduce((total, player) => total + player.salary, 0) / 52;
+  const wageCost = (save.players.filter((player) => player.clubId === save.clubId).reduce((total, player) => total + player.salary, 0) + save.coach.salary) / 52;
   const economy = { ...save.economy, budget: Math.round((save.economy.budget + (managedResult ? ticketIncome : 0) + advertisingIncome - wageCost) * 100) / 100 };
 
   return {
