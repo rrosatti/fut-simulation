@@ -55,11 +55,10 @@ function App(): JSX.Element {
     const save = saves.find((item) => item.id === saveId);
     if (!save) return;
     const advanced = advanceMatchday(save, clubs);
-    if (advanced.results.length === 0) return notify('This season has no fixtures left in the current schedule.');
     const next = saves.map((item) => item.id === saveId ? advanced.save : item);
     setSaves(next);
     saveCareers(next);
-    notify(`Matchday ${save.currentMatchday} completed. ${advanced.results.length} matches saved.`);
+    notify(advanced.seasonEnded ? `${save.season} complete. Welcome to ${advanced.save.season}.` : `Matchday ${save.currentMatchday} completed. ${advanced.results.length} matches saved.`);
   };
 
   return <><Routes>

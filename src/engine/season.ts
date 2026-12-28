@@ -6,11 +6,21 @@ import type { CareerSave, Club, MatchResult } from '../types';
 export interface AdvanceMatchdayResult {
   save: CareerSave;
   results: MatchResult[];
+  seasonEnded?: boolean;
+}
+
+function nextSeasonLabel(season: string): string {
+  const [start] = season.split('/').map(Number);
+  return `${start + 1}/${String(start + 2).slice(-2)}`;
 }
 
 export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchdayResult {
   const fixtures = generateLeagueFixtures(clubs).filter((fixture) => fixture.matchday === save.currentMatchday);
-  if (fixtures.length === 0) return { save, results: [] };
+  if (fixtures.length === 0) {
+    const resetTable = save.leagueTable.map((row, index) => ({ ...row, pos: index + 1, played: 0, won: 0, drawn: 0, lost: 0, points: 0, gd: 0 }));
+    const nextYear = Number(save.currentDate.slice(0, 4)) + 1;
+    return { save: { ...save, season: nextSeasonLabel(save.season), currentMatchday: 1, currentDate: `${nextYear}-08-16`, leagueTable: resetTable }, results: [], seasonEnded: true };
+  }
 
   const results = fixtures.map((fixture): MatchResult => {
     const home = clubs.find((club) => club.id === fixture.homeClubId)!;
