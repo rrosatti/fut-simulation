@@ -23,13 +23,8 @@ export const seedPlayers: Player[] = clubs.flatMap((club, clubIndex) =>
       position,
       age: 20 + ((clubIndex + playerIndex * 3) % 13),
       level,
-      goals: position === "FW" ? 8 - clubIndex : position === "WG" ? 4 : 0,
-      assists:
-        position === "WG"
-          ? 6 - Math.min(clubIndex, 4)
-          : position === "FW"
-            ? 3
-            : 1,
+      goals: 0,
+      assists: 0,
       appearances: 0,
       minutesPlayed: 0,
       cleanSheets: 0,
