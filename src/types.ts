@@ -63,7 +63,7 @@ export interface LeagueRow {
   gd: number;
 }
 
-export type DashboardTab = 'Overview' | 'Squad' | 'Fixtures' | 'Cup' | 'Transfers' | 'Scouting' | 'Coaching' | 'Finances';
+export type DashboardTab = 'Overview' | 'Squad' | 'Fixtures' | 'Cup' | 'Transfers' | 'Scouting' | 'Coaching' | 'History' | 'Finances';
 
 export type CupRound = 'Quarter-final' | 'Semi-final' | 'Final';
 

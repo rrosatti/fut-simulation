@@ -1,0 +1,12 @@
+import { BookOpen, CalendarDays } from 'lucide-react';
+import type { CareerSave, Club, MatchResult } from '../types';
+import '../history.css';
+
+interface HistoryPanelProps { save: CareerSave; clubs: Club[] }
+
+export function HistoryPanel({ save, clubs }: HistoryPanelProps): JSX.Element {
+  const recent = [...save.matchHistory].reverse().slice(0, 12);
+  const label = (name: string): string => clubs.find((club) => club.name === name)?.short || name;
+  const outcome = (result: MatchResult): string => result.homeGoals === result.awayGoals ? 'D' : result.homeGoals > result.awayGoals ? 'W' : 'L';
+  return <div className="history-stack"><div className="history-hero"><div><p className="eyebrow">Career archive · {save.season}</p><h2>Your story so far</h2><p>Every result, decision, and season milestone will live here.</p></div><BookOpen size={34} /></div><div className="history-grid"><div className="dash-card history-card"><div className="card-head"><div><p className="eyebrow">Latest results</p><h2>Match history</h2></div><span className="competition">{save.matchHistory.length} MATCHES</span></div>{recent.length === 0 ? <div className="history-empty">No matches have been played yet.</div> : <div className="history-list">{recent.map((result, index) => <div className="history-row" key={`${result.homeClub}-${result.awayClub}-${result.matchday || index}`}><span className={`result-pill ${outcome(result).toLowerCase()}`}>{outcome(result)}</span><span className="history-round"><CalendarDays size={13} /> {result.competition || 'League'} · MD {result.matchday || '-'}</span><strong>{label(result.homeClub)} <b>{result.homeGoals} — {result.awayGoals}</b> {label(result.awayClub)}</strong></div>)}</div>}</div><div className="dash-card milestones-card"><div className="card-head"><div><p className="eyebrow">Career milestones</p><h2>Honours</h2></div></div><div className="milestone"><strong>League campaign</strong><span>Season {save.season} in progress</span></div><div className="milestone"><strong>Domestic cup</strong><span>Knockout stage in progress</span></div><div className="milestone"><strong>Club record</strong><span>{save.matchHistory.filter((result) => result.homeGoals !== result.awayGoals).length} decisive results recorded</span></div></div></div></div>;
+}
