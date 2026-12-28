@@ -7,7 +7,7 @@ import { seedLeagueTable } from './data/league';
 import { createCareer, listSaves, saveCareers } from './data/saves';
 import { DashboardPage } from './pages/DashboardPage';
 import { HomePage } from './pages/HomePage';
-import type { CareerSave, LeagueRow } from './types';
+import type { CareerSave, LeagueRow, MatchResult } from './types';
 
 function App(): JSX.Element {
   const [saves, setSaves] = useState<CareerSave[]>(listSaves);
@@ -29,21 +29,26 @@ function App(): JSX.Element {
     navigate(`/career/${item.id}`);
   };
   const openSave = (item: CareerSave): void => { setSelectedClubId(item.clubId); navigate(`/career/${item.id}`); };
+  const recordMatch = (saveId: string, result: MatchResult): void => {
+    const next = saves.map((save) => save.id === saveId ? { ...save, matchHistory: [...save.matchHistory, result] } : save);
+    setSaves(next);
+    saveCareers(next);
+  };
 
   return <><Routes>
     <Route path="/" element={<HomePage clubs={clubs} saves={saves} manager={manager} saveName={saveName} selectedClubId={selectedClubId} onManagerChange={setManager} onSaveNameChange={setSaveName} onClubChange={setSelectedClubId} onCreateCareer={createSave} onOpenSave={openSave} />} />
-    <Route path="/career/:saveId" element={<CareerRoute saves={saves} clubs={clubs} table={clubTable} onHome={() => navigate('/')} onToast={notify} />} />
+    <Route path="/career/:saveId" element={<CareerRoute saves={saves} clubs={clubs} table={clubTable} onHome={() => navigate('/')} onToast={notify} onMatchPlayed={recordMatch} />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>{toast && <div className="toast">{toast}</div>}</>;
 }
 
-interface CareerRouteProps { saves: CareerSave[]; clubs: typeof clubs; table: LeagueRow[]; onHome: () => void; onToast: (message: string) => void }
-function CareerRoute({ saves, clubs: availableClubs, table, onHome, onToast }: CareerRouteProps): JSX.Element {
+interface CareerRouteProps { saves: CareerSave[]; clubs: typeof clubs; table: LeagueRow[]; onHome: () => void; onToast: (message: string) => void; onMatchPlayed: (saveId: string, result: MatchResult) => void }
+function CareerRoute({ saves, clubs: availableClubs, table, onHome, onToast, onMatchPlayed }: CareerRouteProps): JSX.Element {
   const { saveId } = useParams<{ saveId: string }>();
   const save = saves.find((item) => item.id === saveId) || null;
   if (!save) return <Navigate to="/" replace />;
   const club = availableClubs.find((item) => item.id === save.clubId) || availableClubs[0];
-  return <DashboardPage club={club} manager={save.manager} save={save} table={table} clubs={availableClubs} onHome={onHome} onToast={onToast} />;
+  return <DashboardPage club={club} manager={save.manager} save={save} table={table} clubs={availableClubs} onHome={onHome} onToast={onToast} onMatchPlayed={(result) => onMatchPlayed(save.id, result)} />;
 }
 
 createRoot(document.getElementById('root')!).render(<BrowserRouter><App /></BrowserRouter>);

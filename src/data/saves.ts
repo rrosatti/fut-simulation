@@ -4,7 +4,8 @@ const STORAGE_KEY = 'fut-simulator-saves';
 
 export function listSaves(): CareerSave[] {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') as CareerSave[];
+    const saves = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') as Partial<CareerSave>[];
+    return saves.map((save): CareerSave => ({ ...save, matchHistory: save.matchHistory || [] } as CareerSave));
   } catch {
     return [];
   }
@@ -21,6 +22,7 @@ export function createCareer({ name, manager, clubId }: Pick<CareerSave, 'name' 
     manager: manager.trim(),
     clubId,
     createdAt: new Date().toISOString(),
-    season: '2025/26'
+    season: '2025/26',
+    matchHistory: []
   };
 }
