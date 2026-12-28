@@ -140,6 +140,10 @@ export interface Player {
   level: number;
   goals: number;
   assists: number;
+  appearances: number;
+  minutesPlayed: number;
+  cleanSheets: number;
+  goalsConceded: number;
   salary: number;
   contractYearsRemaining: number;
   marketValue: number;

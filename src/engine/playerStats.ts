@@ -16,7 +16,15 @@ export function applyMatchPlayerStats(players: Player[], results: MatchResult[],
     const homeId = clubs.find((club) => club.name === result.homeClub)?.id;
     const awayId = clubs.find((club) => club.name === result.awayClub)?.id;
     const withHome = homeId ? addTeamStats(current, homeId, result.homeGoals) : current;
-    return awayId ? addTeamStats(withHome, awayId, result.awayGoals) : withHome;
+    const withAway = awayId ? addTeamStats(withHome, awayId, result.awayGoals) : withHome;
+    return withAway.map((player) => {
+      if (player.position !== 'GK') return player;
+      const isHome = player.clubId === homeId;
+      const isAway = player.clubId === awayId;
+      if (!isHome && !isAway) return player;
+      const conceded = isHome ? result.awayGoals : result.homeGoals;
+      return { ...player, appearances: (player.appearances || 0) + 1, minutesPlayed: (player.minutesPlayed || 0) + 90, goalsConceded: (player.goalsConceded || 0) + conceded, cleanSheets: (player.cleanSheets || 0) + (conceded === 0 ? 1 : 0) };
+    });
   }, players);
 }
 

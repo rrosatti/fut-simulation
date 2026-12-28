@@ -116,7 +116,7 @@ function App(): JSX.Element {
   const promoteYouth = (saveId: string, youth: YouthPlayer): void => {
     const save = saves.find((item) => item.id === saveId);
     if (!save) return;
-    const promoted: Player = { id: youth.id, name: youth.name, clubId: save.clubId, position: youth.position, age: youth.age, level: youth.level, goals: 0, assists: 0, salary: Math.round((youth.level * 0.03 + 0.2) * 10) / 10, marketValue: Math.round((youth.level * youth.level * 0.008 + 1) * 10) / 10, injured: false, condition: 100, morale: 75, injuryWeeks: 0, yellowCards: 0, redCards: 0, suspensionWeeks: 0, contractYearsRemaining: 3, superstar: youth.potential >= 85 };
+    const promoted: Player = { id: youth.id, name: youth.name, clubId: save.clubId, position: youth.position, age: youth.age, level: youth.level, goals: 0, assists: 0, appearances: 0, minutesPlayed: 0, cleanSheets: 0, goalsConceded: 0, salary: Math.round((youth.level * 0.03 + 0.2) * 10) / 10, marketValue: Math.round((youth.level * youth.level * 0.008 + 1) * 10) / 10, injured: false, condition: 100, morale: 75, injuryWeeks: 0, yellowCards: 0, redCards: 0, suspensionWeeks: 0, contractYearsRemaining: 3, superstar: youth.potential >= 85 };
     const next = saves.map((item) => item.id === saveId ? { ...item, players: [...item.players, promoted], youthAcademy: item.youthAcademy.filter((candidate) => candidate.id !== youth.id) } : item);
     setSaves(next);
     saveCareers(next);

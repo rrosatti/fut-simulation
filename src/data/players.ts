@@ -30,6 +30,10 @@ export const seedPlayers: Player[] = clubs.flatMap((club, clubIndex) =>
           : position === "FW"
             ? 3
             : 1,
+      appearances: 0,
+      minutesPlayed: 0,
+      cleanSheets: 0,
+      goalsConceded: 0,
       salary: Math.round((level * 0.045 + 0.4) * 10) / 10,
       contractYearsRemaining: 2 + ((clubIndex + playerIndex) % 3),
       marketValue: Math.round((level * level * 0.012 + 2) * 10) / 10,

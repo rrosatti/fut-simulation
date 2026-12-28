@@ -9,9 +9,10 @@ interface SquadListProps {
   onToggleStarter: (player: Player) => void;
   formation: Formation;
   onFormationChange: (formation: Formation) => void;
+  onPlayerSelect: (player: Player) => void;
 }
 
-export function SquadList({ players, onRenew, startingXI, onToggleStarter, formation, onFormationChange }: SquadListProps): JSX.Element {
+export function SquadList({ players, onRenew, startingXI, onToggleStarter, formation, onFormationChange, onPlayerSelect }: SquadListProps): JSX.Element {
   return (
     <div className="dash-card squad-panel">
       <div className="card-head">
@@ -43,7 +44,7 @@ export function SquadList({ players, onRenew, startingXI, onToggleStarter, forma
           {players.map((player) => (
             <tr key={player.id}>
               <td>
-                <strong>{player.name}</strong>
+                <button className="player-name-button" onClick={() => onPlayerSelect(player)}><strong>{player.name}</strong></button>
                 {player.superstar && (
                   <span className="superstar">SUPERSTAR</span>
                 )}
