@@ -32,6 +32,8 @@ export interface CareerSave {
   tacticalStyle: TacticalStyle;
   startingXI: string[];
   transferWindow: 'open' | 'closed';
+  boardConfidence: number;
+  boardObjectives: BoardObjective[];
   fixtures: Fixture[];
   players: Player[];
 }
@@ -40,6 +42,17 @@ export interface ClubEconomy {
   budget: number;
   stadiumCapacity: number;
   ticketPrice: number;
+}
+
+export interface BoardObjective {
+  id: string;
+  title: string;
+  description: string;
+  target: number;
+  current: number;
+  unit: string;
+  completed: boolean;
+  reward: number;
 }
 
 export interface Scout {
