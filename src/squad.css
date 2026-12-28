@@ -1,0 +1,10 @@
+.squad-panel { overflow: hidden; }
+.squad-panel table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.squad-panel th { font: 10px 'DM Mono'; color: #89918b; text-align: right; padding: 10px 20px; border-top: 1px solid #edf0ec; border-bottom: 1px solid #edf0ec; }
+.squad-panel th:first-child, .squad-panel td:first-child { text-align: left; }
+.squad-panel td { padding: 13px 20px; text-align: right; border-bottom: 1px solid #f0f2ef; color: #606960; }
+.squad-panel td strong { color: #252a26; display: inline-block; margin-right: 7px; }
+.superstar { color: #b1832f; font: 9px 'DM Mono'; }
+.position-pill { background: #eef0ec; color: #606960; padding: 4px 6px; border-radius: 3px; font: 10px 'DM Mono'; }
+.available { color: #4b9e77 !important; }
+.injured { color: #d04c5b !important; }

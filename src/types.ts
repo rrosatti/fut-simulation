@@ -35,6 +35,23 @@ export interface LeagueRow {
 
 export type DashboardTab = 'Overview' | 'Squad' | 'Fixtures' | 'Finances';
 
+export type PlayerPosition = 'GK' | 'LB' | 'RB' | 'CB' | 'DM' | 'MD' | 'WG' | 'FW';
+
+export interface Player {
+  id: string;
+  name: string;
+  clubId: string;
+  position: PlayerPosition;
+  age: number;
+  level: number;
+  goals: number;
+  assists: number;
+  salary: number;
+  marketValue: number;
+  injured: boolean;
+  superstar: boolean;
+}
+
 export interface MatchResult {
   homeClub: string;
   awayClub: string;

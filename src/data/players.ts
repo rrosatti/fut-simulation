@@ -1,0 +1,39 @@
+import { clubs } from "./clubs";
+import type { Player, PlayerPosition } from "../types";
+
+const names = [
+  "Elliot Ward",
+  "Milo Santos",
+  "Jon Bell",
+  "Tariq Vale",
+  "Noah Mercer",
+  "Rui Costa",
+  "Cameron Dale",
+  "Isaac Moore",
+];
+const positions: PlayerPosition[] = ["GK", "CB", "DM", "WG", "FW"];
+
+export const seedPlayers: Player[] = clubs.flatMap((club, clubIndex) =>
+  positions.map((position, playerIndex): Player => {
+    const level = Math.min(96, club.level + 4 - playerIndex * 3);
+    return {
+      id: `${club.id}-${position.toLowerCase()}`,
+      name: names[(clubIndex * 2 + playerIndex) % names.length],
+      clubId: club.id,
+      position,
+      age: 20 + ((clubIndex + playerIndex * 3) % 13),
+      level,
+      goals: position === "FW" ? 8 - clubIndex : position === "WG" ? 4 : 0,
+      assists:
+        position === "WG"
+          ? 6 - Math.min(clubIndex, 4)
+          : position === "FW"
+            ? 3
+            : 1,
+      salary: Math.round((level * 0.045 + 0.4) * 10) / 10,
+      marketValue: Math.round((level * level * 0.012 + 2) * 10) / 10,
+      injured: false,
+      superstar: level >= 80,
+    };
+  }),
+);
