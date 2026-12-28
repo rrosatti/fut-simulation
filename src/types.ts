@@ -20,6 +20,7 @@ export interface CareerSave {
   season: string;
   matchHistory: MatchResult[];
   leagueTable: LeagueRow[];
+  offers: TransferOffer[];
 }
 
 export interface LeagueRow {
@@ -50,6 +51,18 @@ export interface Player {
   marketValue: number;
   injured: boolean;
   superstar: boolean;
+}
+
+export type TransferOfferStatus = 'pending' | 'accepted' | 'rejected' | 'countered';
+
+export interface TransferOffer {
+  id: string;
+  playerId: string;
+  fromClubId: string;
+  toClubId: string;
+  amount: number;
+  status: TransferOfferStatus;
+  createdAt: string;
 }
 
 export interface MatchResult {

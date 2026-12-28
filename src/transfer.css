@@ -8,6 +8,7 @@
 .transfer-value { color: #252a26; }
 .approach-button { border: 1px solid #efc5ca; background: #fff5f5; color: #c44755; border-radius: 4px; padding: 8px 10px; display: flex; gap: 6px; align-items: center; cursor: pointer; font-size: 11px; }
 .approach-button:hover { background: #d54c5c; color: #fff; }
+.approach-button:disabled { background: #eef0ec; border-color: #dfe4de; color: #778078; cursor: default; }
 .transfer-arrow { color: #b0b7b0; }
 @media(max-width:850px) { .transfer-row { grid-template-columns: 1.4fr .7fr .6fr auto; } .transfer-arrow { display: none; } }
 @media(max-width:620px) { .transfer-row { grid-template-columns: 1fr auto; gap: 8px; } .transfer-club, .transfer-age { display: none; } }
