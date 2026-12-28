@@ -40,6 +40,7 @@ export function DashboardPage({ club, manager, save, table, clubs, onHome, onToa
   const economy = save?.economy || { budget: club.budget, stadiumCapacity: club.capacity, ticketPrice: 32 };
   const scouts: Scout[] = save?.scouts || [];
   const standing = table.find((row) => row.club === club.name);
+  const division = save?.clubDivisions?.[club.id] || club.division;
   const matchPlayers = save?.startingXI?.length ? seedPlayers.filter((player) => player.clubId !== club.id || save.startingXI.includes(player.id)) : seedPlayers;
   const runMatch = (): void => { const result = simulateMatch(homeClub, awayClub, matchPlayers, homeClub.id === club.id ? (save?.tacticalStyle || 'Balanced') : 'Balanced', awayClub.id === club.id ? (save?.tacticalStyle || 'Balanced') : 'Balanced'); setMatchResult(result); onMatchPlayed(result); };
 

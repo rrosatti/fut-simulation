@@ -34,8 +34,19 @@ export interface CareerSave {
   transferWindow: 'open' | 'closed';
   boardConfidence: number;
   boardObjectives: BoardObjective[];
+  clubDivisions: Record<string, number>;
+  lastSeasonSummary?: SeasonSummary;
   fixtures: Fixture[];
   players: Player[];
+}
+
+export interface SeasonSummary {
+  season: string;
+  champion: string;
+  promoted: string[];
+  relegated: string[];
+  managedClubPosition: number;
+  managedClubPoints: number;
 }
 
 export interface ClubEconomy {
