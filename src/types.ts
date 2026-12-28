@@ -36,7 +36,18 @@ export interface LeagueRow {
   gd: number;
 }
 
-export type DashboardTab = 'Overview' | 'Squad' | 'Fixtures' | 'Transfers' | 'Finances';
+export type DashboardTab = 'Overview' | 'Squad' | 'Fixtures' | 'Cup' | 'Transfers' | 'Finances';
+
+export type CupRound = 'Quarter-final' | 'Semi-final' | 'Final';
+
+export interface CupMatch {
+  id: string;
+  round: CupRound;
+  homeClubId?: string;
+  awayClubId?: string;
+  homeLabel?: string;
+  awayLabel?: string;
+}
 
 export type PlayerPosition = 'GK' | 'LB' | 'RB' | 'CB' | 'DM' | 'MD' | 'WG' | 'FW';
 
