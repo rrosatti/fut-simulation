@@ -43,3 +43,12 @@ export interface MatchResult {
   awayShots: number;
   possession: [number, number];
 }
+
+export interface Fixture {
+  id: string;
+  matchday: number;
+  leg: 1 | 2;
+  homeClubId: string;
+  awayClubId: string;
+  played: boolean;
+}

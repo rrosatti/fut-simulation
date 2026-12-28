@@ -1,0 +1,8 @@
+.fixtures-panel { overflow: hidden; }
+.fixture-list { border-top: 1px solid #edf0ec; }
+.fixture-row { display: grid; grid-template-columns: 90px 1fr 30px 1fr 80px; gap: 12px; align-items: center; padding: 14px 20px; border-bottom: 1px solid #f0f2ef; font-size: 12px; }
+.fixture-round, .fixture-status { color: #7d867e; font: 10px 'DM Mono'; display: flex; align-items: center; gap: 5px; }
+.fixture-team { display: flex; align-items: center; gap: 8px; color: #252a26; }
+.fixture-at { color: #a1a8a2; text-align: center; font: 10px 'DM Mono'; }
+.fixture-status { justify-content: flex-end; color: #d04b59; }
+@media(max-width:620px) { .fixture-row { grid-template-columns: 65px 1fr 20px 1fr; gap: 7px; padding: 12px; } .fixture-status { display: none; } }
