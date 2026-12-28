@@ -59,7 +59,11 @@ function App(): JSX.Element {
     notify(`Approach sent for ${player.name}.`);
   };
   const respondToOffer = (saveId: string, offer: TransferOffer, status: TransferOffer['status']): void => {
-    const next = saves.map((item) => item.id === saveId ? { ...item, offers: item.offers.map((current) => current.id === offer.id ? { ...current, status, counterAmount: status === 'countered' ? Math.round(current.amount * 1.15 * 10) / 10 : current.counterAmount } : current) } : item);
+    const currentSave = saves.find((item) => item.id === saveId);
+    if (!currentSave) return;
+    const player = currentSave.players.find((item) => item.id === offer.playerId);
+    if (status === 'accepted' && currentSave.economy.budget < offer.amount) return notify('The club cannot afford this transfer fee.');
+    const next = saves.map((item) => item.id === saveId ? { ...item, offers: item.offers.map((current) => current.id === offer.id ? { ...current, status, counterAmount: status === 'countered' ? Math.round(current.amount * 1.15 * 10) / 10 : current.counterAmount } : current), players: status === 'accepted' && player ? item.players.map((current) => current.id === player.id ? { ...current, clubId: item.clubId } : current) : item.players, economy: status === 'accepted' ? { ...item.economy, budget: Math.round((item.economy.budget - offer.amount) * 10) / 10 } : item.economy } : item);
     setSaves(next);
     saveCareers(next);
     notify(status === 'countered' ? 'Counter-offer sent.' : `Offer ${status}.`);
