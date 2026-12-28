@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, ArrowLeftRight, CalendarDays, CircleDollarSign, LayoutDashboard, Search, Shield, Trophy, Users, X, type LucideIcon } from 'lucide-react';
 import { AwardsPanel } from '../components/AwardsPanel';
 import { ClubBadge } from '../components/ClubBadge';
@@ -30,6 +30,7 @@ export function DashboardPage({ club, manager, save, table, clubs, onHome, onToa
   const [tab, setTab] = useState<DashboardTab>('Overview');
   const [matchResult, setMatchResult] = useState<MatchResult | null>(null);
   const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
+  useEffect(() => { const handleHire = (event: Event): void => onHireCoach((event as CustomEvent<Coach>).detail); window.addEventListener('fut-hire-coach', handleHire); return () => window.removeEventListener('fut-hire-coach', handleHire); }, [onHireCoach]);
   const nav: Array<[DashboardTab, LucideIcon]> = [['Overview', LayoutDashboard], ['Squad', Users], ['Fixtures', CalendarDays], ['Cup', Trophy], ['Transfers', ArrowLeftRight], ['Scouting', Search], ['Coaching', Shield], ['History', CalendarDays], ['Awards', Trophy], ['Finances', CircleDollarSign]];
   const currentMatchday = save?.currentMatchday || 1;
   const fixtures = save?.fixtures || generateLeagueFixtures(clubs);
