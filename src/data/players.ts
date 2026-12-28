@@ -33,6 +33,7 @@ export const seedPlayers: Player[] = clubs.flatMap((club, clubIndex) =>
       salary: Math.round((level * 0.045 + 0.4) * 10) / 10,
       marketValue: Math.round((level * level * 0.012 + 2) * 10) / 10,
       injured: false,
+      condition: 82 + ((clubIndex + playerIndex * 5) % 18),
       superstar: level >= 80,
     };
   }),

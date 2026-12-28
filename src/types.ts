@@ -94,6 +94,7 @@ export interface Player {
   salary: number;
   marketValue: number;
   injured: boolean;
+  condition: number;
   superstar: boolean;
 }
 
