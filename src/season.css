@@ -1,4 +1,5 @@
 .advance-button { border: 0; background: #d54c5c; color: #fff; border-radius: 5px; padding: 10px 13px; display: flex; align-items: center; gap: 7px; cursor: pointer; font: 600 12px 'DM Sans'; }
 .advance-button:hover { background: #bd3f4e; }
+.primary:disabled { opacity: .55; cursor: default; }
 .dash-actions { display: flex; align-items: center; gap: 10px; }
 @media(max-width:620px) { .dash-actions { align-items: flex-start; flex-direction: column; } }

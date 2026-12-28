@@ -5,4 +5,5 @@
 .fixture-team { display: flex; align-items: center; gap: 8px; color: #252a26; }
 .fixture-at { color: #a1a8a2; text-align: center; font: 10px 'DM Mono'; }
 .fixture-status { justify-content: flex-end; color: #d04b59; }
+.fixture-status.played { color: #4b9e77; } .current-fixture { background: #fff7f7; }
 @media(max-width:620px) { .fixture-row { grid-template-columns: 65px 1fr 20px 1fr; gap: 7px; padding: 12px; } .fixture-status { display: none; } }
