@@ -4,6 +4,7 @@ import { generateLeagueFixtures } from './fixtureGenerator';
 import { createCupBracket } from './cup';
 import { applyMatchDiscipline, applyMatchMorale, applyMatchPlayerStats } from './playerStats';
 import { isTransferWindowOpen } from './transferWindow';
+import { createYouthAcademy } from './youth';
 import type { CareerSave, Club, MatchResult, SeasonSummary } from '../types';
 
 export interface AdvanceMatchdayResult {
@@ -60,7 +61,8 @@ export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchda
     const nextYear = Number(save.currentDate.slice(0, 4)) + 1;
     const nextDate = `${nextYear}-08-16`;
     const resolution = resolveSeason(save, clubs);
-    return { save: { ...save, season: nextSeasonLabel(save.season), currentMatchday: 1, currentDate: nextDate, transferWindow: isTransferWindowOpen(nextDate) ? 'open' : 'closed', clubDivisions: resolution.divisions, lastSeasonSummary: resolution.summary, leagueTable: resetTable, cupMatches: createCupBracket(clubs), fixtures: generateLeagueFixtures(clubs), players: processLoanReturns(rollContractYears(save.players), nextDate) }, results: [], seasonEnded: true };
+    const managedClub = clubs.find((club) => club.id === save.clubId) || clubs[0];
+    return { save: { ...save, season: nextSeasonLabel(save.season), currentMatchday: 1, currentDate: nextDate, transferWindow: isTransferWindowOpen(nextDate) ? 'open' : 'closed', clubDivisions: resolution.divisions, lastSeasonSummary: resolution.summary, leagueTable: resetTable, cupMatches: createCupBracket(clubs), fixtures: generateLeagueFixtures(clubs), players: processLoanReturns(rollContractYears(save.players), nextDate), youthAcademy: [...save.youthAcademy, ...createYouthAcademy(managedClub, nextDate)] }, results: [], seasonEnded: true };
   }
 
   const results = fixtures.map((fixture): MatchResult => {
