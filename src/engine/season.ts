@@ -32,11 +32,13 @@ export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchda
     const result = results.find((candidate) => candidate.homeClub === clubs.find((club) => club.id === fixture.homeClubId)?.name && candidate.awayClub === clubs.find((club) => club.id === fixture.awayClubId)?.name);
     return result ? { ...fixture, played: true, result } : fixture;
   });
+  const activeClubIds = new Set(fixtures.flatMap((fixture) => [fixture.homeClubId, fixture.awayClubId]));
+  const players = save.players.map((player) => ({ ...player, condition: activeClubIds.has(player.clubId) ? Math.max(55, player.condition - 5) : Math.min(100, player.condition + 2) }));
   const date = new Date(`${save.currentDate}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + 7);
 
   return {
-    save: { ...save, currentMatchday: save.currentMatchday + 1, currentDate: date.toISOString().slice(0, 10), leagueTable, fixtures: playedFixtures, matchHistory: [...save.matchHistory, ...results] },
+    save: { ...save, currentMatchday: save.currentMatchday + 1, currentDate: date.toISOString().slice(0, 10), leagueTable, fixtures: playedFixtures, players, matchHistory: [...save.matchHistory, ...results] },
     results
   };
 }

@@ -14,6 +14,7 @@ import { HomePage } from './pages/HomePage';
 import type { CareerSave, ClubEconomy, LeagueRow, MatchResult, Player, Scout, TransferOffer } from './types';
 import { seedScouts } from './data/scouts';
 import { seedCoaches } from './data/coaches';
+import { seedPlayers } from './data/players';
 import { generateLeagueFixtures } from './engine/fixtureGenerator';
 
 function App(): JSX.Element {
@@ -29,7 +30,7 @@ function App(): JSX.Element {
   const notify = (message: string): void => { setToast(message); window.setTimeout(() => setToast(''), 2600); };
   const createSave = (): void => {
     if (!manager.trim() || !saveName.trim()) return notify('Add your manager name and a save name first.');
-    const item = createCareer({ name: saveName, manager, clubId: club.id, leagueTable: seedLeagueTable, cupMatches: createCupBracket(clubs), economy: { budget: club.budget, stadiumCapacity: club.capacity, ticketPrice: 32 }, scouts: seedScouts, coach: seedCoaches[0], fixtures: generateLeagueFixtures(clubs) });
+    const item = createCareer({ name: saveName, manager, clubId: club.id, leagueTable: seedLeagueTable, cupMatches: createCupBracket(clubs), economy: { budget: club.budget, stadiumCapacity: club.capacity, ticketPrice: 32 }, scouts: seedScouts, coach: seedCoaches[0], fixtures: generateLeagueFixtures(clubs), players: seedPlayers });
     const next = [item, ...saves];
     setSaves(next);
     saveCareers(next);

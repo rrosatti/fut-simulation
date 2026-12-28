@@ -29,6 +29,7 @@ export interface CareerSave {
   scouts: Scout[];
   coach: Coach;
   fixtures: Fixture[];
+  players: Player[];
 }
 
 export interface ClubEconomy {
