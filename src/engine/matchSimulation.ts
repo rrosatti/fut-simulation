@@ -1,4 +1,4 @@
-import type { Club, MatchResult } from '../types';
+import type { Club, MatchResult, Player } from '../types';
 
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 
@@ -11,9 +11,16 @@ function goalsFor(expectedGoals: number): number {
   return Math.min(goals, 6);
 }
 
-export function simulateMatch(home: Club, away: Club): MatchResult {
-  const homeStrength = home.level + 4;
-  const awayStrength = away.level;
+export function getTeamStrength(club: Club, players: Player[] = []): number {
+  const roster = players.filter((player) => player.clubId === club.id && !player.injured && player.suspensionWeeks === 0);
+  if (roster.length === 0) return club.level;
+  const averageLevel = roster.reduce((total, player) => total + player.level * (player.condition / 100), 0) / roster.length;
+  return club.level * 0.4 + averageLevel * 0.6;
+}
+
+export function simulateMatch(home: Club, away: Club, players: Player[] = []): MatchResult {
+  const homeStrength = getTeamStrength(home, players) + 4;
+  const awayStrength = getTeamStrength(away, players);
   const homeShare = homeStrength / (homeStrength + awayStrength);
   const homeGoals = goalsFor(clamp(0.55 + homeShare * 1.55, 0.65, 2.45));
   const awayGoals = goalsFor(clamp(0.35 + (1 - homeShare) * 1.35, 0.45, 2.05));

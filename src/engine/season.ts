@@ -26,7 +26,7 @@ export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchda
   const results = fixtures.map((fixture): MatchResult => {
     const home = clubs.find((club) => club.id === fixture.homeClubId)!;
     const away = clubs.find((club) => club.id === fixture.awayClubId)!;
-    return { ...simulateMatch(home, away), matchday: save.currentMatchday, competition: 'League' };
+    return { ...simulateMatch(home, away, save.players), matchday: save.currentMatchday, competition: 'League' };
   });
   const leagueTable = results.reduce((table, result) => applyMatchToTable(table, result), save.leagueTable);
   const playedFixtures = save.fixtures.map((fixture) => {
