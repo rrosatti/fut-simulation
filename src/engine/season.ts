@@ -26,6 +26,15 @@ function rollContractYears(players: CareerSave['players']): CareerSave['players'
   return players.map((player) => ({ ...player, contractYearsRemaining: Math.max(0, player.contractYearsRemaining - 1) }));
 }
 
+function applyTraining(save: CareerSave, players: CareerSave['players']): CareerSave['players'] {
+  const conditionDelta = save.trainingIntensity === 'Recovery' ? 4 : save.trainingIntensity === 'Intensive' ? -2 : 1;
+  return players.map((player) => {
+    if (player.clubId !== save.clubId) return player;
+    const levelUp = save.trainingIntensity === 'Intensive' && player.age < 25 && save.currentMatchday % 4 === 0;
+    return { ...player, condition: Math.max(45, Math.min(100, player.condition + conditionDelta)), level: Math.min(99, player.level + (levelUp ? 1 : 0)), marketValue: levelUp ? Math.round(player.marketValue * 1.04 * 10) / 10 : player.marketValue };
+  });
+}
+
 export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchdayResult {
   const fixtures = save.fixtures.filter((fixture) => fixture.matchday === save.currentMatchday && !fixture.played);
   if (fixtures.length === 0) {
@@ -52,7 +61,7 @@ export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchda
     const picksUpInjury = condition < 65 && Math.random() < 0.12;
     return { ...player, condition, injured: picksUpInjury, injuryWeeks: picksUpInjury ? 1 + Math.floor(Math.random() * 3) : 0 };
   });
-  const playerStats = applyMatchDiscipline(applyMatchPlayerStats(players, results, clubs), results, clubs).map((player) => ({ ...player, suspensionWeeks: Math.max(0, player.suspensionWeeks - 1) }));
+  const playerStats = applyTraining(save, applyMatchDiscipline(applyMatchPlayerStats(players, results, clubs), results, clubs).map((player) => ({ ...player, suspensionWeeks: Math.max(0, player.suspensionWeeks - 1) })));
   const date = new Date(`${save.currentDate}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + 7);
   const nextDate = date.toISOString().slice(0, 10);

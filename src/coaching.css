@@ -2,4 +2,11 @@
 .coach-hero { background: #1b1f1d; color: #f3f5ef; border-radius: 7px; padding: 25px; display: flex; align-items: center; gap: 15px; } .coach-avatar { width: 58px; height: 58px; display: grid; place-items: center; border-radius: 50%; background: #d54c5c; font: 600 18px 'Space Grotesk'; } .coach-hero h2 { font: 600 24px 'Space Grotesk'; margin: 6px 0 4px; } .coach-hero p:last-child { color: #9da49e; font-size: 13px; margin: 0; } .coach-rating { margin-left: auto; text-align: right; } .coach-rating small { display: block; color: #9da49e; font: 10px 'DM Mono'; } .coach-rating strong { display: block; color: #e2c47a; font: 600 34px 'Space Grotesk'; margin-top: 5px; }
 .coach-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; } .coach-card { background: #fff; border: 1px solid #dde1db; border-radius: 7px; padding: 17px; } .coach-card svg { color: #d0a450; } .coach-card span, .coach-card small { display: block; color: #778078; font-size: 11px; } .coach-card span { margin-top: 12px; } .coach-card strong { display: block; font: 600 22px 'Space Grotesk'; margin: 7px 0 5px; } .coach-card small { color: #89918b; }
 .coach-note { padding: 22px; } .coach-note h2 { font: 600 19px 'Space Grotesk'; margin: 7px 0; } .coach-note p:last-child { color: #707970; font-size: 13px; margin: 0; }
+.training-card { padding: 20px; }
+.training-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.training-options button { text-align: left; border: 1px solid #dfe4de; background: #f7f8f6; border-radius: 5px; padding: 13px; cursor: pointer; color: #606960; }
+.training-options button.selected { border-color: #d54c5c; background: #fff5f5; color: #252a26; box-shadow: inset 0 0 0 1px #d54c5c; }
+.training-options strong, .training-options small { display: block; }
+.training-options small { margin-top: 6px; color: #89918b; font-size: 11px; line-height: 1.4; }
 @media(max-width:620px) { .coach-hero { align-items: flex-start; flex-wrap: wrap; } .coach-rating { margin-left: 73px; } .coach-grid { grid-template-columns: 1fr; } }
+@media(max-width:620px) { .training-options { grid-template-columns: 1fr; } }
