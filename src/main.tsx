@@ -48,7 +48,7 @@ function App(): JSX.Element {
     const alreadyPlayed = save.fixtures.some((fixture) => fixture.result?.homeClub === recorded.homeClub && fixture.result?.awayClub === recorded.awayClub);
     if (alreadyPlayed) return notify('That fixture has already been recorded.');
     const fixtures = save.fixtures.map((fixture) => fixture.result ? fixture : fixture.homeClubId === clubs.find((club) => club.name === recorded.homeClub)?.id && fixture.awayClubId === clubs.find((club) => club.name === recorded.awayClub)?.id && fixture.matchday === recorded.matchday ? { ...fixture, played: true, result: recorded } : fixture);
-    const next = saves.map((item) => item.id === saveId ? refreshBoard({ ...item, matchHistory: [...item.matchHistory, recorded], leagueTable: applyMatchToTable(item.leagueTable, recorded), fixtures, players: applyMatchMorale(applyMatchDiscipline(applyMatchPlayerStats(item.players, [recorded], clubs), [recorded], clubs), [recorded], clubs) }, clubs.find((club) => club.id === item.clubId) || clubs[0]) : item);
+    const next = saves.map((item) => item.id === saveId ? refreshBoard({ ...item, matchHistory: [...item.matchHistory, recorded], leagueTable: applyMatchToTable(item.leagueTable, recorded), fixtures, players: applyMatchMorale(applyMatchDiscipline(applyMatchPlayerStats(item.players, [recorded], clubs, { managedClubId: item.clubId, startingXI: item.startingXI }), [recorded], clubs), [recorded], clubs) }, clubs.find((club) => club.id === item.clubId) || clubs[0]) : item);
     setSaves(next);
     saveCareers(next);
   };
@@ -172,7 +172,7 @@ function App(): JSX.Element {
     const cupMatches = simulateCupRound(save.cupMatches, clubs);
     if (cupMatches === save.cupMatches || cupMatches.every((match, index) => match.status === save.cupMatches[index]?.status)) return notify('No cup round is ready to simulate.');
     const newCupResults = cupMatches.filter((match) => match.status === 'played' && !save.cupMatches.some((previous) => previous.id === match.id && previous.status === 'played')).map((match): MatchResult => ({ homeClub: clubs.find((club) => club.id === match.homeClubId)?.name || match.homeLabel || 'Unknown', awayClub: clubs.find((club) => club.id === match.awayClubId)?.name || match.awayLabel || 'Unknown', homeGoals: match.homeGoals || 0, awayGoals: match.awayGoals || 0, homeShots: 0, awayShots: 0, possession: [50, 50], competition: 'Domestic Cup' }));
-    const next = saves.map((item) => item.id === saveId ? refreshBoard({ ...item, cupMatches, matchHistory: [...item.matchHistory, ...newCupResults] }, clubs.find((club) => club.id === item.clubId) || clubs[0]) : item);
+    const next = saves.map((item) => item.id === saveId ? refreshBoard({ ...item, cupMatches, matchHistory: [...item.matchHistory, ...newCupResults], players: newCupResults.length ? applyMatchPlayerStats(item.players, newCupResults, clubs, { managedClubId: item.clubId, startingXI: item.startingXI }) : item.players }, clubs.find((club) => club.id === item.clubId) || clubs[0]) : item);
     setSaves(next);
     saveCareers(next);
     notify('Cup round simulated and bracket updated.');
