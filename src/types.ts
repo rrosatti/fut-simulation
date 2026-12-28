@@ -26,6 +26,7 @@ export interface CareerSave {
   cupMatches: CupMatch[];
   economy: ClubEconomy;
   scouts: Scout[];
+  coach: Coach;
 }
 
 export interface ClubEconomy {
@@ -41,6 +42,16 @@ export interface Scout {
   assignedLeague: string;
 }
 
+export interface Coach {
+  id: string;
+  name: string;
+  style: string;
+  rating: number;
+  salary: number;
+  contractYears: number;
+  jobSecurity: number;
+}
+
 export interface LeagueRow {
   pos: number;
   club: string;
@@ -52,7 +63,7 @@ export interface LeagueRow {
   gd: number;
 }
 
-export type DashboardTab = 'Overview' | 'Squad' | 'Fixtures' | 'Cup' | 'Transfers' | 'Scouting' | 'Finances';
+export type DashboardTab = 'Overview' | 'Squad' | 'Fixtures' | 'Cup' | 'Transfers' | 'Scouting' | 'Coaching' | 'Finances';
 
 export type CupRound = 'Quarter-final' | 'Semi-final' | 'Final';
 
