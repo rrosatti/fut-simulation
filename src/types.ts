@@ -17,6 +17,7 @@ export interface CareerSave {
   manager: string;
   clubId: string;
   createdAt: string;
+  updatedAt: string;
   season: string;
   matchHistory: MatchResult[];
   leagueTable: LeagueRow[];

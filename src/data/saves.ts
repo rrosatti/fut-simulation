@@ -10,14 +10,15 @@ const STORAGE_KEY = 'fut-simulator-saves';
 export function listSaves(): CareerSave[] {
   try {
     const saves = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]') as Partial<CareerSave>[];
-    return saves.map((save): CareerSave => ({ ...save, matchHistory: save.matchHistory || [], leagueTable: save.leagueTable || seedLeagueTable, offers: save.offers || [], currentMatchday: save.currentMatchday || 1, currentDate: save.currentDate || '2025-08-16', cupMatches: save.cupMatches || createCupBracket(clubs), economy: save.economy || { budget: clubs.find((club) => club.id === save.clubId)?.budget || 0, stadiumCapacity: clubs.find((club) => club.id === save.clubId)?.capacity || 0, ticketPrice: 32 }, scouts: save.scouts || seedScouts, coach: save.coach || seedCoaches[0] } as CareerSave));
+    return saves.map((save): CareerSave => ({ ...save, updatedAt: save.updatedAt || save.createdAt || new Date().toISOString(), matchHistory: save.matchHistory || [], leagueTable: save.leagueTable || seedLeagueTable, offers: save.offers || [], currentMatchday: save.currentMatchday || 1, currentDate: save.currentDate || '2025-08-16', cupMatches: save.cupMatches || createCupBracket(clubs), economy: save.economy || { budget: clubs.find((club) => club.id === save.clubId)?.budget || 0, stadiumCapacity: clubs.find((club) => club.id === save.clubId)?.capacity || 0, ticketPrice: 32 }, scouts: save.scouts || seedScouts, coach: save.coach || seedCoaches[0] } as CareerSave));
   } catch {
     return [];
   }
 }
 
 export function saveCareers(saves: CareerSave[]): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(saves));
+  const updatedAt = new Date().toISOString();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(saves.map((save) => ({ ...save, updatedAt }))));
 }
 
 export function createCareer({ name, manager, clubId, leagueTable, cupMatches, economy, scouts, coach }: Pick<CareerSave, 'name' | 'manager' | 'clubId' | 'leagueTable' | 'cupMatches' | 'economy' | 'scouts' | 'coach'>): CareerSave {
@@ -27,6 +28,7 @@ export function createCareer({ name, manager, clubId, leagueTable, cupMatches, e
     manager: manager.trim(),
     clubId,
     createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
     season: '2025/26',
     matchHistory: [],
     leagueTable,
