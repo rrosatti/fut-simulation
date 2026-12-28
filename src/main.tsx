@@ -82,7 +82,8 @@ function App(): JSX.Element {
     if (!save) return;
     const cupMatches = simulateCupRound(save.cupMatches, clubs);
     if (cupMatches === save.cupMatches || cupMatches.every((match, index) => match.status === save.cupMatches[index]?.status)) return notify('No cup round is ready to simulate.');
-    const next = saves.map((item) => item.id === saveId ? { ...item, cupMatches } : item);
+    const newCupResults = cupMatches.filter((match) => match.status === 'played' && !save.cupMatches.some((previous) => previous.id === match.id && previous.status === 'played')).map((match): MatchResult => ({ homeClub: clubs.find((club) => club.id === match.homeClubId)?.name || match.homeLabel || 'Unknown', awayClub: clubs.find((club) => club.id === match.awayClubId)?.name || match.awayLabel || 'Unknown', homeGoals: match.homeGoals || 0, awayGoals: match.awayGoals || 0, homeShots: 0, awayShots: 0, possession: [50, 50], competition: 'Domestic Cup' }));
+    const next = saves.map((item) => item.id === saveId ? { ...item, cupMatches, matchHistory: [...item.matchHistory, ...newCupResults] } : item);
     setSaves(next);
     saveCareers(next);
     notify('Cup round simulated and bracket updated.');
