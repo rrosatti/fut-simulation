@@ -11,7 +11,6 @@ import { createCupBracket } from './engine/cup';
 import { simulateCupRound } from './engine/cupSimulation';
 import { DashboardPage } from './pages/DashboardPage';
 import { HomePage } from './pages/HomePage';
-import type { CareerSave, ClubEconomy, Formation, LeagueRow, MatchResult, Player, Scout, TacticalStyle, TrainingIntensity, TransferOffer, YouthPlayer } from './types';
 import { seedScouts } from './data/scouts';
 import { seedCoaches } from './data/coaches';
 import { seedPlayers } from './data/players';
@@ -21,6 +20,8 @@ import { isTransferWindowOpen } from './engine/transferWindow';
 import { refreshBoard } from './engine/board';
 import { createBoardObjectives } from './engine/board';
 import { AI_FORMATION, EffectiveXIMap, GROUP_LABELS, canAddPlayerToStartingXI, getPlayerGroup, rebuildStartingXI, resolveEffectiveXI } from './engine/formations';
+import { applyTransactions } from './engine/finance';
+import type { CareerSave, ClubEconomy, FinanceCategory, Formation, LeagueRow, MatchResult, Player, Scout, TacticalStyle, TrainingIntensity, TransferOffer, YouthPlayer } from './types';
 
 function buildEffectiveXIs(save: CareerSave, clubNames: string[]): EffectiveXIMap {
   const effectiveXIs: EffectiveXIMap = {};
@@ -31,6 +32,11 @@ function buildEffectiveXIs(save: CareerSave, clubNames: string[]): EffectiveXIMa
     effectiveXIs[clubId] = resolveEffectiveXI(save.players, clubId, isManagedClub ? save.formation : AI_FORMATION, isManagedClub ? save.startingXI : undefined);
   });
   return effectiveXIs;
+}
+
+function recordClubTransaction(save: CareerSave, description: string, category: FinanceCategory, amount: number): CareerSave {
+  const finance = applyTransactions(save.transactions, save.economy.budget, save.season, save.currentDate, [{ description, category, amount }]);
+  return { ...save, economy: { ...save.economy, budget: finance.balance }, transactions: finance.transactions };
 }
 
 function App(): JSX.Element {
@@ -70,7 +76,7 @@ function App(): JSX.Element {
     if (!isTransferWindowOpen(save.currentDate)) return notify('The transfer window is currently closed.');
     const outcome: TransferOffer['status'] = player.level >= 75 ? 'countered' : player.level % 3 === 0 ? 'rejected' : 'accepted';
     const offer: TransferOffer = { id: `${saveId}-${player.id}-${Date.now()}`, playerId: player.id, fromClubId: save.clubId, toClubId: player.clubId, amount: player.marketValue, status: outcome, createdAt: new Date().toISOString(), type: 'transfer', direction: 'outgoing' };
-    const next = saves.map((item) => item.id === saveId ? { ...item, offers: [...item.offers, offer], players: outcome === 'accepted' ? item.players.map((current) => current.id === player.id ? { ...current, clubId: item.clubId } : current) : item.players, economy: outcome === 'accepted' ? { ...item.economy, budget: Math.round((item.economy.budget - offer.amount) * 10) / 10 } : item.economy } : item);
+    const next = saves.map((item) => item.id === saveId ? { ...(outcome === 'accepted' ? recordClubTransaction(item, `Transfer fee: ${player.name}`, 'transfer', -offer.amount) : item), offers: [...item.offers, offer], players: outcome === 'accepted' ? item.players.map((current) => current.id === player.id ? { ...current, clubId: item.clubId } : current) : item.players } : item);
     setSaves(next);
     saveCareers(next);
     notify(`${player.name}: ${outcome === 'accepted' ? 'approach accepted' : outcome === 'countered' ? 'counter-offer received' : 'approach declined'}.`);
@@ -83,7 +89,7 @@ function App(): JSX.Element {
     const outcome: TransferOffer['status'] = player.level >= 78 ? 'countered' : player.level % 2 === 0 ? 'accepted' : 'rejected';
     const offer: TransferOffer = { id: `${saveId}-${player.id}-loan-${Date.now()}`, playerId: player.id, fromClubId: save.clubId, toClubId: player.clubId, amount: Math.round(player.salary * durationMonths / 12 * 10) / 10, status: outcome, createdAt: new Date().toISOString(), type: 'loan', durationMonths, direction: 'outgoing' };
     const loanUntil = new Date(new Date(save.currentDate).setMonth(new Date(save.currentDate).getMonth() + durationMonths)).toISOString().slice(0, 10);
-    const next = saves.map((item) => item.id === saveId ? { ...item, offers: [...item.offers, offer], players: outcome === 'accepted' ? item.players.map((current) => current.id === player.id ? { ...current, clubId: item.clubId, loanedFromClubId: current.clubId, loanUntil } : current) : item.players, economy: outcome === 'accepted' ? { ...item.economy, budget: Math.round((item.economy.budget - offer.amount) * 10) / 10 } : item.economy } : item);
+    const next = saves.map((item) => item.id === saveId ? { ...(outcome === 'accepted' ? recordClubTransaction(item, `Loan fee: ${player.name}`, 'loan', -offer.amount) : item), offers: [...item.offers, offer], players: outcome === 'accepted' ? item.players.map((current) => current.id === player.id ? { ...current, clubId: item.clubId, loanedFromClubId: current.clubId, loanUntil } : current) : item.players } : item);
     setSaves(next);
     saveCareers(next);
     notify(`${player.name}: loan ${outcome === 'accepted' ? 'accepted' : outcome === 'countered' ? 'countered' : 'declined'}.`);
@@ -93,7 +99,7 @@ function App(): JSX.Element {
     if (!save) return;
     const signingBonus = Math.round(player.salary * 0.75 * 10) / 10;
     if (save.economy.budget < signingBonus) return notify('The club cannot afford this renewal bonus.');
-    const next = saves.map((item) => item.id === saveId ? { ...item, players: item.players.map((current) => current.id === player.id ? { ...current, salary: Math.round(current.salary * 1.1 * 10) / 10, contractYearsRemaining: 3 } : current), economy: { ...item.economy, budget: Math.round((item.economy.budget - signingBonus) * 10) / 10 } } : item);
+    const next = saves.map((item) => item.id === saveId ? { ...recordClubTransaction(item, `Contract renewal bonus: ${player.name}`, 'renewal', -signingBonus), players: item.players.map((current) => current.id === player.id ? { ...current, salary: Math.round(current.salary * 1.1 * 10) / 10, contractYearsRemaining: 3 } : current) } : item);
     setSaves(next);
     saveCareers(next);
     notify(`${player.name} renewed for three seasons.`);
@@ -115,7 +121,7 @@ function App(): JSX.Element {
     if (!save) return;
     const fee = Math.round(coach.salary * 0.75 * 10) / 10;
     if (save.economy.budget < fee) return notify('The club cannot afford this coaching appointment.');
-    const next = saves.map((item) => item.id === saveId ? { ...item, coach, economy: { ...item.economy, budget: Math.round((item.economy.budget - fee) * 100) / 100 } } : item);
+    const next = saves.map((item) => item.id === saveId ? { ...recordClubTransaction(item, `Coach appointment fee: ${coach.name}`, 'coach', -fee), coach } : item);
     setSaves(next);
     saveCareers(next);
     notify(`${coach.name} appointed as head coach.`);
@@ -151,10 +157,13 @@ function App(): JSX.Element {
     const player = currentSave.players.find((item) => item.id === offer.playerId);
     if (status === 'accepted' && !isTransferWindowOpen(currentSave.currentDate)) return notify('The transfer window is currently closed.');
     const incoming = offer.direction === 'incoming' || offer.fromClubId !== currentSave.clubId;
+    const transactionCategory: FinanceCategory = offer.type === 'loan' ? 'loan' : 'transfer';
+    const transactionDescription = incoming ? `${offer.type === 'loan' ? 'Loan income' : 'Transfer sale'}: ${player?.name || 'Player'}` : `${offer.type === 'loan' ? 'Loan fee' : 'Transfer purchase'}: ${player?.name || 'Player'}`;
+    const transactionAmount = incoming ? offer.amount : -offer.amount;
     if (status === 'accepted' && !incoming && currentSave.players.filter((candidate) => candidate.clubId === currentSave.clubId).length <= 11) return notify('Your club must keep at least 11 first-team players.');
     if (status === 'accepted' && !incoming && currentSave.economy.budget < offer.amount) return notify('The club cannot afford this transfer fee.');
     const loanUntil = offer.type === 'loan' ? new Date(new Date(currentSave.currentDate).setMonth(new Date(currentSave.currentDate).getMonth() + (offer.durationMonths || 6))).toISOString().slice(0, 10) : undefined;
-    const next = saves.map((item) => item.id === saveId ? { ...item, offers: item.offers.map((current) => current.id === offer.id ? { ...current, status, counterAmount: status === 'countered' ? Math.round(current.amount * 1.15 * 10) / 10 : current.counterAmount } : current), players: status === 'accepted' && player ? item.players.map((current) => current.id === player.id ? { ...current, clubId: incoming ? offer.fromClubId : item.clubId, loanedFromClubId: offer.type === 'loan' ? (incoming ? item.clubId : current.clubId) : undefined, loanUntil } : current) : item.players, economy: status === 'accepted' ? { ...item.economy, budget: Math.round((item.economy.budget + (incoming ? offer.amount : -offer.amount)) * 10) / 10 } : item.economy } : item);
+    const next = saves.map((item) => item.id === saveId ? { ...(status === 'accepted' ? recordClubTransaction(item, transactionDescription, transactionCategory, transactionAmount) : item), offers: item.offers.map((current) => current.id === offer.id ? { ...current, status, counterAmount: status === 'countered' ? Math.round(current.amount * 1.15 * 10) / 10 : current.counterAmount } : current), players: status === 'accepted' && player ? item.players.map((current) => current.id === player.id ? { ...current, clubId: incoming ? offer.fromClubId : item.clubId, loanedFromClubId: offer.type === 'loan' ? (incoming ? item.clubId : current.clubId) : undefined, loanUntil } : current) : item.players } : item);
     setSaves(next);
     saveCareers(next);
     notify(status === 'countered' ? 'Counter-offer sent.' : `Offer ${status}.`);
@@ -200,7 +209,10 @@ function App(): JSX.Element {
     if (!save) return;
     const cost = Math.round((save.economy.stadiumCapacity * 0.15) / 1000 * 10) / 10;
     if (save.economy.budget < cost) return notify('The club cannot afford this stadium upgrade.');
-    updateEconomy(saveId, { ...save.economy, budget: Math.round((save.economy.budget - cost) * 10) / 10, stadiumCapacity: Math.round(save.economy.stadiumCapacity * 1.15) });
+    const transaction = recordClubTransaction(save, 'Stadium capacity upgrade', 'stadium', -cost);
+    const next = saves.map((item) => item.id === saveId ? { ...transaction, economy: { ...transaction.economy, stadiumCapacity: Math.round(save.economy.stadiumCapacity * 1.15) } } : item);
+    setSaves(next);
+    saveCareers(next);
     notify('Stadium capacity increased.');
   };
   const assignScout = (saveId: string, scoutId: string, league: string): void => {

@@ -1,16 +1,114 @@
-import { CircleDollarSign, Landmark, Megaphone, Ticket, TrendingUp } from 'lucide-react';
-import type { BoardObjective, Club, ClubEconomy, Player, SeasonSummary } from '../types';
+import { CircleDollarSign, History, Landmark, Megaphone, Ticket, TrendingUp } from 'lucide-react';
+import type { BoardObjective, Club, ClubEconomy, FinanceTransaction, Player, SeasonSummary } from '../types';
 import { formatMoneyMillions } from '../format';
 import { BoardPanel } from './BoardPanel';
 import '../finance.css';
 
-interface FinancePanelProps { club: Club; players: Player[]; economy: ClubEconomy; boardConfidence: number; boardObjectives: BoardObjective[]; lastSeasonSummary?: SeasonSummary; onTicketPriceChange: (price: number) => void; onUpgradeStadium: () => void }
+interface FinancePanelProps {
+  club: Club;
+  players: Player[];
+  economy: ClubEconomy;
+  boardConfidence: number;
+  boardObjectives: BoardObjective[];
+  lastSeasonSummary?: SeasonSummary;
+  transactions?: FinanceTransaction[];
+  onTicketPriceChange: (price: number) => void;
+  onUpgradeStadium: () => void;
+}
 
-export function FinancePanel({ club, players, economy, boardConfidence, boardObjectives, lastSeasonSummary, onTicketPriceChange, onUpgradeStadium }: FinancePanelProps): JSX.Element {
+export function FinancePanel({ club, players, economy, boardConfidence, boardObjectives, lastSeasonSummary, transactions = [], onTicketPriceChange, onUpgradeStadium }: FinancePanelProps): JSX.Element {
   const wages = players.reduce((total, player) => total + player.salary, 0);
   const attendance = Math.round(economy.stadiumCapacity * 0.78);
   const ticketRevenue = attendance * economy.ticketPrice / 1000000;
   const upgradeCost = economy.stadiumCapacity * 0.15 / 1000;
   const projectedBalance = economy.budget + ticketRevenue * 19 + economy.advertisingRevenue * 19 - wages;
-  return <div className="finance-stack"><div className="finance-hero"><div><p className="eyebrow">Club finances · {club.name}</p><h2>Financial overview</h2><p>Keep the club healthy while building a team that can compete.</p></div><div className="finance-balance"><small>AVAILABLE BUDGET</small><strong>{formatMoneyMillions(economy.budget)}</strong></div></div><div className="finance-grid"><div className="finance-card"><CircleDollarSign size={18} /><span>Weekly wage bill</span><strong>{formatMoneyMillions(wages)}</strong><small>Based on {players.length} first-team players</small></div><div className="finance-card"><Ticket size={18} /><span>Ticket price</span><strong>£{economy.ticketPrice}</strong><input className="ticket-range" type="range" min="10" max="100" step="1" value={economy.ticketPrice} onChange={(event) => onTicketPriceChange(Number(event.target.value))} /><small>{attendance.toLocaleString()} projected attendance · {formatMoneyMillions(ticketRevenue)} per match</small></div><div className="finance-card"><Megaphone size={18} /><span>Advertising income</span><strong>{formatMoneyMillions(economy.advertisingRevenue)}</strong><small>Matchday sponsor and stadium boards</small></div><div className="finance-card"><Landmark size={18} /><span>Stadium capacity</span><strong>{economy.stadiumCapacity.toLocaleString()}</strong><small>{club.stadium}</small></div><div className="finance-card"><TrendingUp size={18} /><span>Next upgrade</span><strong>{formatMoneyMillions(upgradeCost)}</strong><button className="upgrade-button" onClick={onUpgradeStadium}>Increase capacity</button><small>+15% capacity estimate</small></div></div><div className="dash-card finance-breakdown"><div className="card-head"><div><p className="eyebrow">Season forecast</p><h2>Income and costs</h2></div><span className="competition">ESTIMATE</span></div><div className="finance-lines"><div><span>Matchday ticket income</span><b className="positive">+{formatMoneyMillions(ticketRevenue * 19)}</b></div><div><span>Advertising income</span><b className="positive">+{formatMoneyMillions(economy.advertisingRevenue * 19)}</b></div><div><span>Player wages</span><b className="negative">-{formatMoneyMillions(wages)}</b></div><div><span>Projected operating balance</span><b>{formatMoneyMillions(projectedBalance)}</b></div></div></div><BoardPanel confidence={boardConfidence} objectives={boardObjectives} lastSeasonSummary={lastSeasonSummary} /></div>;
+  const transactionHistory = [...transactions].reverse().slice(0, 20);
+
+  return (
+    <div className="finance-stack">
+      <div className="finance-hero">
+        <div>
+          <p className="eyebrow">Club finances · {club.name}</p>
+          <h2>Financial overview</h2>
+          <p>Keep the club healthy while building a team that can compete.</p>
+        </div>
+        <div className="finance-balance">
+          <small>AVAILABLE BUDGET</small>
+          <strong>{formatMoneyMillions(economy.budget)}</strong>
+        </div>
+      </div>
+      <div className="finance-grid">
+        <div className="finance-card">
+          <CircleDollarSign size={18} /><span>Weekly wage bill</span>
+          <strong>{formatMoneyMillions(wages)}</strong>
+          <small>Based on {players.length} first-team players</small>
+        </div>
+        <div className="finance-card">
+          <Ticket size={18} /><span>Ticket price</span>
+          <strong>£{economy.ticketPrice}</strong>
+          <input className="ticket-range" type="range" min={10} max={100} step={1} value={economy.ticketPrice} onChange={(event) => onTicketPriceChange(Number(event.target.value))} />
+          <small>{attendance.toLocaleString()} projected attendance · {formatMoneyMillions(ticketRevenue)} per match</small>
+        </div>
+        <div className="finance-card">
+          <Megaphone size={18} /><span>Advertising income</span>
+          <strong>{formatMoneyMillions(economy.advertisingRevenue)}</strong>
+          <small>Matchday sponsor and stadium boards</small>
+        </div>
+        <div className="finance-card">
+          <Landmark size={18} /><span>Stadium capacity</span>
+          <strong>{economy.stadiumCapacity.toLocaleString()}</strong>
+          <small>{club.stadium}</small>
+        </div>
+        <div className="finance-card">
+          <TrendingUp size={18} /><span>Next upgrade</span>
+          <strong>{formatMoneyMillions(upgradeCost)}</strong>
+          <button className="upgrade-button" onClick={onUpgradeStadium}>Increase capacity</button>
+          <small>+15% capacity estimate</small>
+        </div>
+      </div>
+      <div className="dash-card finance-breakdown">
+        <div className="card-head">
+          <div>
+            <p className="eyebrow">Season forecast</p>
+            <h2>Income and costs</h2>
+          </div>
+          <span className="competition">ESTIMATE</span>
+        </div>
+        <div className="finance-lines">
+          <div><span>Matchday ticket income</span><b className="positive">+{formatMoneyMillions(ticketRevenue * 19)}</b></div>
+          <div><span>Advertising income</span><b className="positive">+{formatMoneyMillions(economy.advertisingRevenue * 19)}</b></div>
+          <div><span>Player wages</span><b className="negative">-{formatMoneyMillions(wages)}</b></div>
+          <div><span>Projected operating balance</span><b>{formatMoneyMillions(projectedBalance)}</b></div>
+        </div>
+      </div>
+      <div className="dash-card finance-breakdown">
+        <div className="card-head">
+          <div>
+            <p className="eyebrow">Audit trail</p>
+            <h2>Transaction history</h2>
+          </div>
+          <span className="competition">LATEST 20</span>
+        </div>
+        {transactionHistory.length ? (
+          <div className="transaction-list">
+            {transactionHistory.map((transaction) => (
+              <div className="transaction-item" key={transaction.id}>
+                <div>
+                  <strong>{transaction.description}</strong>
+                  <small>{transaction.date} · {transaction.season}</small>
+                </div>
+                <div>
+                  <b className={transaction.amount >= 0 ? 'positive' : 'negative'}>{transaction.amount >= 0 ? '+' : ''}{formatMoneyMillions(transaction.amount)}</b>
+                  <small>Balance {formatMoneyMillions(transaction.balanceAfter)}</small>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="empty-transactions"><History size={18} /> No transactions recorded yet.</p>
+        )}
+      </div>
+      <BoardPanel confidence={boardConfidence} objectives={boardObjectives} lastSeasonSummary={lastSeasonSummary} />
+    </div>
+  );
 }
