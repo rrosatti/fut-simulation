@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { applyTransactions } from './finance';
+import { applyMatchdayFinance, applyTransactions } from './finance';
+import { seedCoaches } from '../data/coaches';
+import { seedPlayers } from '../data/players';
 
 describe('applyTransactions', () => {
   it('records entries with running balances', () => {
@@ -25,5 +27,26 @@ describe('applyTransactions', () => {
     expect(result.transactions).toHaveLength(2);
     expect(result.transactions[1].id).toBe('tx-2');
     expect(result.transactions[1].balanceAfter).toBe(10.8);
+  });
+});
+
+describe('applyMatchdayFinance', () => {
+  it('creates one matchday ledger batch and does not repeat it for the same date', () => {
+    const input = {
+      economy: { budget: 10, stadiumCapacity: 1000, ticketPrice: 32, advertisingRevenue: 0.8 },
+      players: seedPlayers,
+      coach: seedCoaches[0],
+      season: '2025/26',
+      currentDate: '2025-08-16',
+      transactions: []
+    };
+
+    const first = applyMatchdayFinance(input, true);
+    const second = applyMatchdayFinance({ ...input, economy: first.economy, transactions: first.transactions }, true);
+
+    expect(first.transactions.map((transaction) => transaction.category)).toEqual(['tickets', 'advertising', 'wages']);
+    expect(first.economy.budget).toBe(first.transactions[2].balanceAfter);
+    expect(second.economy).toEqual(first.economy);
+    expect(second.transactions).toEqual(first.transactions);
   });
 });

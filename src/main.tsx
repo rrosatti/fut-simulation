@@ -20,7 +20,7 @@ import { isTransferWindowOpen } from './engine/transferWindow';
 import { refreshBoard } from './engine/board';
 import { createBoardObjectives } from './engine/board';
 import { AI_FORMATION, EffectiveXIMap, GROUP_LABELS, canAddPlayerToStartingXI, getPlayerGroup, rebuildStartingXI, resolveEffectiveXI } from './engine/formations';
-import { applyTransactions } from './engine/finance';
+import { applyMatchdayFinance, applyTransactions } from './engine/finance';
 import type { CareerSave, ClubEconomy, FinanceCategory, Formation, LeagueRow, MatchResult, Player, Scout, TacticalStyle, TrainingIntensity, TransferOffer, YouthPlayer } from './types';
 
 function buildEffectiveXIs(save: CareerSave, clubNames: string[]): EffectiveXIMap {
@@ -66,7 +66,18 @@ function App(): JSX.Element {
     const alreadyPlayed = save.fixtures.some((fixture) => fixture.result?.homeClub === recorded.homeClub && fixture.result?.awayClub === recorded.awayClub);
     if (alreadyPlayed) return notify('That fixture has already been recorded.');
     const fixtures = save.fixtures.map((fixture) => fixture.result ? fixture : fixture.homeClubId === clubs.find((club) => club.name === recorded.homeClub)?.id && fixture.awayClubId === clubs.find((club) => club.name === recorded.awayClub)?.id && fixture.matchday === recorded.matchday ? { ...fixture, played: true, result: recorded } : fixture);
-    const next = saves.map((item) => item.id === saveId ? refreshBoard({ ...item, matchHistory: [...item.matchHistory, recorded], leagueTable: applyMatchToTable(item.leagueTable, recorded), fixtures, players: applyMatchMorale(applyMatchDiscipline(applyMatchPlayerStats(item.players, [recorded], clubs, buildEffectiveXIs(item, [recorded.homeClub, recorded.awayClub])), [recorded], clubs), [recorded], clubs) }, clubs.find((club) => club.id === item.clubId) || clubs[0]) : item);
+    const managedClub = clubs.find((club) => club.id === save.clubId) || clubs[0];
+    const hasManagedMatch = recorded.homeClub === managedClub.name || recorded.awayClub === managedClub.name;
+    const finance = applyMatchdayFinance(save, hasManagedMatch);
+    const next = saves.map((item) => item.id === saveId ? refreshBoard({
+      ...item,
+      matchHistory: [...item.matchHistory, recorded],
+      leagueTable: applyMatchToTable(item.leagueTable, recorded),
+      fixtures,
+      players: applyMatchMorale(applyMatchDiscipline(applyMatchPlayerStats(item.players, [recorded], clubs, buildEffectiveXIs(item, [recorded.homeClub, recorded.awayClub])), [recorded], clubs), [recorded], clubs),
+      economy: finance.economy,
+      transactions: finance.transactions
+    }, managedClub) : item);
     setSaves(next);
     saveCareers(next);
   };

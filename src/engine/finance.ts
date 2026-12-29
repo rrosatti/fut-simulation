@@ -1,4 +1,4 @@
-import type { FinanceCategory, FinanceTransaction } from '../types';
+import type { CareerSave, FinanceCategory, FinanceTransaction } from '../types';
 
 export interface FinanceEntry {
   description: string;
@@ -10,6 +10,9 @@ export interface FinanceResult {
   transactions: FinanceTransaction[];
   balance: number;
 }
+
+type MatchdayFinanceInput = Pick<CareerSave, 'economy' | 'players' | 'coach' | 'season' | 'currentDate' | 'transactions'>;
+type MatchdayFinanceResult = Pick<CareerSave, 'economy' | 'transactions'>;
 
 export function applyTransactions(
   transactions: FinanceTransaction[],
@@ -33,4 +36,26 @@ export function applyTransactions(
     };
   });
   return { transactions: [...transactions, ...created], balance };
+}
+
+export function hasMatchdayFinance(transactions: FinanceTransaction[], date: string): boolean {
+  return transactions.some((transaction) => transaction.date === date && ['tickets', 'advertising', 'wages'].includes(transaction.category));
+}
+
+export function applyMatchdayFinance(save: MatchdayFinanceInput, hasManagedMatch: boolean): MatchdayFinanceResult {
+  if (hasMatchdayFinance(save.transactions, save.currentDate)) {
+    return { economy: save.economy, transactions: save.transactions };
+  }
+
+  const attendance = save.economy.stadiumCapacity * 0.78;
+  const ticketIncome = attendance * save.economy.ticketPrice / 1000000;
+  const advertisingIncome = save.economy.advertisingRevenue || 0.8;
+  const wageCost = (save.players.reduce((total, player) => total + player.salary, 0) + save.coach.salary) / 52;
+  const financeEntries: FinanceEntry[] = [
+    ...(hasManagedMatch ? [{ description: 'Matchday ticket income', category: 'tickets' as const, amount: Math.round(ticketIncome * 100) / 100 }] : []),
+    { description: 'Advertising and sponsorship income', category: 'advertising' as const, amount: Math.round(advertisingIncome * 100) / 100 },
+    { description: 'Weekly player and coach wages', category: 'wages' as const, amount: -Math.round(wageCost * 100) / 100 }
+  ];
+  const finance = applyTransactions(save.transactions, save.economy.budget, save.season, save.currentDate, financeEntries);
+  return { economy: { ...save.economy, budget: finance.balance }, transactions: finance.transactions };
 }
