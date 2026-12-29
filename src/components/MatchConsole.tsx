@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { X } from 'lucide-react';
 import { getPlayerGroup } from '../engine/formations';
 import { mergeMatchSegments, simulateMatchSegment } from '../engine/matchSimulation';
-import { MAX_SUBSTITUTIONS, selectAutomaticSubstitution } from '../engine/substitutions';
+import { MAX_SUBSTITUTIONS, getSubstitutedOffPlayerIds, selectAutomaticSubstitution } from '../engine/substitutions';
 import type { Club, MatchResult, MatchSegment, MatchSubstitution, Player, TacticalStyle } from '../types';
 import { ClubBadge } from './ClubBadge';
 import '../match-console.css';
@@ -31,10 +31,11 @@ export function MatchConsole({ home, away, players, homeXI, awayXI, homeTactic, 
   const [incomingPlayerId, setIncomingPlayerId] = useState<string | null>(null);
 
   const currentLineup = lineups[managedClubId] || [];
+  const substitutedOffPlayerIds = getSubstitutedOffPlayerIds(substitutions, managedClubId);
   const activePlayers = players.filter((player) => Object.values(lineups).some((lineup) => lineup.includes(player.id)));
   const outgoingPlayer = players.find((player) => player.id === outgoingPlayerId) || null;
   const bench = players
-    .filter((player) => player.clubId === managedClubId && !currentLineup.includes(player.id) && !player.injured && player.suspensionWeeks === 0)
+    .filter((player) => player.clubId === managedClubId && !currentLineup.includes(player.id) && !substitutedOffPlayerIds.has(player.id) && !player.injured && player.suspensionWeeks === 0)
     .sort((first, second) => second.level - first.level);
   const score = segments.reduce((totals, segment) => ({
     home: totals.home + segment.homeGoals,
@@ -54,7 +55,7 @@ export function MatchConsole({ home, away, players, homeXI, awayXI, homeTactic, 
   const confirmSubstitution = (): void => {
     if (!canSubstitute || !substitutionReady || !outgoingPlayer || !incomingPlayerId) return;
     const incoming = players.find((player) => player.id === incomingPlayerId);
-    if (!incoming || getPlayerGroup(incoming) !== getPlayerGroup(outgoingPlayer)) return;
+    if (!incoming || substitutedOffPlayerIds.has(incoming.id) || getPlayerGroup(incoming) !== getPlayerGroup(outgoingPlayer)) return;
 
     const substitution: MatchSubstitution = {
       clubId: managedClubId,

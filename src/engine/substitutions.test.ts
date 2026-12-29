@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_SUBSTITUTIONS, selectAutomaticSubstitution } from './substitutions';
+import { MAX_SUBSTITUTIONS, getSubstitutedOffPlayerIds, selectAutomaticSubstitution } from './substitutions';
 import { createTestPlayer } from '../testing/factories';
 import type { MatchSubstitution } from '../types';
 
@@ -70,5 +70,16 @@ describe('selectAutomaticSubstitution', () => {
     }];
 
     expect(selectAutomaticSubstitution(players, 'ai', ['remaining-starter', 'first-substitute'], 75, substitutions)).toBeNull();
+  });
+});
+
+describe('getSubstitutedOffPlayerIds', () => {
+  it('collects only the players substituted off by a club', () => {
+    const substitutions: MatchSubstitution[] = [
+      { clubId: 'ai', outgoingPlayerId: 'ai-forward', incomingPlayerId: 'ai-replacement', minute: 45 },
+      { clubId: 'rival', outgoingPlayerId: 'rival-forward', incomingPlayerId: 'rival-replacement', minute: 60 }
+    ];
+
+    expect(getSubstitutedOffPlayerIds(substitutions, 'ai')).toEqual(new Set(['ai-forward']));
   });
 });

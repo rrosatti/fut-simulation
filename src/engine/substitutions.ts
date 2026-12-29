@@ -3,6 +3,14 @@ import type { MatchSubstitution, Player } from '../types';
 
 export const MAX_SUBSTITUTIONS = 3;
 
+export function getSubstitutedOffPlayerIds(substitutions: MatchSubstitution[], clubId: string): Set<string> {
+  return new Set(
+    substitutions
+      .filter((substitution) => substitution.clubId === clubId)
+      .map((substitution) => substitution.outgoingPlayerId)
+  );
+}
+
 function projectedMatchRating(player: Player, minute: number): number {
   const condition = Math.max(50, player.condition - minute * 0.1);
   return player.level * (condition / 100);
