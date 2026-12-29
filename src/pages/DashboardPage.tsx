@@ -1,5 +1,6 @@
 import { SeasonReview } from "../components/SeasonReview";
 import { signSponsor } from "../engine/finance";
+import { formatMoneyMillions } from "../format";
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
@@ -337,7 +338,7 @@ export function DashboardPage({
               />
               <StatCard
                 label="Transfer budget"
-                value={`£${economy.budget}m`}
+                value={formatMoneyMillions(economy.budget)}
                 detail="Next window: 14 days"
                 accent="gold"
               />

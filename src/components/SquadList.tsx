@@ -7,6 +7,7 @@ import {
 } from "../engine/formations";
 import "../fixtures.css";
 import "../squad.css";
+import { playerCareerTotals } from "../engine/playerStats";
 
 interface SquadListProps {
   players: Player[];
@@ -161,8 +162,8 @@ export function SquadList({
                   {player.yellowCards}Y / {player.redCards}R ·{" "}
                   {cardStatus(player)}
                 </td>
-                <td>{player.goals}</td>
-                <td>{player.assists}</td>
+                <td>{player.position === 'GK' ? `${player.cleanSheets} (${playerCareerTotals(player).cleanSheets} CS)` : `${player.goals} (${playerCareerTotals(player).goals})`}</td>
+                <td>{player.position === 'GK' ? `${player.goalsConceded} (${playerCareerTotals(player).goalsConceded} GC)` : `${player.assists} (${playerCareerTotals(player).assists})`}</td>
                 <td>£{player.marketValue}m</td>
                 <td>
                   <span

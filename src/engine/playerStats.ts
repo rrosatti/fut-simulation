@@ -565,3 +565,22 @@ export function applyMatchMorale(
     });
   }, players);
 }
+
+export interface PlayerCareerTotals {
+  appearances: number;
+  goals: number;
+  assists: number;
+  cleanSheets: number;
+  goalsConceded: number;
+}
+
+export function playerCareerTotals(player: Player): PlayerCareerTotals {
+  const history = player.seasonHistory || [];
+  return {
+    appearances: history.reduce((sum, h) => sum + h.appearances, 0) + (player.appearances || 0),
+    goals: history.reduce((sum, h) => sum + h.goals, 0) + player.goals,
+    assists: history.reduce((sum, h) => sum + h.assists, 0) + player.assists,
+    cleanSheets: history.reduce((sum, h) => sum + h.cleanSheets, 0) + (player.cleanSheets || 0),
+    goalsConceded: history.reduce((sum, h) => sum + h.goalsConceded, 0) + (player.goalsConceded || 0),
+  };
+}
