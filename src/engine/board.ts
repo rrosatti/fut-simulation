@@ -3,7 +3,7 @@ import type { BoardObjective, CareerSave, Club } from '../types';
 export function createBoardObjectives(): BoardObjective[] {
   return [
     { id: 'league-position', title: 'League finish', description: 'Finish the season in the top four.', target: 4, current: 20, unit: 'place', completed: false, reward: 8 },
-    { id: 'league-points', title: 'Points target', description: 'Reach 45 league points.', target: 45, current: 0, unit: 'points', completed: false, reward: 5 },
+    { id: 'league-points', title: 'Points target', description: 'Reach 18 league points.', target: 18, current: 0, unit: 'points', completed: false, reward: 5 },
     { id: 'cup-progress', title: 'Cup progress', description: 'Reach the domestic cup semi-final.', target: 2, current: 0, unit: 'rounds', completed: false, reward: 6 },
   ];
 }
