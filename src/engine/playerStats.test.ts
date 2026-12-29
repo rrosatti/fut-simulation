@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { applyMatchPlayerStats } from './playerStats';
+import { applyMatchCondition, applyMatchPlayerStats } from './playerStats';
 import type { Club, MatchResult, Player } from '../types';
 import { createTestPlayer } from '../testing/factories';
 
 const clubs: Club[] = [
   { id: 'home', name: 'Home FC', country: 'England', division: 1, level: 70, color: '#fff', stadium: 'Home Park', capacity: 1000, budget: 10, short: 'HOM' },
   { id: 'away', name: 'Away FC', country: 'England', division: 1, level: 70, color: '#fff', stadium: 'Away Park', capacity: 1000, budget: 10, short: 'AWY' },
+  { id: 'resting', name: 'Resting FC', country: 'England', division: 1, level: 70, color: '#fff', stadium: 'Rest Park', capacity: 1000, budget: 10, short: 'RES' },
 ];
 
 const player = createTestPlayer;
@@ -132,5 +133,31 @@ describe('applyMatchPlayerStats', () => {
     const updated = applyMatchPlayerStats(players, [result], clubs, { home: ['starter-gk'] });
     expect(updated.find((candidate) => candidate.id === 'starter-gk')).toMatchObject({ appearances: 1, minutesPlayed: 60, goalsConceded: 1, cleanSheets: 0 });
     expect(updated.find((candidate) => candidate.id === 'sub-gk')).toMatchObject({ appearances: 1, minutesPlayed: 30, goalsConceded: 2, cleanSheets: 0 });
+  });
+});
+
+describe('applyMatchCondition', () => {
+  it('fatigues players by minutes and recovers bench or resting players', () => {
+    const players = [
+      player('starter', 'home', 'MD', 80, { condition: 90 }),
+      player('reserve', 'home', 'MD', 80, { condition: 80 }),
+      player('resting', 'resting', 'MD', 80, { condition: 70 }),
+    ];
+    const updated = applyMatchCondition(players, [createResult(0, 0)], clubs, { home: ['starter'] });
+
+    expect(updated.find((candidate) => candidate.id === 'starter')).toMatchObject({ condition: 82, injured: false, injuryWeeks: 0 });
+    expect(updated.find((candidate) => candidate.id === 'reserve')).toMatchObject({ condition: 84, injured: false, injuryWeeks: 0 });
+    expect(updated.find((candidate) => candidate.id === 'resting')).toMatchObject({ condition: 72, injured: false, injuryWeeks: 0 });
+  });
+
+  it('recovers injured players week by week', () => {
+    const players = [
+      player('injured', 'home', 'MD', 80, { condition: 60, injured: true, injuryWeeks: 2 }),
+      player('returning', 'home', 'MD', 80, { condition: 65, injured: true, injuryWeeks: 1 }),
+    ];
+    const updated = applyMatchCondition(players, [createResult(0, 0)], clubs, { home: [] });
+
+    expect(updated.find((candidate) => candidate.id === 'injured')).toMatchObject({ condition: 65, injured: true, injuryWeeks: 1 });
+    expect(updated.find((candidate) => candidate.id === 'returning')).toMatchObject({ condition: 70, injured: false, injuryWeeks: 0 });
   });
 });

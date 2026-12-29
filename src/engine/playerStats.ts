@@ -159,6 +159,51 @@ export function applyMatchPlayerStats(players: Player[], results: MatchResult[],
   return results.reduce((current, result) => applyResult(current, result, clubs, context), players);
 }
 
+export function applyMatchCondition(players: Player[], results: MatchResult[], clubs: Club[], context?: EffectiveXIMap): Player[] {
+  const playedMinutes = new Map<string, number>();
+  const activeClubIds = new Set<string>();
+
+  results.forEach((result) => {
+    const homeId = clubs.find((club) => club.name === result.homeClub)?.id;
+    const awayId = clubs.find((club) => club.name === result.awayClub)?.id;
+    if (!homeId || !awayId) return;
+    activeClubIds.add(homeId);
+    activeClubIds.add(awayId);
+
+    const substitutions = result.substitutions || [];
+    const homeStartingXI = selectParticipantIds(players, homeId, context);
+    const awayStartingXI = selectParticipantIds(players, awayId, context);
+    new Map([
+      ...participationMinutes(homeStartingXI, substitutions, homeId),
+      ...participationMinutes(awayStartingXI, substitutions, awayId)
+    ]).forEach((minutes, playerId) => playedMinutes.set(playerId, minutes));
+  });
+
+  return players.map((player) => {
+    if (player.injured) {
+      return {
+        ...player,
+        condition: Math.min(100, player.condition + 5),
+        injuryWeeks: Math.max(0, player.injuryWeeks - 1),
+        injured: player.injuryWeeks > 1
+      };
+    }
+
+    const minutes = playedMinutes.get(player.id) || 0;
+    const fatigue = Math.round((minutes / 90) * 8);
+    const recovery = activeClubIds.has(player.clubId) ? 4 : 2;
+    const condition = Math.max(45, Math.min(100, minutes > 0 ? player.condition - fatigue : player.condition + recovery));
+    const picksUpInjury = minutes > 0 && condition < 65 && Math.random() < 0.12;
+
+    return {
+      ...player,
+      condition,
+      injured: picksUpInjury,
+      injuryWeeks: picksUpInjury ? 1 + Math.floor(Math.random() * 3) : 0
+    };
+  });
+}
+
 export function applyMatchDiscipline(players: Player[], results: MatchResult[], clubs: Club[]): Player[] {
   return results.reduce((current, result) => {
     const homeId = clubs.find((club) => club.name === result.homeClub)?.id;

@@ -15,7 +15,7 @@ import { seedScouts } from './data/scouts';
 import { seedCoaches } from './data/coaches';
 import { seedPlayers } from './data/players';
 import { generateLeagueFixtures } from './engine/fixtureGenerator';
-import { applyMatchDiscipline, applyMatchMorale, applyMatchPlayerStats } from './engine/playerStats';
+import { applyMatchCondition, applyMatchDiscipline, applyMatchMorale, applyMatchPlayerStats } from './engine/playerStats';
 import { isTransferWindowOpen } from './engine/transferWindow';
 import { refreshBoard } from './engine/board';
 import { createBoardObjectives } from './engine/board';
@@ -82,12 +82,13 @@ function App(): JSX.Element {
     const managedClub = careerClubs.find((club) => club.id === save.clubId) || careerClubs[0];
     const hasManagedMatch = recorded.homeClub === managedClub.name || recorded.awayClub === managedClub.name;
     const finance = applyMatchdayFinance(save, hasManagedMatch);
+    const effectiveXIs = buildEffectiveXIs(save, [recorded.homeClub, recorded.awayClub]);
     const next = saves.map((item) => item.id === saveId ? refreshBoard({
       ...item,
       matchHistory: [...item.matchHistory, recorded],
       leagueTable: applyMatchToTable(item.leagueTable, recorded),
       fixtures,
-      players: applyMatchMorale(applyMatchDiscipline(applyMatchPlayerStats(item.players, [recorded], careerClubs, buildEffectiveXIs(item, [recorded.homeClub, recorded.awayClub])), [recorded], careerClubs), [recorded], careerClubs),
+      players: applyMatchMorale(applyMatchDiscipline(applyMatchPlayerStats(applyMatchCondition(item.players, [recorded], careerClubs, effectiveXIs), [recorded], careerClubs, effectiveXIs), [recorded], careerClubs), [recorded], careerClubs),
       economy: finance.economy,
       transactions: finance.transactions
     }, managedClub) : item);

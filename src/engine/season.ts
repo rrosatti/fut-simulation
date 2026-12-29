@@ -2,7 +2,7 @@ import { applyMatchToTable } from './leagueTable';
 import { simulateMatch } from './matchSimulation';
 import { generateLeagueFixtures } from './fixtureGenerator';
 import { createCupBracket } from './cup';
-import { applyMatchDiscipline, applyMatchMorale, applyMatchPlayerStats } from './playerStats';
+import { applyMatchCondition, applyMatchDiscipline, applyMatchMorale, applyMatchPlayerStats } from './playerStats';
 import { isTransferWindowOpen } from './transferWindow';
 import { createYouthAcademy } from './youth';
 import { computeSeasonAwards } from './awards';
@@ -136,12 +136,7 @@ export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchda
     const result = results.find((candidate) => candidate.homeClub === clubs.find((club) => club.id === fixture.homeClubId)?.name && candidate.awayClub === clubs.find((club) => club.id === fixture.awayClubId)?.name);
     return result ? { ...fixture, played: true, result } : fixture;
   });
-  const players = save.players.map((player) => {
-    const condition = activeClubIds.has(player.clubId) ? Math.max(55, player.condition - 5) : Math.min(100, player.condition + 2);
-    if (player.injured) return { ...player, condition, injuryWeeks: Math.max(0, player.injuryWeeks - 1), injured: player.injuryWeeks > 1 };
-    const picksUpInjury = condition < 65 && Math.random() < 0.12;
-    return { ...player, condition, injured: picksUpInjury, injuryWeeks: picksUpInjury ? 1 + Math.floor(Math.random() * 3) : 0 };
-  });
+  const players = applyMatchCondition(save.players, results, clubs, effectiveXIs);
     const playerStats = applyTraining(save, applyMatchMorale(applyMatchDiscipline(applyMatchPlayerStats(players, results, clubs, effectiveXIs), results, clubs).map((player) => ({ ...player, suspensionWeeks: Math.max(0, player.suspensionWeeks - 1) })), results, clubs));
   const date = new Date(`${save.currentDate}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + 7);
