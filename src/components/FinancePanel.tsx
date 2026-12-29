@@ -6,6 +6,7 @@ import '../finance.css';
 
 interface FinancePanelProps {
   club: Club;
+  remainingMatches: number;
   players: Player[];
   coach: Coach;
   scouts: Scout[];
@@ -18,7 +19,7 @@ interface FinancePanelProps {
   onUpgradeStadium: () => void;
 }
 
-export function FinancePanel({ club, players, coach, scouts, economy, boardConfidence, boardObjectives, lastSeasonSummary, transactions = [], onTicketPriceChange, onUpgradeStadium }: FinancePanelProps): JSX.Element {
+export function FinancePanel({ club, remainingMatches, players, coach, scouts, economy, boardConfidence, boardObjectives, lastSeasonSummary, transactions = [], onTicketPriceChange, onUpgradeStadium }: FinancePanelProps): JSX.Element {
   const playerWages = players.reduce((total, player) => total + player.salary, 0);
   const coachWages = coach.salary;
   const scoutWages = scouts.reduce((total, scout) => total + scout.salary, 0);
@@ -26,7 +27,7 @@ export function FinancePanel({ club, players, coach, scouts, economy, boardConfi
   const attendance = Math.round(economy.stadiumCapacity * 0.78);
   const ticketRevenue = attendance * economy.ticketPrice / 1000000;
   const upgradeCost = economy.stadiumCapacity * 0.15 / 1000;
-  const projectedBalance = economy.budget + ticketRevenue * 19 + economy.advertisingRevenue * 19 - weeklyWages * 19;
+  const projectedBalance = economy.budget + ticketRevenue * remainingMatches + economy.advertisingRevenue * remainingMatches - weeklyWages * remainingMatches;
   const transactionHistory = [...transactions].reverse().slice(0, 20);
 
   return (
@@ -74,15 +75,15 @@ export function FinancePanel({ club, players, coach, scouts, economy, boardConfi
       <div className="dash-card finance-breakdown">
         <div className="card-head">
           <div>
-            <p className="eyebrow">Season forecast</p>
+            <p className="eyebrow">League forecast · {remainingMatches} matches remaining</p>
             <h2>Income and costs</h2>
           </div>
           <span className="competition">ESTIMATE</span>
         </div>
         <div className="finance-lines">
-          <div><span>Matchday ticket income</span><b className="positive">+{formatMoneyMillions(ticketRevenue * 19)}</b></div>
-          <div><span>Advertising income</span><b className="positive">+{formatMoneyMillions(economy.advertisingRevenue * 19)}</b></div>
-          <div><span>Player, coach, and scout wages</span><b className="negative">-{formatMoneyMillions(weeklyWages * 19)}</b></div>
+          <div><span>Matchday ticket income</span><b className="positive">+{formatMoneyMillions(ticketRevenue * remainingMatches)}</b></div>
+          <div><span>Advertising income</span><b className="positive">+{formatMoneyMillions(economy.advertisingRevenue * remainingMatches)}</b></div>
+          <div><span>Player, coach, and scout wages</span><b className="negative">-{formatMoneyMillions(weeklyWages * remainingMatches)}</b></div>
           <div><span>Projected operating balance</span><b>{formatMoneyMillions(projectedBalance)}</b></div>
         </div>
       </div>

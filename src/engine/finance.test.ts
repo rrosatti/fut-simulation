@@ -34,6 +34,7 @@ describe('applyTransactions', () => {
 describe('applyMatchdayFinance', () => {
   it('creates one matchday ledger batch and does not repeat it for the same date', () => {
     const input = {
+      clubId: seedPlayers[0].clubId,
       economy: { budget: 10, stadiumCapacity: 1000, ticketPrice: 32, advertisingRevenue: 0.8 },
       players: seedPlayers,
       coach: seedCoaches[0],
@@ -54,8 +55,9 @@ describe('applyMatchdayFinance', () => {
 
   it('includes scout salaries in the weekly wage cost', () => {
     const result = applyMatchdayFinance({
+      clubId: seedPlayers[0].clubId,
       economy: { budget: 10, stadiumCapacity: 1000, ticketPrice: 32, advertisingRevenue: 0.8 },
-      players: [],
+      players: seedPlayers.filter((player) => player.clubId !== seedPlayers[0].clubId),
       coach: { ...seedCoaches[0], salary: 1.04 },
       scouts: [{ id: 'scout', name: 'Test Scout', level: 3, assignedLeague: 'England', salary: 0.52 }],
       season: '2025/26',
