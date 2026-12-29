@@ -288,6 +288,8 @@ describe("UI smoke render", () => {
       onHireScout: noop,
       onFireScout: noop,
       onIgnoreScoutTarget: noop,
+      onDifficultyChange: noop,
+      onTransferStrictnessChange: noop,
     };
     const html = renderToStaticMarkup(<DashboardPage {...props} />);
     expect(html).toContain("SIMULATOR");

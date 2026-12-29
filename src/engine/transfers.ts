@@ -8,6 +8,8 @@ import type {
 import { applyTransactions, type FinanceEntry } from "./finance";
 import { rebuildStartingXI } from "./formations";
 import { isTransferWindowOpen } from "./transferWindow";
+import { transferStrictnessMultiplier } from "./difficulty";
+import type { TransferStrictness } from "../types";
 
 export const MINIMUM_SQUAD_SIZE = 11;
 
@@ -44,6 +46,7 @@ function evaluateOutgoingApproach(
   offer: TransferOffer,
   players: Player[],
   clubs: Club[],
+  strictnessSetting: TransferStrictness = "Balanced",
 ): { status: TransferOfferStatus; counterAmount?: number } {
   const player = players.find((item) => item.id === offer.playerId);
   const buyer = clubs.find((club) => club.id === offer.fromClubId);
@@ -56,7 +59,10 @@ function evaluateOutgoingApproach(
     offer.type === "loan"
       ? loanFee(player, offer.durationMonths || 6)
       : player.marketValue;
-  const asking = roundMoney(base * (player.level >= buyer.level + 4 ? 1.2 : 1));
+  const mult = transferStrictnessMultiplier(strictnessSetting);
+  const asking = roundMoney(
+    base * (player.level >= buyer.level + 4 ? 1.2 : 1) * mult,
+  );
   if (offer.amount >= asking) return { status: "accepted" };
   if (offer.amount >= asking * 0.8 && (offer.negotiationRound ?? 0) < 2)
     return { status: "countered", counterAmount: asking };
@@ -286,7 +292,12 @@ export function resolveOffers(
     const offer = current.offers.find((item) => item.id === offerId);
     if (!offer || !isActiveOffer(offer)) continue;
     if (offer.direction === "outgoing" && offer.status === "pending") {
-      const decision = evaluateOutgoingApproach(offer, current.players, clubs);
+      const decision = evaluateOutgoingApproach(
+        offer,
+        current.players,
+        clubs,
+        current.transferStrictness,
+      );
       const updated: TransferOffer = { ...offer, ...decision };
       current = {
         ...current,

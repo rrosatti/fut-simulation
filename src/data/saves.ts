@@ -11,6 +11,7 @@ import { createBoardObjectives } from "../engine/board";
 import { createYouthAcademy } from "../engine/youth";
 import { autoPickStartingXI } from "../engine/formations";
 import { normalizeScoutLeague } from "../engine/scouting";
+import { selectRetiringPlayers } from "../engine/retirements";
 
 const STORAGE_KEY = "fut-simulator-saves";
 
@@ -75,6 +76,9 @@ export function listSaves(): CareerSave[] {
           seasonAwards: save.seasonAwards || [],
           transactions: save.transactions || [],
           ignoredScoutTargetIds: save.ignoredScoutTargetIds || [],
+          difficulty: save.difficulty || "Normal",
+          transferStrictness: save.transferStrictness || "Balanced",
+          retiringPlayerIds: save.retiringPlayerIds || selectRetiringPlayers(save.players || seedPlayers, save.clubId),
           players: (save.players || seedPlayers).map((player) => ({
             ...player,
             condition: player.condition || 100,
@@ -165,6 +169,9 @@ export function createCareer({
     seasonAwards: [],
     transactions: [],
     ignoredScoutTargetIds: [],
+    difficulty: "Normal",
+    transferStrictness: "Balanced",
+    retiringPlayerIds: selectRetiringPlayers(players, clubId),
     players,
   };
 }

@@ -1,5 +1,6 @@
 import { SeasonReview } from "../components/SeasonReview";
 import { signSponsor } from "../engine/finance";
+import { SettingsPanel } from "../components/SettingsPanel";
 import { formatMoneyMillions } from "../format";
 import { useEffect, useState } from "react";
 import {
@@ -10,6 +11,7 @@ import {
   LayoutDashboard,
   Search,
   Shield,
+  Sliders,
   Trophy,
   Users,
   X,
@@ -53,6 +55,8 @@ import type {
   TransferOffer,
   TransferOfferStatus,
   YouthPlayer,
+  GameDifficulty,
+  TransferStrictness,
 } from "../types";
 
 interface DashboardPageProps {
@@ -84,6 +88,8 @@ interface DashboardPageProps {
   onHireScout: (scout: Scout) => void;
   onFireScout: (scoutId: string) => void;
   onIgnoreScoutTarget: (player: Player) => void;
+  onDifficultyChange: (difficulty: GameDifficulty) => void;
+  onTransferStrictnessChange: (strictness: TransferStrictness) => void;
 }
 
 const ordinal = (position: number): string =>
@@ -120,6 +126,8 @@ export function DashboardPage({
   onHireScout,
   onFireScout,
   onIgnoreScoutTarget,
+  onDifficultyChange,
+  onTransferStrictnessChange,
 }: DashboardPageProps): JSX.Element {
   const [tab, setTab] = useState<DashboardTab>("Overview");
   const [matchConsoleOpen, setMatchConsoleOpen] = useState(false);
@@ -141,6 +149,7 @@ export function DashboardPage({
     ["History", CalendarDays],
     ["Awards", Trophy],
     ["Finances", CircleDollarSign],
+    ["Settings", Sliders],
   ];
   const currentMatchday = save?.currentMatchday || 1;
   const fixtures = save?.fixtures || generateLeagueFixtures(clubs);
@@ -292,6 +301,29 @@ export function DashboardPage({
             clubs={clubs}
             showHistoryButton={tab === "History"}
           />
+        )}
+        {squad.filter((player) => save?.retiringPlayerIds?.includes(player.id))
+          .length > 0 && (
+          <div
+            className="dash-card retirement-banner"
+            style={{
+              background: "#fff9e6",
+              border: "1px solid #f6d89b",
+              color: "#8a650d",
+              padding: "12px 20px",
+              borderRadius: "7px",
+              marginBottom: "15px",
+              fontSize: "13px",
+            }}
+          >
+            <strong>⚠️ Retirement Notice:</strong>{" "}
+            {squad
+              .filter((player) => save?.retiringPlayerIds?.includes(player.id))
+              .map((player) => `${player.name} (Age ${player.age})`)
+              .join(", ")}{" "}
+            will retire at the end of this season. Plan replacements before the
+            window closes!
+          </div>
         )}
         {matchConsoleOpen && nextFixture && (
           <MatchConsole
@@ -555,7 +587,14 @@ export function DashboardPage({
               season={save?.season}
               seasonAwards={save?.seasonAwards || []}
             />
-          ) : tab === "Finances" ? (
+           ) : tab === "Settings" ? (
+             <SettingsPanel
+               difficulty={save?.difficulty || "Normal"}
+               transferStrictness={save?.transferStrictness || "Balanced"}
+               onDifficultyChange={onDifficultyChange}
+               onTransferStrictnessChange={onTransferStrictnessChange}
+             />
+           ) : tab === "Finances" ? (
             <FinancePanel
               club={club}
               onSignSponsor={(offer) =>

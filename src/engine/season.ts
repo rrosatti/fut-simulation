@@ -12,6 +12,8 @@ import {
 import { isTransferWindowOpen } from "./transferWindow";
 import { createYouthAcademy } from "./youth";
 import { computeSeasonAwards } from "./awards";
+import { selectRetiringPlayers, processRetirements } from "./retirements";
+import { difficultyOpponentDelta } from "./difficulty";
 import {
   AI_FORMATION,
   EffectiveXIMap,
@@ -397,9 +399,12 @@ export function advanceMatchday(
         },
         transactions: renewalFinance.transactions,
         players: processLoanReturns(
-          rollContractYears(renewals.players),
+          rollContractYears(
+            processRetirements(renewals.players, save.retiringPlayerIds),
+          ),
           nextDate,
         ),
+        retiringPlayerIds: selectRetiringPlayers(renewals.players),
         seasonAwards: [...(save.seasonAwards || []), awards],
         boardObjectives: createBoardObjectives(nextManagedLevel),
         youthAcademy: [
@@ -462,6 +467,8 @@ export function advanceMatchday(
         home.id === save.clubId ? save.tacticalStyle : "Balanced",
         away.id === save.clubId ? save.tacticalStyle : "Balanced",
         matchLineups,
+        save.clubId,
+        difficultyOpponentDelta(save.difficulty || "Normal"),
       ),
       matchday: save.currentMatchday,
       competition: cup ? "Domestic Cup" : "League",

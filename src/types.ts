@@ -11,6 +11,9 @@ export interface Club {
   short: string;
 }
 
+export type GameDifficulty = 'Casual' | 'Normal' | 'Hard' | 'Legendary';
+export type TransferStrictness = 'Lenient' | 'Balanced' | 'Strict';
+
 export interface CareerSave {
   id: string;
   name: string;
@@ -33,7 +36,7 @@ export interface CareerSave {
   tacticalStyle: TacticalStyle;
   formation: Formation;
   startingXI: string[];
-  transferWindow: "open" | "closed";
+  transferWindow: 'open' | 'closed';
   boardConfidence: number;
   boardObjectives: BoardObjective[];
   clubDivisions: Record<string, number>;
@@ -46,6 +49,9 @@ export interface CareerSave {
   seasonAwards: SeasonAwards[];
   transactions: FinanceTransaction[];
   ignoredScoutTargetIds: string[];
+  difficulty: GameDifficulty;
+  transferStrictness: TransferStrictness;
+  retiringPlayerIds: string[];
 }
 
 export interface SeasonSummary {
@@ -185,7 +191,8 @@ export type DashboardTab =
   | "Coaching"
   | "History"
   | "Awards"
-  | "Finances";
+  | "Finances"
+  | "Settings";
 
 export type TrainingIntensity = "Recovery" | "Balanced" | "Intensive";
 export type TacticalStyle =

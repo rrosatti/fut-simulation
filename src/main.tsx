@@ -49,6 +49,8 @@ import type {
   TransferOffer,
   TransferOfferStatus,
   YouthPlayer,
+  GameDifficulty,
+  TransferStrictness,
 } from "./types";
 
 function getCareerClubs(save: CareerSave): Club[] {
@@ -242,6 +244,28 @@ function App(): JSX.Element {
     setSaves(next);
     saveCareers(next);
     notify(`${coach.name} appointed as head coach.`);
+  };
+  const updateDifficulty = (
+    saveId: string,
+    difficulty: GameDifficulty,
+  ): void => {
+    const next = saves.map((item) =>
+      item.id === saveId ? { ...item, difficulty } : item,
+    );
+    setSaves(next);
+    saveCareers(next);
+    notify(`Difficulty set to ${difficulty}.`);
+  };
+  const updateTransferStrictness = (
+    saveId: string,
+    transferStrictness: TransferStrictness,
+  ): void => {
+    const next = saves.map((item) =>
+      item.id === saveId ? { ...item, transferStrictness } : item,
+    );
+    setSaves(next);
+    saveCareers(next);
+    notify(`Transfer strictness set to ${transferStrictness}.`);
   };
   const updateStartingXI = (saveId: string, player: Player): void => {
     const save = saves.find((item) => item.id === saveId);
@@ -606,11 +630,13 @@ function App(): JSX.Element {
               onAdvance={advanceDay}
               onEconomyChange={updateEconomy}
               onUpgradeStadium={upgradeStadium}
-              onAssignScout={assignScout}
-              onHireScout={hireScout}
-              onFireScout={fireScout}
-              onIgnoreScoutTarget={ignoreScoutTarget}
-            />
+               onAssignScout={assignScout}
+               onHireScout={hireScout}
+               onFireScout={fireScout}
+               onIgnoreScoutTarget={ignoreScoutTarget}
+               onDifficultyChange={updateDifficulty}
+               onTransferStrictnessChange={updateTransferStrictness}
+             />
           }
         />
         <Route path="*" element={<Navigate to="/" replace />} />
@@ -647,6 +673,8 @@ interface CareerRouteProps {
   onHireScout: (saveId: string, scout: Scout) => void;
   onFireScout: (saveId: string, scoutId: string) => void;
   onIgnoreScoutTarget: (saveId: string, player: Player) => void;
+  onDifficultyChange: (saveId: string, difficulty: GameDifficulty) => void;
+  onTransferStrictnessChange: (saveId: string, strictness: TransferStrictness) => void;
 }
 function CareerRoute({
   saves,
@@ -671,6 +699,8 @@ function CareerRoute({
   onHireScout,
   onFireScout,
   onIgnoreScoutTarget,
+  onDifficultyChange,
+  onTransferStrictnessChange,
 }: CareerRouteProps): JSX.Element {
   const { saveId } = useParams<{ saveId: string }>();
   const save = saves.find((item) => item.id === saveId) || null;
@@ -703,13 +733,19 @@ function CareerRoute({
       onAdvance={(result) => onAdvance(save.id, result)}
       onEconomyChange={(economy) => onEconomyChange(save.id, economy)}
       onUpgradeStadium={() => onUpgradeStadium(save.id)}
-      onAssignScout={(scoutId, league) =>
-        onAssignScout(save.id, scoutId, league)
-      }
-      onHireScout={(scout) => onHireScout(save.id, scout)}
-      onFireScout={(scoutId) => onFireScout(save.id, scoutId)}
-      onIgnoreScoutTarget={(player) => onIgnoreScoutTarget(save.id, player)}
-    />
+       onAssignScout={(scoutId, league) =>
+         onAssignScout(save.id, scoutId, league)
+       }
+       onHireScout={(scout) => onHireScout(save.id, scout)}
+       onFireScout={(scoutId) => onFireScout(save.id, scoutId)}
+       onIgnoreScoutTarget={(player) => onIgnoreScoutTarget(save.id, player)}
+       onDifficultyChange={(difficulty) =>
+         onDifficultyChange(save.id, difficulty)
+       }
+       onTransferStrictnessChange={(strictness) =>
+         onTransferStrictnessChange(save.id, strictness)
+       }
+     />
   );
 }
 

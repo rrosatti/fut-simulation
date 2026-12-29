@@ -197,6 +197,8 @@ export function simulateMatch(
   homeTactic: TacticalStyle = "Balanced",
   awayTactic: TacticalStyle = "Balanced",
   lineups?: Record<string, MatchLineup>,
+  managedClubId?: string,
+  difficultyDelta = 0,
 ): MatchResult {
   return mergeMatchSegments(home, away, [
     simulateMatchSegment(
@@ -210,6 +212,8 @@ export function simulateMatch(
       false,
       Math.random,
       lineups,
+      managedClubId,
+      difficultyDelta,
     ),
   ]);
 }
@@ -225,16 +229,22 @@ export function simulateMatchSegment(
   stopOnRedCard = false,
   random: RandomSource = Math.random,
   lineups?: Record<string, MatchLineup>,
+  managedClubId?: string,
+  difficultyDelta = 0,
 ): MatchSegment {
   const minutes = endMinute - startMinute;
   const fraction = minutes / 90;
+  const homeBonus = home.id !== managedClubId ? difficultyDelta : 0;
+  const awayBonus = away.id !== managedClubId ? difficultyDelta : 0;
   const homeStrength =
     getTeamStrength(home, players, lineups?.[home.id]) +
     4 +
-    tacticModifier(homeTactic);
+    tacticModifier(homeTactic) +
+    homeBonus;
   const awayStrength =
     getTeamStrength(away, players, lineups?.[away.id]) +
-    tacticModifier(awayTactic);
+    tacticModifier(awayTactic) +
+    awayBonus;
   const homeShare = homeStrength / (homeStrength + awayStrength);
   const homeGoals = goalsFor(
     clamp(0.55 + homeShare * 1.55, 0.65, 2.45) * fraction,
