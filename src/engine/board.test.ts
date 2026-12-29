@@ -1,34 +1,45 @@
-import { describe, expect, it } from 'vitest';
-import { createBoardObjectives, refreshBoard } from './board';
-import { createCareer } from '../data/saves';
-import { clubs } from '../data/clubs';
-import { seedLeagueTable } from '../data/league';
-import { seedPlayers } from '../data/players';
-import { seedCoaches } from '../data/coaches';
-import { seedScouts } from '../data/scouts';
-import { createCupBracket } from './cup';
-import { generateLeagueFixtures } from './fixtureGenerator';
+import { describe, expect, it } from "vitest";
+import { createBoardObjectives, refreshBoard } from "./board";
+import { createCareer } from "../data/saves";
+import { clubs } from "../data/clubs";
+import { seedLeagueTable } from "../data/league";
+import { seedPlayers } from "../data/players";
+import { seedCoaches } from "../data/coaches";
+import { seedScouts } from "../data/scouts";
+import { createCupBracket } from "./cup";
+import { generateLeagueFixtures } from "./fixtureGenerator";
 
-const createTestCareer = () => createCareer({
-  name: 'Test career',
-  manager: 'Tester',
-  clubId: clubs[0].id,
-  leagueTable: seedLeagueTable,
-  cupMatches: createCupBracket(clubs),
-  economy: { budget: 10, stadiumCapacity: 1000, ticketPrice: 32, advertisingRevenue: 0.8 },
-  scouts: seedScouts,
-  coach: seedCoaches[0],
-  fixtures: generateLeagueFixtures(clubs),
-  players: seedPlayers
-});
-
-describe('createBoardObjectives', () => {
-  it('sets a points target reachable in a 10-matchday season', () => {
-    const pointsObjective = createBoardObjectives().find((objective) => objective.id === 'league-points');
-    expect(pointsObjective).toMatchObject({ target: 18, description: 'Reach 18 league points.' });
+const createTestCareer = () =>
+  createCareer({
+    name: "Test career",
+    manager: "Tester",
+    clubId: clubs[0].id,
+    leagueTable: seedLeagueTable,
+    cupMatches: createCupBracket(clubs),
+    economy: {
+      budget: 10,
+      stadiumCapacity: 1000,
+      ticketPrice: 32,
+      advertisingRevenue: 0.8,
+    },
+    scouts: seedScouts,
+    coach: seedCoaches[0],
+    fixtures: generateLeagueFixtures(clubs),
+    players: seedPlayers,
   });
 
-  it('scales objectives to the club level', () => {
+describe("createBoardObjectives", () => {
+  it("sets a points target reachable in a 10-matchday season", () => {
+    const pointsObjective = createBoardObjectives().find(
+      (objective) => objective.id === "league-points",
+    );
+    expect(pointsObjective).toMatchObject({
+      target: 18,
+      description: "Reach 18 league points.",
+    });
+  });
+
+  it("scales objectives to the club level", () => {
     const elite = createBoardObjectives(80);
     const developing = createBoardObjectives(55);
     expect(elite.map((objective) => objective.target)).toEqual([2, 24, 3]);
@@ -36,12 +47,16 @@ describe('createBoardObjectives', () => {
   });
 });
 
-describe('refreshBoard', () => {
-  it('completes the points objective once the target is reached', () => {
+describe("refreshBoard", () => {
+  it("completes the points objective once the target is reached", () => {
     const save = createTestCareer();
-    const table = save.leagueTable.map((row) => row.club === clubs[0].name ? { ...row, points: 24 } : row);
+    const table = save.leagueTable.map((row) =>
+      row.club === clubs[0].name ? { ...row, points: 24 } : row,
+    );
     const refreshed = refreshBoard({ ...save, leagueTable: table }, clubs[0]);
-    const pointsObjective = refreshed.boardObjectives.find((objective) => objective.id === 'league-points');
+    const pointsObjective = refreshed.boardObjectives.find(
+      (objective) => objective.id === "league-points",
+    );
     expect(pointsObjective).toMatchObject({ current: 24, completed: true });
   });
 });

@@ -1,7 +1,12 @@
 import type { Formation, Player } from "../types";
-import { FORMATION_SLOTS, isVersatile, playerLevelAtPosition, resolveStartingSlots } from "../engine/formations";
-import '../fixtures.css';
-import '../squad.css';
+import {
+  FORMATION_SLOTS,
+  isVersatile,
+  playerLevelAtPosition,
+  resolveStartingSlots,
+} from "../engine/formations";
+import "../fixtures.css";
+import "../squad.css";
 
 interface SquadListProps {
   players: Player[];
@@ -13,18 +18,35 @@ interface SquadListProps {
   onPlayerSelect: (player: Player) => void;
 }
 
-export function SquadList({ players, onRenew, startingXI, onToggleStarter, formation, onFormationChange, onPlayerSelect }: SquadListProps): JSX.Element {
+export function SquadList({
+  players,
+  onRenew,
+  startingXI,
+  onToggleStarter,
+  formation,
+  onFormationChange,
+  onPlayerSelect,
+}: SquadListProps): JSX.Element {
   const assignments = resolveStartingSlots(players, formation, startingXI);
   const assignedPositions = new Map(
     assignments
-      .map((assignment) => assignment.player ? [assignment.player.id, assignment.slot.position] as const : undefined)
-      .filter((entry): entry is readonly [string, Player["position"]] => Boolean(entry))
+      .map((assignment) =>
+        assignment.player
+          ? ([assignment.player.id, assignment.slot.position] as const)
+          : undefined,
+      )
+      .filter((entry): entry is readonly [string, Player["position"]] =>
+        Boolean(entry),
+      ),
   );
   const cardStatus = (player: Player): string => {
-    if (player.suspensionWeeks > 0) return `Suspended ${player.suspensionWeeks}w`;
-    if (player.redCards > 0) return `${player.redCards} red card${player.redCards === 1 ? '' : 's'}`;
-    if (player.yellowCards > 0) return `${player.yellowCards} yellow card${player.yellowCards === 1 ? '' : 's'} · ${5 - (player.yellowCards % 5)} to ban`;
-    return 'No cards';
+    if (player.suspensionWeeks > 0)
+      return `Suspended ${player.suspensionWeeks}w`;
+    if (player.redCards > 0)
+      return `${player.redCards} red card${player.redCards === 1 ? "" : "s"}`;
+    if (player.yellowCards > 0)
+      return `${player.yellowCards} yellow card${player.yellowCards === 1 ? "" : "s"} · ${5 - (player.yellowCards % 5)} to ban`;
+    return "No cards";
   };
   return (
     <div className="dash-card squad-panel">
@@ -33,9 +55,24 @@ export function SquadList({ players, onRenew, startingXI, onToggleStarter, forma
           <p className="eyebrow">First team · {players.length} players</p>
           <h2>Squad overview</h2>
         </div>
-        <label className="formation-control">Formation <select value={formation} onChange={(event) => onFormationChange(event.target.value as Formation)}><option>4-3-3</option><option>4-4-2</option><option>3-5-2</option><option>4-2-3-1</option></select></label>
+        <label className="formation-control">
+          Formation{" "}
+          <select
+            value={formation}
+            onChange={(event) =>
+              onFormationChange(event.target.value as Formation)
+            }
+          >
+            <option>4-3-3</option>
+            <option>4-4-2</option>
+            <option>3-5-2</option>
+            <option>4-2-3-1</option>
+          </select>
+        </label>
       </div>
-      <p className="formation-slots">{FORMATION_SLOTS[formation].map((slot) => slot.position).join(' · ')}</p>
+      <p className="formation-slots">
+        {FORMATION_SLOTS[formation].map((slot) => slot.position).join(" · ")}
+      </p>
       <table>
         <thead>
           <tr>
@@ -63,7 +100,12 @@ export function SquadList({ players, onRenew, startingXI, onToggleStarter, forma
             return (
               <tr key={player.id}>
                 <td>
-                  <button className="player-name-button" onClick={() => onPlayerSelect(player)}><strong>{player.name}</strong></button>
+                  <button
+                    className="player-name-button"
+                    onClick={() => onPlayerSelect(player)}
+                  >
+                    <strong>{player.name}</strong>
+                  </button>
                   {player.superstar && (
                     <span className="superstar">SUPERSTAR</span>
                   )}
@@ -71,35 +113,95 @@ export function SquadList({ players, onRenew, startingXI, onToggleStarter, forma
                     <span className="coringa-badge">CORINGA</span>
                   )}
                 </td>
-                <td><button className={`starter-button ${startingXI.includes(player.id) ? 'selected' : ''}`} onClick={() => onToggleStarter(player)}>{startingXI.includes(player.id) ? 'Starter' : 'Bench'}</button></td>
                 <td>
-                  <span className="position-pill">{assignedPosition || player.position}</span>
+                  <button
+                    className={`starter-button ${startingXI.includes(player.id) ? "selected" : ""}`}
+                    onClick={() => onToggleStarter(player)}
+                  >
+                    {startingXI.includes(player.id) ? "Starter" : "Bench"}
+                  </button>
+                </td>
+                <td>
+                  <span className="position-pill">
+                    {assignedPosition || player.position}
+                  </span>
                   {assignedPosition && assignedPosition !== player.position && (
-                    <small className="natural-position">Natural {player.position}</small>
+                    <small className="natural-position">
+                      Natural {player.position}
+                    </small>
                   )}
                 </td>
                 <td>{player.age}</td>
                 <td>
                   <b>{effectiveLevel}</b>
                 </td>
-              <td className={player.condition < 70 ? "injured" : "available"}>{player.condition}%</td>
-              <td className={player.morale < 50 ? "injured" : player.morale >= 80 ? "available" : "morale-neutral"}>{player.morale}%</td>
-              <td className={player.suspensionWeeks > 0 ? 'injured' : player.redCards > 0 || player.yellowCards > 0 ? 'morale-neutral' : ''}>
-                {player.yellowCards}Y / {player.redCards}R · {cardStatus(player)}
-              </td>
-              <td>{player.goals}</td>
-              <td>{player.assists}</td>
-              <td>£{player.marketValue}m</td>
-              <td>
-                <span className={player.contractYearsRemaining <= 1 ? "contract-warning" : "contract-ok"}>
-                  {player.contractYearsRemaining} yr{player.contractYearsRemaining === 1 ? "" : "s"}
-                </span>
-                {player.contractYearsRemaining <= 1 && <button className="renew-button" onClick={() => onRenew(player)}>Renew</button>}
-              </td>
-              <td className={player.injured || player.suspensionWeeks > 0 ? "injured" : player.contractYearsRemaining === 0 ? "injured" : "available"}>
-                {player.injured ? "Injured" : player.suspensionWeeks > 0 ? `Suspended (${player.suspensionWeeks}w)` : player.contractYearsRemaining === 0 ? "Contract expired" : "Available"}
-              </td>
-            </tr>
+                <td className={player.condition < 70 ? "injured" : "available"}>
+                  {player.condition}%
+                </td>
+                <td
+                  className={
+                    player.morale < 50
+                      ? "injured"
+                      : player.morale >= 80
+                        ? "available"
+                        : "morale-neutral"
+                  }
+                >
+                  {player.morale}%
+                </td>
+                <td
+                  className={
+                    player.suspensionWeeks > 0
+                      ? "injured"
+                      : player.redCards > 0 || player.yellowCards > 0
+                        ? "morale-neutral"
+                        : ""
+                  }
+                >
+                  {player.yellowCards}Y / {player.redCards}R ·{" "}
+                  {cardStatus(player)}
+                </td>
+                <td>{player.goals}</td>
+                <td>{player.assists}</td>
+                <td>£{player.marketValue}m</td>
+                <td>
+                  <span
+                    className={
+                      player.contractYearsRemaining <= 1
+                        ? "contract-warning"
+                        : "contract-ok"
+                    }
+                  >
+                    {player.contractYearsRemaining} yr
+                    {player.contractYearsRemaining === 1 ? "" : "s"}
+                  </span>
+                  {player.contractYearsRemaining <= 1 && (
+                    <button
+                      className="renew-button"
+                      onClick={() => onRenew(player)}
+                    >
+                      Renew
+                    </button>
+                  )}
+                </td>
+                <td
+                  className={
+                    player.injured || player.suspensionWeeks > 0
+                      ? "injured"
+                      : player.contractYearsRemaining === 0
+                        ? "injured"
+                        : "available"
+                  }
+                >
+                  {player.injured
+                    ? "Injured"
+                    : player.suspensionWeeks > 0
+                      ? `Suspended (${player.suspensionWeeks}w)`
+                      : player.contractYearsRemaining === 0
+                        ? "Contract expired"
+                        : "Available"}
+                </td>
+              </tr>
             );
           })}
         </tbody>

@@ -1,16 +1,36 @@
-import { cupAfterMatchday, simulateCupRound } from './cupSimulation';
-import { applyMatchToTable } from './leagueTable';
-import { simulateMatch } from './matchSimulation';
-import { generateLeagueFixtures } from './fixtureGenerator';
-import { createCupBracket } from './cup';
-import { applyMatchCondition, applyMatchDiscipline, applyMatchMorale, applyMatchPlayerStats } from './playerStats';
-import { isTransferWindowOpen } from './transferWindow';
-import { createYouthAcademy } from './youth';
-import { computeSeasonAwards } from './awards';
-import { AI_FORMATION, EffectiveXIMap, MatchLineupMap, resolveEffectiveXI } from './formations';
-import { applyMatchdayFinance, applyTransactions, type FinanceEntry } from './finance';
-import { createBoardObjectives, refreshBoard } from './board';
-import type { CareerSave, Club, MatchResult, SeasonSummary, TrophyRecord } from '../types';
+import { cupAfterMatchday, simulateCupRound } from "./cupSimulation";
+import { applyMatchToTable } from "./leagueTable";
+import { simulateMatch } from "./matchSimulation";
+import { generateLeagueFixtures } from "./fixtureGenerator";
+import { createCupBracket } from "./cup";
+import {
+  applyMatchCondition,
+  applyMatchDiscipline,
+  applyMatchMorale,
+  applyMatchPlayerStats,
+} from "./playerStats";
+import { isTransferWindowOpen } from "./transferWindow";
+import { createYouthAcademy } from "./youth";
+import { computeSeasonAwards } from "./awards";
+import {
+  AI_FORMATION,
+  EffectiveXIMap,
+  MatchLineupMap,
+  resolveEffectiveXI,
+} from "./formations";
+import {
+  applyMatchdayFinance,
+  applyTransactions,
+  type FinanceEntry,
+} from "./finance";
+import { createBoardObjectives, refreshBoard } from "./board";
+import type {
+  CareerSave,
+  Club,
+  MatchResult,
+  SeasonSummary,
+  TrophyRecord,
+} from "../types";
 
 export interface AdvanceMatchdayResult {
   save: CareerSave;
@@ -19,31 +39,55 @@ export interface AdvanceMatchdayResult {
 }
 
 function nextSeasonLabel(season: string): string {
-  const [start] = season.split('/').map(Number);
+  const [start] = season.split("/").map(Number);
   return `${start + 1}/${String(start + 2).slice(-2)}`;
 }
 
-function processLoanReturns(players: CareerSave['players'], date: string): CareerSave['players'] {
+function processLoanReturns(
+  players: CareerSave["players"],
+  date: string,
+): CareerSave["players"] {
   return players.map((player) => {
-    if (!player.loanUntil || !player.loanedFromClubId || player.loanUntil > date) return player;
-    return { ...player, clubId: player.loanedFromClubId, loanedFromClubId: undefined, loanUntil: undefined };
+    if (
+      !player.loanUntil ||
+      !player.loanedFromClubId ||
+      player.loanUntil > date
+    )
+      return player;
+    return {
+      ...player,
+      clubId: player.loanedFromClubId,
+      loanedFromClubId: undefined,
+      loanUntil: undefined,
+    };
   });
 }
 
-function rollContractYears(players: CareerSave['players']): CareerSave['players'] {
-  return players.map((player) => ({ ...player, contractYearsRemaining: Math.max(0, player.contractYearsRemaining - 1) }));
+function rollContractYears(
+  players: CareerSave["players"],
+): CareerSave["players"] {
+  return players.map((player) => ({
+    ...player,
+    contractYearsRemaining: Math.max(0, player.contractYearsRemaining - 1),
+  }));
 }
 
 function renewExpiringContracts(
-  players: CareerSave['players'],
+  players: CareerSave["players"],
   managedClubId: string,
-  budget: number
-): { players: CareerSave['players']; financeEntries: FinanceEntry[] } {
+  budget: number,
+): { players: CareerSave["players"]; financeEntries: FinanceEntry[] } {
   let remainingBudget = budget;
   const managedRenewalIds = new Set<string>();
   players
-    .filter((player) => player.clubId === managedClubId && player.contractYearsRemaining <= 1)
-    .sort((first, second) => second.level - first.level || second.marketValue - first.marketValue)
+    .filter(
+      (player) =>
+        player.clubId === managedClubId && player.contractYearsRemaining <= 1,
+    )
+    .sort(
+      (first, second) =>
+        second.level - first.level || second.marketValue - first.marketValue,
+    )
     .forEach((player) => {
       const signingBonus = Math.round(player.salary * 0.75 * 10) / 10;
       if (signingBonus > remainingBudget) return;
@@ -53,52 +97,73 @@ function renewExpiringContracts(
 
   return {
     players: players.map((player) => {
-      const shouldRenew = player.clubId === managedClubId
-        ? managedRenewalIds.has(player.id)
-        : player.contractYearsRemaining <= 1;
+      const shouldRenew =
+        player.clubId === managedClubId
+          ? managedRenewalIds.has(player.id)
+          : player.contractYearsRemaining <= 1;
       if (!shouldRenew) return player;
       return {
         ...player,
         contractYearsRemaining: 3,
-        salary: Math.round(player.salary * 1.1 * 10) / 10
+        salary: Math.round(player.salary * 1.1 * 10) / 10,
       };
     }),
     financeEntries: players
       .filter((player) => managedRenewalIds.has(player.id))
       .map((player) => ({
         description: `Automatic contract renewal: ${player.name}`,
-        category: 'renewal' as const,
-        amount: -Math.round(player.salary * 0.75 * 10) / 10
-      }))
+        category: "renewal" as const,
+        amount: -Math.round(player.salary * 0.75 * 10) / 10,
+      })),
   };
 }
 
-function collectSeasonTrophies(save: CareerSave, clubs: Club[], champion: string): TrophyRecord[] {
+function collectSeasonTrophies(
+  save: CareerSave,
+  clubs: Club[],
+  champion: string,
+): TrophyRecord[] {
   const trophies: TrophyRecord[] = [];
   const leagueWinnerId = clubs.find((club) => club.name === champion)?.id;
-  if (leagueWinnerId) trophies.push({ season: save.season, competition: 'League', clubId: leagueWinnerId });
+  if (leagueWinnerId)
+    trophies.push({
+      season: save.season,
+      competition: "League",
+      clubId: leagueWinnerId,
+    });
 
-  const cupWinnerId = save.cupMatches
-    .find((match) => match.round === 'Final' && match.status === 'played')
-    ?.winnerClubId;
-  if (cupWinnerId) trophies.push({ season: save.season, competition: 'Domestic Cup', clubId: cupWinnerId });
+  const cupWinnerId = save.cupMatches.find(
+    (match) => match.round === "Final" && match.status === "played",
+  )?.winnerClubId;
+  if (cupWinnerId)
+    trophies.push({
+      season: save.season,
+      competition: "Domestic Cup",
+      clubId: cupWinnerId,
+    });
 
   return trophies;
 }
 
-export function resetPlayersForNewSeason(players: CareerSave['players'], season: string): CareerSave['players'] {
+export function resetPlayersForNewSeason(
+  players: CareerSave["players"],
+  season: string,
+): CareerSave["players"] {
   return players.map((player) => ({
     ...player,
-    seasonHistory: [...(player.seasonHistory || []), {
-      season,
-      clubId: player.clubId,
-      appearances: player.appearances || 0,
-      minutesPlayed: player.minutesPlayed || 0,
-      goals: player.goals,
-      assists: player.assists,
-      cleanSheets: player.cleanSheets || 0,
-      goalsConceded: player.goalsConceded || 0
-    }],
+    seasonHistory: [
+      ...(player.seasonHistory || []),
+      {
+        season,
+        clubId: player.clubId,
+        appearances: player.appearances || 0,
+        minutesPlayed: player.minutesPlayed || 0,
+        goals: player.goals,
+        assists: player.assists,
+        cleanSheets: player.cleanSheets || 0,
+        goalsConceded: player.goalsConceded || 0,
+      },
+    ],
     age: player.age + 1,
     goals: 0,
     assists: 0,
@@ -112,138 +177,385 @@ export function resetPlayersForNewSeason(players: CareerSave['players'], season:
     injured: false,
     injuryWeeks: 0,
     condition: 100,
-    morale: 75
+    morale: 75,
   }));
 }
 
-function applyTraining(save: CareerSave, players: CareerSave['players']): CareerSave['players'] {
-  const conditionDelta = save.trainingIntensity === 'Recovery' ? 4 : save.trainingIntensity === 'Intensive' ? -2 : 1;
+function applyTraining(
+  save: CareerSave,
+  players: CareerSave["players"],
+): CareerSave["players"] {
+  const conditionDelta =
+    save.trainingIntensity === "Recovery"
+      ? 4
+      : save.trainingIntensity === "Intensive"
+        ? -2
+        : 1;
   return players.map((player) => {
     if (player.clubId !== save.clubId) return player;
-    const levelUp = save.trainingIntensity === 'Intensive' && player.age < 25 && save.currentMatchday % 4 === 0;
-    return { ...player, condition: Math.max(45, Math.min(100, player.condition + conditionDelta)), level: Math.min(99, player.level + (levelUp ? 1 : 0)), marketValue: levelUp ? Math.round(player.marketValue * 1.04 * 10) / 10 : player.marketValue };
+    const levelUp =
+      save.trainingIntensity === "Intensive" &&
+      player.age < 25 &&
+      save.currentMatchday % 4 === 0;
+    return {
+      ...player,
+      condition: Math.max(45, Math.min(100, player.condition + conditionDelta)),
+      level: Math.min(99, player.level + (levelUp ? 1 : 0)),
+      marketValue: levelUp
+        ? Math.round(player.marketValue * 1.04 * 10) / 10
+        : player.marketValue,
+    };
   });
 }
 
-function resolveSeason(save: CareerSave, clubs: Club[]): { divisions: Record<string, number>; clubLevels: Record<string, number>; summary: SeasonSummary } {
-  const ranked = [...save.leagueTable].sort((first, second) => second.points - first.points || second.gd - first.gd);
-  const currentLevels = save.clubLevels || Object.fromEntries(clubs.map((club) => [club.id, club.level]));
+function resolveSeason(
+  save: CareerSave,
+  clubs: Club[],
+): {
+  divisions: Record<string, number>;
+  clubLevels: Record<string, number>;
+  summary: SeasonSummary;
+} {
+  const ranked = [...save.leagueTable].sort(
+    (first, second) => second.points - first.points || second.gd - first.gd,
+  );
+  const currentLevels =
+    save.clubLevels ||
+    Object.fromEntries(clubs.map((club) => [club.id, club.level]));
   const expectedRanking = [...clubs]
     .sort((first, second) => currentLevels[second.id] - currentLevels[first.id])
     .map((club) => club.id);
-  const clubLevels = Object.fromEntries(clubs.map((club) => {
-    const expectedRank = expectedRanking.indexOf(club.id) + 1;
-    const actualRank = ranked.findIndex((row) => row.club === club.name) + 1;
-    const performanceDelta = expectedRank > actualRank ? 1 : expectedRank < actualRank ? -1 : 0;
-    const completedObjectives = club.id === save.clubId
-      ? save.boardObjectives.filter((objective) => objective.completed).length
-      : 0;
-    const objectiveDelta = club.id === save.clubId
-      ? completedObjectives >= 2 ? 1 : completedObjectives === 0 ? -1 : 0
-      : 0;
-    return [club.id, Math.max(40, Math.min(99, currentLevels[club.id] + performanceDelta + objectiveDelta))];
-  }));
-  const divisionOne = clubs.filter((club) => (save.clubDivisions[club.id] || club.division) === 1).map((club) => club.name);
-  const divisionTwo = clubs.filter((club) => (save.clubDivisions[club.id] || club.division) === 2).map((club) => club.name);
-  const relegationCandidates = ranked.filter((row) => divisionOne.includes(row.club));
-  const relegatedClub = relegationCandidates[relegationCandidates.length - 1]?.club;
-  const promotedClub = ranked.find((row) => divisionTwo.includes(row.club))?.club;
+  const clubLevels = Object.fromEntries(
+    clubs.map((club) => {
+      const expectedRank = expectedRanking.indexOf(club.id) + 1;
+      const actualRank = ranked.findIndex((row) => row.club === club.name) + 1;
+      const performanceDelta =
+        expectedRank > actualRank ? 1 : expectedRank < actualRank ? -1 : 0;
+      const completedObjectives =
+        club.id === save.clubId
+          ? save.boardObjectives.filter((objective) => objective.completed)
+              .length
+          : 0;
+      const objectiveDelta =
+        club.id === save.clubId
+          ? completedObjectives >= 2
+            ? 1
+            : completedObjectives === 0
+              ? -1
+              : 0
+          : 0;
+      return [
+        club.id,
+        Math.max(
+          40,
+          Math.min(
+            99,
+            currentLevels[club.id] + performanceDelta + objectiveDelta,
+          ),
+        ),
+      ];
+    }),
+  );
+  const divisionOne = clubs
+    .filter((club) => (save.clubDivisions[club.id] || club.division) === 1)
+    .map((club) => club.name);
+  const divisionTwo = clubs
+    .filter((club) => (save.clubDivisions[club.id] || club.division) === 2)
+    .map((club) => club.name);
+  const relegationCandidates = ranked.filter((row) =>
+    divisionOne.includes(row.club),
+  );
+  const relegatedClub =
+    relegationCandidates[relegationCandidates.length - 1]?.club;
+  const promotedClub = ranked.find((row) =>
+    divisionTwo.includes(row.club),
+  )?.club;
   const divisions = { ...save.clubDivisions };
   const relegatedId = clubs.find((club) => club.name === relegatedClub)?.id;
   const promotedId = clubs.find((club) => club.name === promotedClub)?.id;
   if (relegatedId) divisions[relegatedId] = 2;
   if (promotedId) divisions[promotedId] = 1;
-  const managedRow = ranked.find((row) => row.club === clubs.find((club) => club.id === save.clubId)?.name) || save.leagueTable[0];
-  return { divisions, clubLevels, summary: { season: save.season, champion: ranked[0]?.club || 'Unknown', promoted: promotedClub ? [promotedClub] : [], relegated: relegatedClub ? [relegatedClub] : [], managedClubPosition: managedRow?.pos || 0, managedClubPoints: managedRow?.points || 0 } };
+  const managedRow =
+    ranked.find(
+      (row) => row.club === clubs.find((club) => club.id === save.clubId)?.name,
+    ) || save.leagueTable[0];
+  return {
+    divisions,
+    clubLevels,
+    summary: {
+      season: save.season,
+      champion: ranked[0]?.club || "Unknown",
+      promoted: promotedClub ? [promotedClub] : [],
+      relegated: relegatedClub ? [relegatedClub] : [],
+      managedClubPosition: managedRow?.pos || 0,
+      managedClubPoints: managedRow?.points || 0,
+    },
+  };
 }
 
-export function advanceMatchday(save: CareerSave, clubs: Club[], manualResult?: MatchResult): AdvanceMatchdayResult {
+export function advanceMatchday(
+  save: CareerSave,
+  clubs: Club[],
+  manualResult?: MatchResult,
+): AdvanceMatchdayResult {
   const cup = save.pendingCupRound;
-  const fixtures = cup ? save.cupMatches.flatMap((match) =>
-    match.round === cup && match.status === 'scheduled' && match.homeClubId && match.awayClubId
-      ? [{ id: match.id, homeClubId: match.homeClubId, awayClubId: match.awayClubId }] : []
-  ) : save.fixtures.filter((fixture) => fixture.matchday === save.currentMatchday && !fixture.played);
+  const fixtures = cup
+    ? save.cupMatches.flatMap((match) =>
+        match.round === cup &&
+        match.status === "scheduled" &&
+        match.homeClubId &&
+        match.awayClubId
+          ? [
+              {
+                id: match.id,
+                homeClubId: match.homeClubId,
+                awayClubId: match.awayClubId,
+              },
+            ]
+          : [],
+      )
+    : save.fixtures.filter(
+        (fixture) =>
+          fixture.matchday === save.currentMatchday && !fixture.played,
+      );
   if (fixtures.length === 0) {
-    const resetTable = save.leagueTable.map((row, index) => ({ ...row, pos: index + 1, played: 0, won: 0, drawn: 0, lost: 0, points: 0, gd: 0 }));
+    const resetTable = save.leagueTable.map((row, index) => ({
+      ...row,
+      pos: index + 1,
+      played: 0,
+      won: 0,
+      drawn: 0,
+      lost: 0,
+      points: 0,
+      gd: 0,
+    }));
     const nextYear = Number(save.currentDate.slice(0, 4)) + 1;
     const nextDate = `${nextYear}-08-16`;
-    const managedClub = clubs.find((club) => club.id === save.clubId) || clubs[0];
+    const managedClub =
+      clubs.find((club) => club.id === save.clubId) || clubs[0];
     const evaluatedSave = refreshBoard(save, managedClub);
     const resolution = resolveSeason(evaluatedSave, clubs);
     const awards = computeSeasonAwards(save.players, save.season);
-    const trophies = collectSeasonTrophies(evaluatedSave, clubs, resolution.summary.champion);
-    const nextManagedLevel = resolution.clubLevels[managedClub.id] || managedClub.level;
+    const trophies = collectSeasonTrophies(
+      evaluatedSave,
+      clubs,
+      resolution.summary.champion,
+    );
+    const nextManagedLevel =
+      resolution.clubLevels[managedClub.id] || managedClub.level;
     resolution.summary = {
       ...resolution.summary,
       levelBefore: save.clubLevels[save.clubId] ?? managedClub.level,
       levelAfter: nextManagedLevel,
-      objectivesMet: evaluatedSave.boardObjectives.filter((objective) => objective.completed).length,
+      objectivesMet: evaluatedSave.boardObjectives.filter(
+        (objective) => objective.completed,
+      ).length,
       objectivesTotal: evaluatedSave.boardObjectives.length,
       youngsters: save.players
         .filter((player) => player.age <= 21 && player.appearances > 0)
-        .sort((first, second) => second.level - first.level || second.minutesPlayed - first.minutesPlayed)
+        .sort(
+          (first, second) =>
+            second.level - first.level ||
+            second.minutesPlayed - first.minutesPlayed,
+        )
         .slice(0, 3)
         .map((player) => {
           const team = clubs.find((club) => club.id === player.clubId);
           return `${player.name} · ${team?.name ?? player.clubId} · Age ${player.age} · ${player.position} · Level ${player.level}`;
-        })
+        }),
     };
-    const renewals = renewExpiringContracts(resetPlayersForNewSeason(save.players, save.season), save.clubId, save.economy.budget);
-    const renewalFinance = applyTransactions(save.transactions, save.economy.budget, save.season, nextDate, renewals.financeEntries);
-    return { save: { ...evaluatedSave, season: nextSeasonLabel(save.season), currentMatchday: 1, currentDate: nextDate, transferWindow: isTransferWindowOpen(nextDate) ? 'open' : 'closed', clubDivisions: resolution.divisions, clubLevels: resolution.clubLevels, lastSeasonSummary: resolution.summary, trophyHistory: [...(evaluatedSave.trophyHistory || []), ...trophies], leagueTable: resetTable, cupMatches: createCupBracket(clubs), fixtures: generateLeagueFixtures(clubs), economy: { ...save.economy, sponsors: [], budget: renewalFinance.balance }, transactions: renewalFinance.transactions, players: processLoanReturns(rollContractYears(renewals.players), nextDate), seasonAwards: [...(save.seasonAwards || []), awards], boardObjectives: createBoardObjectives(nextManagedLevel), youthAcademy: [...save.youthAcademy, ...createYouthAcademy(managedClub, nextDate)] }, results: [], seasonEnded: true };
+    const renewals = renewExpiringContracts(
+      resetPlayersForNewSeason(save.players, save.season),
+      save.clubId,
+      save.economy.budget,
+    );
+    const renewalFinance = applyTransactions(
+      save.transactions,
+      save.economy.budget,
+      save.season,
+      nextDate,
+      renewals.financeEntries,
+    );
+    return {
+      save: {
+        ...evaluatedSave,
+        season: nextSeasonLabel(save.season),
+        currentMatchday: 1,
+        currentDate: nextDate,
+        transferWindow: isTransferWindowOpen(nextDate) ? "open" : "closed",
+        clubDivisions: resolution.divisions,
+        clubLevels: resolution.clubLevels,
+        lastSeasonSummary: resolution.summary,
+        trophyHistory: [...(evaluatedSave.trophyHistory || []), ...trophies],
+        leagueTable: resetTable,
+        cupMatches: createCupBracket(clubs),
+        fixtures: generateLeagueFixtures(clubs),
+        economy: {
+          ...save.economy,
+          sponsors: [],
+          budget: renewalFinance.balance,
+        },
+        transactions: renewalFinance.transactions,
+        players: processLoanReturns(
+          rollContractYears(renewals.players),
+          nextDate,
+        ),
+        seasonAwards: [...(save.seasonAwards || []), awards],
+        boardObjectives: createBoardObjectives(nextManagedLevel),
+        youthAcademy: [
+          ...save.youthAcademy,
+          ...createYouthAcademy(managedClub, nextDate),
+        ],
+      },
+      results: [],
+      seasonEnded: true,
+    };
   }
 
-  const activeClubIds = new Set(fixtures.flatMap((fixture) => [fixture.homeClubId, fixture.awayClubId]));
+  const activeClubIds = new Set(
+    fixtures.flatMap((fixture) => [fixture.homeClubId, fixture.awayClubId]),
+  );
   const effectiveXIs: EffectiveXIMap = {};
   const matchLineups: MatchLineupMap = {};
   activeClubIds.forEach((clubId) => {
     const isManagedClub = clubId === save.clubId;
     const formation = isManagedClub ? save.formation : AI_FORMATION;
-    effectiveXIs[clubId] = resolveEffectiveXI(save.players, clubId, formation, isManagedClub ? save.startingXI : undefined);
+    effectiveXIs[clubId] = resolveEffectiveXI(
+      save.players,
+      clubId,
+      formation,
+      isManagedClub ? save.startingXI : undefined,
+    );
     matchLineups[clubId] = { formation, playerIds: effectiveXIs[clubId] };
   });
-  const matchPlayers = save.players.filter((player) => Object.values(effectiveXIs).some((startingXI) => startingXI.includes(player.id)));
+  const matchPlayers = save.players.filter((player) =>
+    Object.values(effectiveXIs).some((startingXI) =>
+      startingXI.includes(player.id),
+    ),
+  );
 
   const manualFixture = manualResult
     ? fixtures.find((fixture) => {
-      const home = clubs.find((club) => club.id === fixture.homeClubId)?.name;
-      const away = clubs.find((club) => club.id === fixture.awayClubId)?.name;
-      return home === manualResult.homeClub && away === manualResult.awayClub;
-    })
+        const home = clubs.find((club) => club.id === fixture.homeClubId)?.name;
+        const away = clubs.find((club) => club.id === fixture.awayClubId)?.name;
+        return home === manualResult.homeClub && away === manualResult.awayClub;
+      })
     : undefined;
-  if (manualResult && !manualFixture) throw new Error('The completed match is not part of the current matchday.');
+  if (manualResult && !manualFixture)
+    throw new Error("The completed match is not part of the current matchday.");
 
   const results = fixtures.map((fixture): MatchResult => {
     const home = clubs.find((club) => club.id === fixture.homeClubId)!;
     const away = clubs.find((club) => club.id === fixture.awayClubId)!;
     if (manualFixture && manualResult && fixture.id === manualFixture.id) {
-      return { ...manualResult, matchday: save.currentMatchday, competition: cup ? 'Domestic Cup' : 'League' };
+      return {
+        ...manualResult,
+        matchday: save.currentMatchday,
+        competition: cup ? "Domestic Cup" : "League",
+      };
     }
-    return { ...simulateMatch(home, away, matchPlayers, home.id === save.clubId ? save.tacticalStyle : 'Balanced', away.id === save.clubId ? save.tacticalStyle : 'Balanced', matchLineups), matchday: save.currentMatchday, competition: cup ? 'Domestic Cup' : 'League' };
+    return {
+      ...simulateMatch(
+        home,
+        away,
+        matchPlayers,
+        home.id === save.clubId ? save.tacticalStyle : "Balanced",
+        away.id === save.clubId ? save.tacticalStyle : "Balanced",
+        matchLineups,
+      ),
+      matchday: save.currentMatchday,
+      competition: cup ? "Domestic Cup" : "League",
+    };
   });
-  const cupMatches = cup ? simulateCupRound(save.cupMatches, clubs, (home, away) =>
-    results.find((result) => result.homeClub === home.name && result.awayClub === away.name)!
-  ) : save.cupMatches;
-  const pendingCupRound = cup ? undefined : cupAfterMatchday(cupMatches, save.currentMatchday);
-  const leagueTable = cup ? save.leagueTable : results.reduce((table, result) => applyMatchToTable(table, result), save.leagueTable);
-  const playedFixtures = cup ? save.fixtures : save.fixtures.map((fixture) => {
-    if (fixture.matchday !== save.currentMatchday) return fixture;
-    const result = results.find((candidate) => candidate.homeClub === clubs.find((club) => club.id === fixture.homeClubId)?.name && candidate.awayClub === clubs.find((club) => club.id === fixture.awayClubId)?.name);
-    return result ? { ...fixture, played: true, result } : fixture;
-  });
-  const conditionedPlayers = applyMatchCondition(save.players, results, clubs, effectiveXIs);
-  const servedSuspensions = conditionedPlayers.map((player) => ({ ...player, suspensionWeeks: Math.max(0, player.suspensionWeeks - (activeClubIds.has(player.clubId) ? 1 : 0)) }));
-  const matchStats = applyMatchMorale(applyMatchDiscipline(applyMatchPlayerStats(servedSuspensions, results, clubs, effectiveXIs), results, clubs), results, clubs);
+  const cupMatches = cup
+    ? simulateCupRound(
+        save.cupMatches,
+        clubs,
+        (home, away) =>
+          results.find(
+            (result) =>
+              result.homeClub === home.name && result.awayClub === away.name,
+          )!,
+      )
+    : save.cupMatches;
+  const pendingCupRound = cup
+    ? undefined
+    : cupAfterMatchday(cupMatches, save.currentMatchday);
+  const leagueTable = cup
+    ? save.leagueTable
+    : results.reduce(
+        (table, result) => applyMatchToTable(table, result),
+        save.leagueTable,
+      );
+  const playedFixtures = cup
+    ? save.fixtures
+    : save.fixtures.map((fixture) => {
+        if (fixture.matchday !== save.currentMatchday) return fixture;
+        const result = results.find(
+          (candidate) =>
+            candidate.homeClub ===
+              clubs.find((club) => club.id === fixture.homeClubId)?.name &&
+            candidate.awayClub ===
+              clubs.find((club) => club.id === fixture.awayClubId)?.name,
+        );
+        return result ? { ...fixture, played: true, result } : fixture;
+      });
+  const conditionedPlayers = applyMatchCondition(
+    save.players,
+    results,
+    clubs,
+    effectiveXIs,
+  );
+  const servedSuspensions = conditionedPlayers.map((player) => ({
+    ...player,
+    suspensionWeeks: Math.max(
+      0,
+      player.suspensionWeeks - (activeClubIds.has(player.clubId) ? 1 : 0),
+    ),
+  }));
+  const matchStats = applyMatchMorale(
+    applyMatchDiscipline(
+      applyMatchPlayerStats(servedSuspensions, results, clubs, effectiveXIs),
+      results,
+      clubs,
+    ),
+    results,
+    clubs,
+  );
   const playerStats = cup ? matchStats : applyTraining(save, matchStats);
   const date = new Date(`${save.currentDate}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + (cup ? 3 : pendingCupRound ? 4 : 7));
   const nextDate = date.toISOString().slice(0, 10);
-  const managedResult = results.find((result) => result.homeClub === clubs.find((club) => club.id === save.clubId)?.name || result.awayClub === clubs.find((club) => club.id === save.clubId)?.name);
-  const finance = applyMatchdayFinance(save, cup ? managedResult?.homeClub === clubs.find((club) => club.id === save.clubId)?.name : Boolean(managedResult), Boolean(cup));
+  const managedResult = results.find(
+    (result) =>
+      result.homeClub === clubs.find((club) => club.id === save.clubId)?.name ||
+      result.awayClub === clubs.find((club) => club.id === save.clubId)?.name,
+  );
+  const finance = applyMatchdayFinance(
+    save,
+    cup
+      ? managedResult?.homeClub ===
+          clubs.find((club) => club.id === save.clubId)?.name
+      : Boolean(managedResult),
+    Boolean(cup),
+  );
   const economy = finance.economy;
 
   return {
-    save: { ...save, cupMatches, pendingCupRound, currentMatchday: save.currentMatchday + (pendingCupRound ? 0 : 1), currentDate: nextDate, transferWindow: isTransferWindowOpen(nextDate) ? 'open' : 'closed', economy, transactions: finance.transactions, leagueTable, fixtures: playedFixtures, players: processLoanReturns(playerStats, nextDate), matchHistory: [...save.matchHistory, ...results] },
-    results
+    save: {
+      ...save,
+      cupMatches,
+      pendingCupRound,
+      currentMatchday: save.currentMatchday + (pendingCupRound ? 0 : 1),
+      currentDate: nextDate,
+      transferWindow: isTransferWindowOpen(nextDate) ? "open" : "closed",
+      economy,
+      transactions: finance.transactions,
+      leagueTable,
+      fixtures: playedFixtures,
+      players: processLoanReturns(playerStats, nextDate),
+      matchHistory: [...save.matchHistory, ...results],
+    },
+    results,
   };
 }

@@ -1,5 +1,123 @@
-.awards-stack { display: grid; gap: 15px; }
-.awards-hero { background: #1b1f1d; color: #f3f5ef; border-radius: 7px; padding: 25px; display: flex; justify-content: space-between; align-items: center; } .awards-hero h2 { font: 600 23px 'Space Grotesk'; margin: 7px 0 5px; } .awards-hero p:last-child { color: #9da49e; font-size: 13px; margin: 0; } .awards-hero svg { color: #d0a450; }
-.awards-grid { display: grid; grid-template-columns: .65fr 1.35fr; gap: 15px; } .award-card { padding: 22px; } .golden-boot svg { color: #d0a450; } .golden-boot h2 { font: 600 24px 'Space Grotesk'; margin: 12px 0 4px; } .golden-boot span { color: #7d867e; font-size: 12px; } .golden-boot strong { display: block; color: #d04c5b; font: 600 30px 'Space Grotesk'; margin-top: 25px; }
-.ranking-card { overflow: hidden; } .ranking-card .card-head svg { color: #d0a450; } .award-row { display: grid; grid-template-columns: 25px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px 20px; border-top: 1px solid #f0f2ef; font-size: 12px; } .award-row span { min-width: 0; } .award-row>b { color: #b1832f; font: 600 16px 'Space Grotesk'; } .award-row span strong, .award-row span small { display: block; } .award-row span strong { color: #252a26; } .award-row span small { color: #7d867e; margin-top: 3px; font-size: 10px; white-space: normal; } .award-row em { color: #606960; font: 10px 'DM Mono'; font-style: normal; } .hall-of-fame .award-row { grid-template-columns: minmax(58px, auto) minmax(0, 1fr); } .hall-of-fame .award-row>b { white-space: nowrap; }
-@media(max-width:620px) { .awards-grid { grid-template-columns: 1fr; } }
+.awards-stack {
+    display: grid;
+    gap: 15px;
+}
+
+.awards-hero {
+    background: #1b1f1d;
+    color: #f3f5ef;
+    border-radius: 7px;
+    padding: 25px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.awards-hero h2 {
+    font: 600 23px 'Space Grotesk';
+    margin: 7px 0 5px;
+}
+
+.awards-hero p:last-child {
+    color: #9da49e;
+    font-size: 13px;
+    margin: 0;
+}
+
+.awards-hero svg {
+    color: #d0a450;
+}
+
+.awards-grid {
+    display: grid;
+    grid-template-columns: .65fr 1.35fr;
+    gap: 15px;
+}
+
+.award-card {
+    padding: 22px;
+}
+
+.golden-boot svg {
+    color: #d0a450;
+}
+
+.golden-boot h2 {
+    font: 600 24px 'Space Grotesk';
+    margin: 12px 0 4px;
+}
+
+.golden-boot span {
+    color: #7d867e;
+    font-size: 12px;
+}
+
+.golden-boot strong {
+    display: block;
+    color: #d04c5b;
+    font: 600 30px 'Space Grotesk';
+    margin-top: 25px;
+}
+
+.ranking-card {
+    overflow: hidden;
+}
+
+.ranking-card .card-head svg {
+    color: #d0a450;
+}
+
+.award-row {
+    display: grid;
+    grid-template-columns: 25px minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: center;
+    padding: 12px 20px;
+    border-top: 1px solid #f0f2ef;
+    font-size: 12px;
+}
+
+.award-row span {
+    min-width: 0;
+}
+
+.award-row>b {
+    color: #b1832f;
+    font: 600 16px 'Space Grotesk';
+}
+
+.award-row span strong,
+.award-row span small {
+    display: block;
+}
+
+.award-row span strong {
+    color: #252a26;
+}
+
+.award-row span small {
+    color: #7d867e;
+    margin-top: 3px;
+    font-size: 10px;
+    white-space: normal;
+}
+
+.award-row em {
+    color: #606960;
+    font: 10px 'DM Mono';
+    font-style: normal;
+}
+
+.hall-of-fame .award-row {
+    grid-template-columns: minmax(58px, auto) minmax(0, 1fr);
+}
+
+.hall-of-fame .award-row>b {
+    white-space: nowrap;
+}
+
+@media(max-width:620px) {
+    .awards-grid {
+        grid-template-columns: 1fr;
+    }
+}

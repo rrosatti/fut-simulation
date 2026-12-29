@@ -33,7 +33,7 @@ export interface CareerSave {
   tacticalStyle: TacticalStyle;
   formation: Formation;
   startingXI: string[];
-  transferWindow: 'open' | 'closed';
+  transferWindow: "open" | "closed";
   boardConfidence: number;
   boardObjectives: BoardObjective[];
   clubDivisions: Record<string, number>;
@@ -62,7 +62,7 @@ export interface SeasonSummary {
   managedClubPoints: number;
 }
 
-export type TrophyCompetition = 'League' | 'Domestic Cup';
+export type TrophyCompetition = "League" | "Domestic Cup";
 
 export interface TrophyRecord {
   season: string;
@@ -99,7 +99,17 @@ export interface SeasonAwards {
   playerOfTheSeasonPlayerId?: string;
 }
 
-export type FinanceCategory = 'tickets' | 'advertising' | 'wages' | 'transfer' | 'loan' | 'coach' | 'scout' | 'stadium' | 'renewal' | 'other';
+export type FinanceCategory =
+  | "tickets"
+  | "advertising"
+  | "wages"
+  | "transfer"
+  | "loan"
+  | "coach"
+  | "scout"
+  | "stadium"
+  | "renewal"
+  | "other";
 
 export interface FinanceTransaction {
   id: string;
@@ -113,7 +123,7 @@ export interface FinanceTransaction {
 
 export interface SponsorContract {
   company: string;
-  placement: 'Shirt' | 'Stadium boards' | 'Matchday';
+  placement: "Shirt" | "Stadium boards" | "Matchday";
   payment: number;
 }
 
@@ -165,13 +175,27 @@ export interface LeagueRow {
   gd: number;
 }
 
-export type DashboardTab = 'Overview' | 'Squad' | 'Fixtures' | 'Cup' | 'Transfers' | 'Scouting' | 'Coaching' | 'History' | 'Awards' | 'Finances';
+export type DashboardTab =
+  | "Overview"
+  | "Squad"
+  | "Fixtures"
+  | "Cup"
+  | "Transfers"
+  | "Scouting"
+  | "Coaching"
+  | "History"
+  | "Awards"
+  | "Finances";
 
-export type TrainingIntensity = 'Recovery' | 'Balanced' | 'Intensive';
-export type TacticalStyle = 'Balanced' | 'Possession' | 'Counter-Attack' | 'High Press';
-export type Formation = '4-3-3' | '4-4-2' | '3-5-2' | '4-2-3-1';
+export type TrainingIntensity = "Recovery" | "Balanced" | "Intensive";
+export type TacticalStyle =
+  | "Balanced"
+  | "Possession"
+  | "Counter-Attack"
+  | "High Press";
+export type Formation = "4-3-3" | "4-4-2" | "3-5-2" | "4-2-3-1";
 
-export type CupRound = 'Quarter-final' | 'Semi-final' | 'Final';
+export type CupRound = "Quarter-final" | "Semi-final" | "Final";
 
 export interface CupMatch {
   id: string;
@@ -180,7 +204,7 @@ export interface CupMatch {
   awayClubId?: string;
   homeLabel?: string;
   awayLabel?: string;
-  status: 'scheduled' | 'played';
+  status: "scheduled" | "played";
   homeGoals?: number;
   awayGoals?: number;
   homePenalties?: number;
@@ -188,7 +212,15 @@ export interface CupMatch {
   winnerClubId?: string;
 }
 
-export type PlayerPosition = 'GK' | 'LB' | 'RB' | 'CB' | 'DM' | 'MD' | 'WG' | 'FW';
+export type PlayerPosition =
+  | "GK"
+  | "LB"
+  | "RB"
+  | "CB"
+  | "DM"
+  | "MD"
+  | "WG"
+  | "FW";
 
 export interface Player {
   id: string;
@@ -220,7 +252,11 @@ export interface Player {
   seasonHistory: PlayerSeasonHistory[];
 }
 
-export type TransferOfferStatus = 'pending' | 'accepted' | 'rejected' | 'countered';
+export type TransferOfferStatus =
+  | "pending"
+  | "accepted"
+  | "rejected"
+  | "countered";
 
 export interface TransferOffer {
   id: string;
@@ -231,8 +267,8 @@ export interface TransferOffer {
   counterAmount?: number;
   status: TransferOfferStatus;
   createdAt: string;
-  type: 'transfer' | 'loan';
-  direction?: 'incoming' | 'outgoing';
+  type: "transfer" | "loan";
+  direction?: "incoming" | "outgoing";
   durationMonths?: number;
   negotiationRound?: number;
 }
@@ -281,8 +317,8 @@ export interface MatchSegment {
   stoppedOnRedCard?: boolean;
 }
 
-export type MatchEventType = 'goal' | 'yellow-card' | 'red-card' | 'foul';
-export type MatchEventSide = 'home' | 'away';
+export type MatchEventType = "goal" | "yellow-card" | "red-card" | "foul";
+export type MatchEventSide = "home" | "away";
 
 export interface MatchEvent {
   id: string;

@@ -1,7 +1,18 @@
-import type { Club, MatchEvent, MatchEventSide, MatchEventType, MatchResult, MatchSegment, MatchSubstitution, Player, TacticalStyle } from '../types';
-import { FORMATION_SLOTS, playerRating, type MatchLineup } from './formations';
+import type {
+  Club,
+  MatchEvent,
+  MatchEventSide,
+  MatchEventType,
+  MatchResult,
+  MatchSegment,
+  MatchSubstitution,
+  Player,
+  TacticalStyle,
+} from "../types";
+import { FORMATION_SLOTS, playerRating, type MatchLineup } from "./formations";
 
-const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
+const clamp = (value: number, min: number, max: number): number =>
+  Math.min(max, Math.max(min, value));
 
 type RandomSource = () => number;
 
@@ -14,26 +25,60 @@ function goalsFor(expectedGoals: number, random: RandomSource): number {
   return Math.min(goals, 6);
 }
 
-export function getTeamStrength(club: Club, players: Player[] = [], lineup?: MatchLineup): number {
-  const roster = players.filter((player) => player.clubId === club.id && !player.injured && player.suspensionWeeks === 0);
+export function getTeamStrength(
+  club: Club,
+  players: Player[] = [],
+  lineup?: MatchLineup,
+): number {
+  const roster = players.filter(
+    (player) =>
+      player.clubId === club.id &&
+      !player.injured &&
+      player.suspensionWeeks === 0,
+  );
   const removedPlayerIds = new Set(lineup?.removedPlayerIds || []);
   const lineupPlayers = lineup
-    ? lineup.playerIds
-      .map((playerId, index) => {
+    ? lineup.playerIds.map((playerId, index) => {
         const player = roster.find((candidate) => candidate.id === playerId);
         const slot = FORMATION_SLOTS[lineup.formation][index];
         if (!player || !slot || removedPlayerIds.has(playerId)) return 0;
         return playerRating(player, slot) * (0.8 + player.morale / 500);
       })
-    : roster.map((player) => player.level * (player.condition / 100) * (0.8 + player.morale / 500));
+    : roster.map(
+        (player) =>
+          player.level * (player.condition / 100) * (0.8 + player.morale / 500),
+      );
   if (lineupPlayers.length === 0) return club.level;
-  const averageLevel = lineupPlayers.reduce((total, rating) => total + rating, 0) / lineupPlayers.length;
+  const averageLevel =
+    lineupPlayers.reduce((total, rating) => total + rating, 0) /
+    lineupPlayers.length;
   return club.level * 0.4 + averageLevel * 0.6;
 }
 
-const tacticModifier = (tactic: TacticalStyle): number => tactic === 'Possession' ? 1 : tactic === 'Counter-Attack' ? 2 : tactic === 'High Press' ? 3 : 0;
-const possessionModifier = (tactic: TacticalStyle): number => tactic === 'Possession' ? 7 : tactic === 'Counter-Attack' ? -5 : tactic === 'High Press' ? 2 : 0;
-const shotModifier = (tactic: TacticalStyle): number => tactic === 'Possession' ? 1 : tactic === 'Counter-Attack' ? 2 : tactic === 'High Press' ? 3 : 0;
+const tacticModifier = (tactic: TacticalStyle): number =>
+  tactic === "Possession"
+    ? 1
+    : tactic === "Counter-Attack"
+      ? 2
+      : tactic === "High Press"
+        ? 3
+        : 0;
+const possessionModifier = (tactic: TacticalStyle): number =>
+  tactic === "Possession"
+    ? 7
+    : tactic === "Counter-Attack"
+      ? -5
+      : tactic === "High Press"
+        ? 2
+        : 0;
+const shotModifier = (tactic: TacticalStyle): number =>
+  tactic === "Possession"
+    ? 1
+    : tactic === "Counter-Attack"
+      ? 2
+      : tactic === "High Press"
+        ? 3
+        : 0;
 
 interface PendingMatchEvent {
   type: MatchEventType;
@@ -41,29 +86,56 @@ interface PendingMatchEvent {
   minute: number;
 }
 
-const eventMinute = (startMinute: number, endMinute: number, random: RandomSource): number =>
+const eventMinute = (
+  startMinute: number,
+  endMinute: number,
+  random: RandomSource,
+): number =>
   startMinute === endMinute
     ? startMinute
     : startMinute + 1 + Math.floor(random() * (endMinute - startMinute));
 
-const pendingEvents = (type: MatchEventType, side: MatchEventSide, count: number, startMinute: number, endMinute: number, random: RandomSource): PendingMatchEvent[] =>
-  Array.from({ length: count }, () => ({ type, side, minute: eventMinute(startMinute, endMinute, random) }));
+const pendingEvents = (
+  type: MatchEventType,
+  side: MatchEventSide,
+  count: number,
+  startMinute: number,
+  endMinute: number,
+  random: RandomSource,
+): PendingMatchEvent[] =>
+  Array.from({ length: count }, () => ({
+    type,
+    side,
+    minute: eventMinute(startMinute, endMinute, random),
+  }));
 
-const eventPlayer = (players: Player[], clubId: string, type: MatchEventType): Player | undefined => {
+const eventPlayer = (
+  players: Player[],
+  clubId: string,
+  type: MatchEventType,
+): Player | undefined => {
   const participants = players.filter((player) => player.clubId === clubId);
   if (participants.length === 0) return undefined;
-  const preferredPositions = type === 'goal'
-    ? ['FW', 'WG']
-    : ['CB', 'DM', 'LB', 'RB'];
+  const preferredPositions =
+    type === "goal" ? ["FW", "WG"] : ["CB", "DM", "LB", "RB"];
   const preferred = participants
     .filter((player) => preferredPositions.includes(player.position))
     .sort((first, second) => second.level - first.level);
-  return type === 'goal' ? preferred[0] : preferred[0] || participants[0];
+  return type === "goal" ? preferred[0] : preferred[0] || participants[0];
 };
 
-const assistPlayer = (players: Player[], clubId: string, scorerId?: string): Player | undefined => {
+const assistPlayer = (
+  players: Player[],
+  clubId: string,
+  scorerId?: string,
+): Player | undefined => {
   const candidates = players
-    .filter((player) => player.clubId === clubId && player.id !== scorerId && player.position === 'WG')
+    .filter(
+      (player) =>
+        player.clubId === clubId &&
+        player.id !== scorerId &&
+        player.position === "WG",
+    )
     .sort((first, second) => second.level - first.level);
   return candidates[0];
 };
@@ -73,21 +145,34 @@ const buildMatchEvents = (
   away: Club,
   players: Player[],
   pending: PendingMatchEvent[],
-  random: RandomSource
+  random: RandomSource,
 ): MatchEvent[] => {
   let homeScore = 0;
   let awayScore = 0;
   return pending
-    .sort((first, second) => first.minute - second.minute || (first.type === 'red-card' ? 1 : 0) - (second.type === 'red-card' ? 1 : 0))
+    .sort(
+      (first, second) =>
+        first.minute - second.minute ||
+        (first.type === "red-card" ? 1 : 0) -
+          (second.type === "red-card" ? 1 : 0),
+    )
     .map((pendingEvent, index) => {
-      if (pendingEvent.type === 'goal' && pendingEvent.side === 'home') homeScore += 1;
-      if (pendingEvent.type === 'goal' && pendingEvent.side === 'away') awayScore += 1;
-      const club = pendingEvent.side === 'home' ? home : away;
-      const participants = players.filter((candidate) => candidate.clubId === club.id);
-      const player = pendingEvent.type === 'foul'
-        ? participants[Math.floor(random() * participants.length)]
-        : eventPlayer(players, club.id, pendingEvent.type);
-      const assist = pendingEvent.type === 'goal' ? assistPlayer(players, club.id, player?.id) : undefined;
+      if (pendingEvent.type === "goal" && pendingEvent.side === "home")
+        homeScore += 1;
+      if (pendingEvent.type === "goal" && pendingEvent.side === "away")
+        awayScore += 1;
+      const club = pendingEvent.side === "home" ? home : away;
+      const participants = players.filter(
+        (candidate) => candidate.clubId === club.id,
+      );
+      const player =
+        pendingEvent.type === "foul"
+          ? participants[Math.floor(random() * participants.length)]
+          : eventPlayer(players, club.id, pendingEvent.type);
+      const assist =
+        pendingEvent.type === "goal"
+          ? assistPlayer(players, club.id, player?.id)
+          : undefined;
       return {
         id: `event-${pendingEvent.minute}-${pendingEvent.side}-${pendingEvent.type}-${index}`,
         minute: pendingEvent.minute,
@@ -100,49 +185,153 @@ const buildMatchEvents = (
         assistPlayerId: assist?.id,
         assistPlayerName: assist?.name,
         homeScore,
-        awayScore
+        awayScore,
       };
     });
 };
 
-export function simulateMatch(home: Club, away: Club, players: Player[] = [], homeTactic: TacticalStyle = 'Balanced', awayTactic: TacticalStyle = 'Balanced', lineups?: Record<string, MatchLineup>): MatchResult {
-  return mergeMatchSegments(home, away, [simulateMatchSegment(home, away, players, 0, 90, homeTactic, awayTactic, false, Math.random, lineups)]);
+export function simulateMatch(
+  home: Club,
+  away: Club,
+  players: Player[] = [],
+  homeTactic: TacticalStyle = "Balanced",
+  awayTactic: TacticalStyle = "Balanced",
+  lineups?: Record<string, MatchLineup>,
+): MatchResult {
+  return mergeMatchSegments(home, away, [
+    simulateMatchSegment(
+      home,
+      away,
+      players,
+      0,
+      90,
+      homeTactic,
+      awayTactic,
+      false,
+      Math.random,
+      lineups,
+    ),
+  ]);
 }
 
-export function simulateMatchSegment(home: Club, away: Club, players: Player[], startMinute: number, endMinute: number, homeTactic: TacticalStyle = 'Balanced', awayTactic: TacticalStyle = 'Balanced', stopOnRedCard = false, random: RandomSource = Math.random, lineups?: Record<string, MatchLineup>): MatchSegment {
+export function simulateMatchSegment(
+  home: Club,
+  away: Club,
+  players: Player[],
+  startMinute: number,
+  endMinute: number,
+  homeTactic: TacticalStyle = "Balanced",
+  awayTactic: TacticalStyle = "Balanced",
+  stopOnRedCard = false,
+  random: RandomSource = Math.random,
+  lineups?: Record<string, MatchLineup>,
+): MatchSegment {
   const minutes = endMinute - startMinute;
   const fraction = minutes / 90;
-  const homeStrength = getTeamStrength(home, players, lineups?.[home.id]) + 4 + tacticModifier(homeTactic);
-  const awayStrength = getTeamStrength(away, players, lineups?.[away.id]) + tacticModifier(awayTactic);
+  const homeStrength =
+    getTeamStrength(home, players, lineups?.[home.id]) +
+    4 +
+    tacticModifier(homeTactic);
+  const awayStrength =
+    getTeamStrength(away, players, lineups?.[away.id]) +
+    tacticModifier(awayTactic);
   const homeShare = homeStrength / (homeStrength + awayStrength);
-  const homeGoals = goalsFor(clamp(0.55 + homeShare * 1.55, 0.65, 2.45) * fraction, random);
-  const awayGoals = goalsFor(clamp(0.35 + (1 - homeShare) * 1.35, 0.45, 2.05) * fraction, random);
-  const homePossession = clamp(Math.round(45 + (home.level - away.level) * 0.22 + 4 + possessionModifier(homeTactic) - possessionModifier(awayTactic)), 30, 70);
+  const homeGoals = goalsFor(
+    clamp(0.55 + homeShare * 1.55, 0.65, 2.45) * fraction,
+    random,
+  );
+  const awayGoals = goalsFor(
+    clamp(0.35 + (1 - homeShare) * 1.35, 0.45, 2.05) * fraction,
+    random,
+  );
+  const homePossession = clamp(
+    Math.round(
+      45 +
+        (home.level - away.level) * 0.22 +
+        4 +
+        possessionModifier(homeTactic) -
+        possessionModifier(awayTactic),
+    ),
+    30,
+    70,
+  );
   const pending = [
-    ...pendingEvents('goal', 'home', homeGoals, startMinute, endMinute, random),
-    ...pendingEvents('goal', 'away', awayGoals, startMinute, endMinute, random),
-    ...pendingEvents('yellow-card', 'home', Math.floor(random() * 3 * fraction), startMinute, endMinute, random),
-    ...pendingEvents('yellow-card', 'away', Math.floor(random() * 3 * fraction), startMinute, endMinute, random),
-    ...pendingEvents('red-card', 'home', random() < 0.04 * fraction ? 1 : 0, startMinute, endMinute, random),
-    ...pendingEvents('red-card', 'away', random() < 0.04 * fraction ? 1 : 0, startMinute, endMinute, random),
-    ...pendingEvents('foul', 'home', Math.round((6 + random() * 8) * fraction), startMinute, endMinute, random),
-    ...pendingEvents('foul', 'away', Math.round((6 + random() * 8) * fraction), startMinute, endMinute, random)
-  ].sort((first, second) => first.minute - second.minute || (first.type === 'red-card' ? 1 : 0) - (second.type === 'red-card' ? 1 : 0));
+    ...pendingEvents("goal", "home", homeGoals, startMinute, endMinute, random),
+    ...pendingEvents("goal", "away", awayGoals, startMinute, endMinute, random),
+    ...pendingEvents(
+      "yellow-card",
+      "home",
+      Math.floor(random() * 3 * fraction),
+      startMinute,
+      endMinute,
+      random,
+    ),
+    ...pendingEvents(
+      "yellow-card",
+      "away",
+      Math.floor(random() * 3 * fraction),
+      startMinute,
+      endMinute,
+      random,
+    ),
+    ...pendingEvents(
+      "red-card",
+      "home",
+      random() < 0.04 * fraction ? 1 : 0,
+      startMinute,
+      endMinute,
+      random,
+    ),
+    ...pendingEvents(
+      "red-card",
+      "away",
+      random() < 0.04 * fraction ? 1 : 0,
+      startMinute,
+      endMinute,
+      random,
+    ),
+    ...pendingEvents(
+      "foul",
+      "home",
+      Math.round((6 + random() * 8) * fraction),
+      startMinute,
+      endMinute,
+      random,
+    ),
+    ...pendingEvents(
+      "foul",
+      "away",
+      Math.round((6 + random() * 8) * fraction),
+      startMinute,
+      endMinute,
+      random,
+    ),
+  ].sort(
+    (first, second) =>
+      first.minute - second.minute ||
+      (first.type === "red-card" ? 1 : 0) -
+        (second.type === "red-card" ? 1 : 0),
+  );
   const firstRedCardIndex = stopOnRedCard
-    ? pending.findIndex((event) => event.type === 'red-card')
+    ? pending.findIndex((event) => event.type === "red-card")
     : -1;
-  const visibleEvents = firstRedCardIndex >= 0 ? pending.slice(0, firstRedCardIndex + 1) : pending;
-  const actualEndMinute = firstRedCardIndex >= 0 ? pending[firstRedCardIndex].minute : endMinute;
+  const visibleEvents =
+    firstRedCardIndex >= 0 ? pending.slice(0, firstRedCardIndex + 1) : pending;
+  const actualEndMinute =
+    firstRedCardIndex >= 0 ? pending[firstRedCardIndex].minute : endMinute;
   const events = buildMatchEvents(home, away, players, visibleEvents, random);
   const actualFraction = (actualEndMinute - startMinute) / 90;
-  const countEvents = (type: MatchEvent['type'], side: MatchEvent['side']): number =>
+  const countEvents = (
+    type: MatchEvent["type"],
+    side: MatchEvent["side"],
+  ): number =>
     events.filter((event) => event.type === type && event.side === side).length;
-  const segmentHomeGoals = countEvents('goal', 'home');
-  const segmentAwayGoals = countEvents('goal', 'away');
-  const homeYellowCards = countEvents('yellow-card', 'home');
-  const awayYellowCards = countEvents('yellow-card', 'away');
-  const homeRedCards = countEvents('red-card', 'home');
-  const awayRedCards = countEvents('red-card', 'away');
+  const segmentHomeGoals = countEvents("goal", "home");
+  const segmentAwayGoals = countEvents("goal", "away");
+  const homeYellowCards = countEvents("yellow-card", "home");
+  const awayYellowCards = countEvents("yellow-card", "away");
+  const homeRedCards = countEvents("red-card", "home");
+  const awayRedCards = countEvents("red-card", "away");
 
   return {
     homeClub: home.name,
@@ -151,32 +340,74 @@ export function simulateMatchSegment(home: Club, away: Club, players: Player[], 
     endMinute: actualEndMinute,
     homeGoals: segmentHomeGoals,
     awayGoals: segmentAwayGoals,
-    homeShots: Math.max(1, Math.round((7 + Math.floor(random() * 10) + segmentHomeGoals * 2 + shotModifier(homeTactic)) * actualFraction)),
-    awayShots: Math.max(1, Math.round((6 + Math.floor(random() * 9) + segmentAwayGoals * 2 + shotModifier(awayTactic)) * actualFraction)),
+    homeShots: Math.max(
+      1,
+      Math.round(
+        (7 +
+          Math.floor(random() * 10) +
+          segmentHomeGoals * 2 +
+          shotModifier(homeTactic)) *
+          actualFraction,
+      ),
+    ),
+    awayShots: Math.max(
+      1,
+      Math.round(
+        (6 +
+          Math.floor(random() * 9) +
+          segmentAwayGoals * 2 +
+          shotModifier(awayTactic)) *
+          actualFraction,
+      ),
+    ),
     homePossession,
     homeYellowCards,
     awayYellowCards,
     homeRedCards,
     awayRedCards,
     events,
-    stoppedOnRedCard: firstRedCardIndex >= 0
+    stoppedOnRedCard: firstRedCardIndex >= 0,
   };
 }
 
-export function mergeMatchSegments(home: Club, away: Club, segments: MatchSegment[], substitutions: MatchSubstitution[] = []): MatchResult {
-  if (segments.length === 0) throw new Error('A match requires at least one segment.');
-  const totalMinutes = segments.reduce((total, segment) => total + segment.endMinute - segment.startMinute, 0);
-  const totals = segments.reduce((current, segment) => ({
-    homeGoals: current.homeGoals + segment.homeGoals,
-    awayGoals: current.awayGoals + segment.awayGoals,
-    homeShots: current.homeShots + segment.homeShots,
-    awayShots: current.awayShots + segment.awayShots,
-    homePossession: current.homePossession + segment.homePossession * (segment.endMinute - segment.startMinute),
-    homeYellowCards: current.homeYellowCards + segment.homeYellowCards,
-    awayYellowCards: current.awayYellowCards + segment.awayYellowCards,
-    homeRedCards: current.homeRedCards + segment.homeRedCards,
-    awayRedCards: current.awayRedCards + segment.awayRedCards
-  }), { homeGoals: 0, awayGoals: 0, homeShots: 0, awayShots: 0, homePossession: 0, homeYellowCards: 0, awayYellowCards: 0, homeRedCards: 0, awayRedCards: 0 });
+export function mergeMatchSegments(
+  home: Club,
+  away: Club,
+  segments: MatchSegment[],
+  substitutions: MatchSubstitution[] = [],
+): MatchResult {
+  if (segments.length === 0)
+    throw new Error("A match requires at least one segment.");
+  const totalMinutes = segments.reduce(
+    (total, segment) => total + segment.endMinute - segment.startMinute,
+    0,
+  );
+  const totals = segments.reduce(
+    (current, segment) => ({
+      homeGoals: current.homeGoals + segment.homeGoals,
+      awayGoals: current.awayGoals + segment.awayGoals,
+      homeShots: current.homeShots + segment.homeShots,
+      awayShots: current.awayShots + segment.awayShots,
+      homePossession:
+        current.homePossession +
+        segment.homePossession * (segment.endMinute - segment.startMinute),
+      homeYellowCards: current.homeYellowCards + segment.homeYellowCards,
+      awayYellowCards: current.awayYellowCards + segment.awayYellowCards,
+      homeRedCards: current.homeRedCards + segment.homeRedCards,
+      awayRedCards: current.awayRedCards + segment.awayRedCards,
+    }),
+    {
+      homeGoals: 0,
+      awayGoals: 0,
+      homeShots: 0,
+      awayShots: 0,
+      homePossession: 0,
+      homeYellowCards: 0,
+      awayYellowCards: 0,
+      homeRedCards: 0,
+      awayRedCards: 0,
+    },
+  );
   const homePossession = Math.round(totals.homePossession / totalMinutes);
   return {
     homeClub: home.name,
@@ -192,6 +423,6 @@ export function mergeMatchSegments(home: Club, away: Club, segments: MatchSegmen
     awayRedCards: totals.awayRedCards,
     substitutions,
     segments,
-    events: segments.flatMap((segment) => segment.events || [])
+    events: segments.flatMap((segment) => segment.events || []),
   };
 }

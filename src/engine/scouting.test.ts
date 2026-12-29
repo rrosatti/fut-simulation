@@ -1,8 +1,14 @@
-import { describe, expect, it } from 'vitest';
-import { clubs } from '../data/clubs';
-import { createTestPlayer } from '../testing/factories';
-import type { Scout } from '../types';
-import { clubLeague, normalizeScoutLeague, scoutReach, scoutRecommendations, scoutingLeagues } from './scouting';
+import { describe, expect, it } from "vitest";
+import { clubs } from "../data/clubs";
+import { createTestPlayer } from "../testing/factories";
+import type { Scout } from "../types";
+import {
+  clubLeague,
+  normalizeScoutLeague,
+  scoutReach,
+  scoutRecommendations,
+  scoutingLeagues,
+} from "./scouting";
 
 const northbridge = clubs[0];
 const lakeside = clubs[1];
@@ -13,69 +19,100 @@ const harbor = clubs[4];
 const divisionOne = clubLeague(northbridge);
 const divisionTwo = clubLeague(oakvale);
 
-const scout: Scout = { id: 'scout-1', name: 'Test Scout', level: 4, assignedLeague: divisionOne, salary: 0.2 };
+const scout: Scout = {
+  id: "scout-1",
+  name: "Test Scout",
+  level: 4,
+  assignedLeague: divisionOne,
+  salary: 0.2,
+};
 
-describe('scoutingLeagues', () => {
-  it('derives unique leagues from the clubs in the world', () => {
+describe("scoutingLeagues", () => {
+  it("derives unique leagues from the clubs in the world", () => {
     expect(scoutingLeagues(clubs)).toEqual([divisionOne, divisionTwo]);
   });
 
-  it('reflects division changes after promotion or relegation', () => {
+  it("reflects division changes after promotion or relegation", () => {
     const promoted = clubs.map((club) => ({ ...club, division: 1 }));
     expect(scoutingLeagues(promoted)).toEqual([divisionOne]);
   });
 
-  it('maps legacy country assignments into a playable league', () => {
-    expect(normalizeScoutLeague('England', clubs)).toBe(divisionOne);
-    expect(normalizeScoutLeague('Spain', clubs)).toBe(divisionOne);
+  it("maps legacy country assignments into a playable league", () => {
+    expect(normalizeScoutLeague("England", clubs)).toBe(divisionOne);
+    expect(normalizeScoutLeague("Spain", clubs)).toBe(divisionOne);
     expect(normalizeScoutLeague(divisionTwo, clubs)).toBe(divisionTwo);
   });
 });
 
-describe('scoutRecommendations', () => {
-  it('only recommends players from the scout assigned league', () => {
+describe("scoutRecommendations", () => {
+  it("only recommends players from the scout assigned league", () => {
     const players = [
-      createTestPlayer('div1', lakeside.id, 'FW', 74),
-      createTestPlayer('div2', oakvale.id, 'FW', 80)
+      createTestPlayer("div1", lakeside.id, "FW", 74),
+      createTestPlayer("div2", oakvale.id, "FW", 80),
     ];
 
-    const result = scoutRecommendations([scout], players, clubs, northbridge, []);
+    const result = scoutRecommendations(
+      [scout],
+      players,
+      clubs,
+      northbridge,
+      [],
+    );
 
-    expect(result.map((item) => item.player.id)).toEqual(['div1']);
+    expect(result.map((item) => item.player.id)).toEqual(["div1"]);
     expect(result[0].club?.id).toBe(lakeside.id);
   });
 
-  it('respects scout level reach and reports from another scout league separately', () => {
-    const lowScout: Scout = { ...scout, id: 'scout-2', level: 3, assignedLeague: divisionTwo };
+  it("respects scout level reach and reports from another scout league separately", () => {
+    const lowScout: Scout = {
+      ...scout,
+      id: "scout-2",
+      level: 3,
+      assignedLeague: divisionTwo,
+    };
     const players = [
-      createTestPlayer('too-good', oakvale.id, 'FW', scoutReach(3) + 1),
-      createTestPlayer('within-reach', harbor.id, 'MD', scoutReach(3))
+      createTestPlayer("too-good", oakvale.id, "FW", scoutReach(3) + 1),
+      createTestPlayer("within-reach", harbor.id, "MD", scoutReach(3)),
     ];
 
-    const result = scoutRecommendations([lowScout], players, clubs, northbridge, []);
-
-    expect(result.map((item) => item.player.id)).toEqual(['within-reach']);
-  });
-
-  it('excludes the managed club and ignored targets, ranking by level then value', () => {
-    const players = [
-      createTestPlayer('own', northbridge.id, 'FW', 90),
-      createTestPlayer('ignored', lakeside.id, 'FW', 88),
-      createTestPlayer('expensive', redmont.id, 'FW', 72, { marketValue: 30 }),
-      createTestPlayer('bargain', lakeside.id, 'MD', 72, { marketValue: 12 }),
-      createTestPlayer('best', lakeside.id, 'CB', 76, { marketValue: 25 })
-    ];
-
-    const result = scoutRecommendations([scout], players, clubs, northbridge, ['ignored']);
-
-    expect(result.map((item) => item.player.id)).toEqual(['best', 'bargain', 'expensive']);
-  });
-
-  it('limits each scout to a level-based shortlist', () => {
-    const players = Array.from({ length: 10 }, (_, index) =>
-      createTestPlayer(`target-${index}`, lakeside.id, 'FW', 70 + index)
+    const result = scoutRecommendations(
+      [lowScout],
+      players,
+      clubs,
+      northbridge,
+      [],
     );
 
-    expect(scoutRecommendations([scout], players, clubs, northbridge, [])).toHaveLength(scout.level);
+    expect(result.map((item) => item.player.id)).toEqual(["within-reach"]);
+  });
+
+  it("excludes the managed club and ignored targets, ranking by level then value", () => {
+    const players = [
+      createTestPlayer("own", northbridge.id, "FW", 90),
+      createTestPlayer("ignored", lakeside.id, "FW", 88),
+      createTestPlayer("expensive", redmont.id, "FW", 72, { marketValue: 30 }),
+      createTestPlayer("bargain", lakeside.id, "MD", 72, { marketValue: 12 }),
+      createTestPlayer("best", lakeside.id, "CB", 76, { marketValue: 25 }),
+    ];
+
+    const result = scoutRecommendations([scout], players, clubs, northbridge, [
+      "ignored",
+    ]);
+
+    expect(result.map((item) => item.player.id)).toEqual([
+      "best",
+      "bargain",
+      "expensive",
+    ]);
+  });
+
+  it("limits each scout to a level-based shortlist", () => {
+    const players = Array.from({ length: 10 }, (_, index) =>
+      createTestPlayer(`target-${index}`, lakeside.id, "FW", 70 + index),
+    );
+
+    expect(
+      scoutRecommendations([scout], players, clubs, northbridge, []),
+    ).toHaveLength(scout.level);
   });
 });

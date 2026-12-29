@@ -5,6 +5,17 @@ interface StatCardProps {
   accent: string;
 }
 
-export function StatCard({ label, value, detail, accent }: StatCardProps): JSX.Element {
-  return <div className={`stat-card ${accent}`}><span>{label}</span><strong>{value}</strong><small>{detail}</small></div>;
+export function StatCard({
+  label,
+  value,
+  detail,
+  accent,
+}: StatCardProps): JSX.Element {
+  return (
+    <div className={`stat-card ${accent}`}>
+      <span>{label}</span>
+      <strong>{value}</strong>
+      <small>{detail}</small>
+    </div>
+  );
 }

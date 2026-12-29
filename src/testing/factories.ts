@@ -1,6 +1,12 @@
-import type { Player, PlayerPosition } from '../types';
+import type { Player, PlayerPosition } from "../types";
 
-export function createTestPlayer(id: string, clubId: string, position: PlayerPosition, level: number, overrides: Partial<Player> = {}): Player {
+export function createTestPlayer(
+  id: string,
+  clubId: string,
+  position: PlayerPosition,
+  level: number,
+  overrides: Partial<Player> = {},
+): Player {
   return {
     id,
     name: id,
@@ -26,6 +32,6 @@ export function createTestPlayer(id: string, clubId: string, position: PlayerPos
     suspensionWeeks: 0,
     superstar: false,
     seasonHistory: [],
-    ...overrides
+    ...overrides,
   };
 }

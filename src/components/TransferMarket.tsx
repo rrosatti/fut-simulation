@@ -33,7 +33,9 @@ export function TransferMarket({
           <p className="eyebrow">Summer window · 14 days remaining</p>
           <h2>Transfer market</h2>
         </div>
-        <span className="competition">{windowOpen ? "WINDOW OPEN" : "WINDOW CLOSED"}</span>
+        <span className="competition">
+          {windowOpen ? "WINDOW OPEN" : "WINDOW CLOSED"}
+        </span>
       </div>
       <div className="transfer-list">
         {targets.map((player) => {
@@ -64,7 +66,11 @@ export function TransferMarket({
                 <Send size={14} />
                 {!windowOpen ? "Closed" : offer ? "Offer sent" : "Approach"}
               </button>
-              <button className="loan-button" disabled={Boolean(offer) || !windowOpen} onClick={() => onLoan(player)}>
+              <button
+                className="loan-button"
+                disabled={Boolean(offer) || !windowOpen}
+                onClick={() => onLoan(player)}
+              >
                 <Handshake size={14} />
                 {!windowOpen ? "Closed" : offer ? "Pending" : "Loan"}
               </button>

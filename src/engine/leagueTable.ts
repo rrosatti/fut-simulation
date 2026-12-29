@@ -1,6 +1,9 @@
-import type { LeagueRow, MatchResult } from '../types';
+import type { LeagueRow, MatchResult } from "../types";
 
-export function applyMatchToTable(table: LeagueRow[], result: MatchResult): LeagueRow[] {
+export function applyMatchToTable(
+  table: LeagueRow[],
+  result: MatchResult,
+): LeagueRow[] {
   const updated = table.map((row) => ({ ...row }));
   const home = updated.find((row) => row.club === result.homeClub);
   const away = updated.find((row) => row.club === result.awayClub);
@@ -25,5 +28,9 @@ export function applyMatchToTable(table: LeagueRow[], result: MatchResult): Leag
     away.points += 1;
   }
 
-  return updated.sort((first, second) => second.points - first.points || second.gd - first.gd).map((row, index) => ({ ...row, pos: index + 1 }));
+  return updated
+    .sort(
+      (first, second) => second.points - first.points || second.gd - first.gd,
+    )
+    .map((row, index) => ({ ...row, pos: index + 1 }));
 }

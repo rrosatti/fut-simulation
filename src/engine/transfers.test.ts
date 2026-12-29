@@ -1,15 +1,21 @@
-import { describe, expect, it } from 'vitest';
-import { clubs } from '../data/clubs';
-import { seedCoaches } from '../data/coaches';
-import { seedLeagueTable } from '../data/league';
-import { seedPlayers } from '../data/players';
-import { createCareer } from '../data/saves';
-import { seedScouts } from '../data/scouts';
-import { createCupBracket } from '../engine/cup';
-import { generateLeagueFixtures } from '../engine/fixtureGenerator';
-import { generateIncomingOffers, loanUntilDate, resolveOffers, respondToOffer, submitApproach } from '../engine/transfers';
-import { createTestPlayer } from '../testing/factories';
-import type { CareerSave, TransferOffer } from '../types';
+import { describe, expect, it } from "vitest";
+import { clubs } from "../data/clubs";
+import { seedCoaches } from "../data/coaches";
+import { seedLeagueTable } from "../data/league";
+import { seedPlayers } from "../data/players";
+import { createCareer } from "../data/saves";
+import { seedScouts } from "../data/scouts";
+import { createCupBracket } from "../engine/cup";
+import { generateLeagueFixtures } from "../engine/fixtureGenerator";
+import {
+  generateIncomingOffers,
+  loanUntilDate,
+  resolveOffers,
+  respondToOffer,
+  submitApproach,
+} from "../engine/transfers";
+import { createTestPlayer } from "../testing/factories";
+import type { CareerSave, TransferOffer } from "../types";
 
 const northbridge = clubs[0];
 const lakeside = clubs[1];
@@ -17,16 +23,21 @@ const redmont = clubs[2];
 
 function createTestSave(): CareerSave {
   return createCareer({
-    name: 'Test career',
-    manager: 'Tester',
+    name: "Test career",
+    manager: "Tester",
     clubId: northbridge.id,
     leagueTable: seedLeagueTable,
     cupMatches: createCupBracket(clubs),
-    economy: { budget: 80, stadiumCapacity: northbridge.capacity, ticketPrice: 32, advertisingRevenue: 0.8 },
+    economy: {
+      budget: 80,
+      stadiumCapacity: northbridge.capacity,
+      ticketPrice: 32,
+      advertisingRevenue: 0.8,
+    },
     scouts: seedScouts,
     coach: seedCoaches[0],
     fixtures: generateLeagueFixtures(clubs),
-    players: seedPlayers
+    players: seedPlayers,
   });
 }
 
@@ -34,204 +45,337 @@ function insertOffer(save: CareerSave, offer: TransferOffer): CareerSave {
   return { ...save, offers: [...save.offers, offer] };
 }
 
-const last = <T,>(items: T[]): T | undefined => items[items.length - 1];
+const last = <T>(items: T[]): T | undefined => items[items.length - 1];
 
-describe('submitApproach', () => {
-  it('completes a fair permanent bid, charging the fee and moving the player', () => {
+describe("submitApproach", () => {
+  it("completes a fair permanent bid, charging the fee and moving the player", () => {
     const save = createTestSave();
-    const target = seedPlayers.find((player) => player.clubId === lakeside.id && player.level <= 74 && player.position !== 'GK')!;
-    const result = submitApproach(save, target, clubs, 'transfer');
+    const target = seedPlayers.find(
+      (player) =>
+        player.clubId === lakeside.id &&
+        player.level <= 74 &&
+        player.position !== "GK",
+    )!;
+    const result = submitApproach(save, target, clubs, "transfer");
 
     expect(result.error).toBeUndefined();
-    const updated = result.save.players.find((player) => player.id === target.id)!;
+    const updated = result.save.players.find(
+      (player) => player.id === target.id,
+    )!;
     expect(updated.clubId).toBe(northbridge.id);
     expect(result.save.economy.budget).toBeCloseTo(80 - target.marketValue, 1);
-    expect(last(result.save.transactions)).toMatchObject({ category: 'transfer', amount: -target.marketValue });
-    expect(last(result.save.offers)?.status).toBe('accepted');
-    expect(result.save.startingXI.every((id) => result.save.players.some((player) => player.id === id && player.clubId === northbridge.id))).toBe(true);
+    expect(last(result.save.transactions)).toMatchObject({
+      category: "transfer",
+      amount: -target.marketValue,
+    });
+    expect(last(result.save.offers)?.status).toBe("accepted");
+    expect(
+      result.save.startingXI.every((id) =>
+        result.save.players.some(
+          (player) => player.id === id && player.clubId === northbridge.id,
+        ),
+      ),
+    ).toBe(true);
   });
 
-  it('returns an actionable counter-offer when the bid is below the selling club asking price', () => {
+  it("returns an actionable counter-offer when the bid is below the selling club asking price", () => {
     const save = createTestSave();
-    const target = seedPlayers.find((player) => player.clubId === lakeside.id && player.position !== 'GK')!;
+    const target = seedPlayers.find(
+      (player) => player.clubId === lakeside.id && player.position !== "GK",
+    )!;
     const pending: TransferOffer = {
-      id: 'low-bid',
+      id: "low-bid",
       playerId: target.id,
       fromClubId: northbridge.id,
       toClubId: lakeside.id,
       amount: Math.round(target.marketValue * 0.85 * 10) / 10,
-      status: 'pending',
-      createdAt: '2025-08-16T12:00:00.000Z',
-      type: 'transfer',
-      direction: 'outgoing',
-      negotiationRound: 0
+      status: "pending",
+      createdAt: "2025-08-16T12:00:00.000Z",
+      type: "transfer",
+      direction: "outgoing",
+      negotiationRound: 0,
     };
-    const countered = resolveOffers(insertOffer(save, pending), clubs, [pending.id]);
+    const countered = resolveOffers(insertOffer(save, pending), clubs, [
+      pending.id,
+    ]);
     const offer = countered.offers.find((item) => item.id === pending.id)!;
-    expect(offer.status).toBe('countered');
+    expect(offer.status).toBe("countered");
     expect(offer.counterAmount).toBe(target.marketValue);
 
-    const accepted = respondToOffer(countered, offer, 'accepted', clubs);
+    const accepted = respondToOffer(countered, offer, "accepted", clubs);
     expect(accepted.error).toBeUndefined();
-    expect(accepted.save.players.find((player) => player.id === target.id)?.clubId).toBe(northbridge.id);
-    expect(accepted.save.offers.find((item) => item.id === offer.id)?.amount).toBe(target.marketValue);
+    expect(
+      accepted.save.players.find((player) => player.id === target.id)?.clubId,
+    ).toBe(northbridge.id);
+    expect(
+      accepted.save.offers.find((item) => item.id === offer.id)?.amount,
+    ).toBe(target.marketValue);
     expect(last(accepted.save.transactions)?.amount).toBe(-target.marketValue);
   });
 
-  it('lets the manager counter back and resolves the new bid on the next advance', () => {
+  it("lets the manager counter back and resolves the new bid on the next advance", () => {
     const save = createTestSave();
-    const target = seedPlayers.find((player) => player.clubId === lakeside.id && player.position !== 'GK')!;
+    const target = seedPlayers.find(
+      (player) => player.clubId === lakeside.id && player.position !== "GK",
+    )!;
     const pending: TransferOffer = {
-      id: 'low-bid',
+      id: "low-bid",
       playerId: target.id,
       fromClubId: northbridge.id,
       toClubId: lakeside.id,
       amount: Math.round(target.marketValue * 0.85 * 10) / 10,
-      status: 'pending',
-      createdAt: '2025-08-16T12:00:00.000Z',
-      type: 'transfer',
-      direction: 'outgoing',
-      negotiationRound: 0
+      status: "pending",
+      createdAt: "2025-08-16T12:00:00.000Z",
+      type: "transfer",
+      direction: "outgoing",
+      negotiationRound: 0,
     };
-    const countered = resolveOffers(insertOffer(save, pending), clubs, [pending.id]);
+    const countered = resolveOffers(insertOffer(save, pending), clubs, [
+      pending.id,
+    ]);
     const offer = countered.offers.find((item) => item.id === pending.id)!;
-    const counterBid = respondToOffer(countered, offer, 'countered', clubs, target.marketValue);
-    expect(counterBid.save.offers.find((item) => item.id === offer.id)).toMatchObject({ status: 'pending', amount: target.marketValue, negotiationRound: 1 });
+    const counterBid = respondToOffer(
+      countered,
+      offer,
+      "countered",
+      clubs,
+      target.marketValue,
+    );
+    expect(
+      counterBid.save.offers.find((item) => item.id === offer.id),
+    ).toMatchObject({
+      status: "pending",
+      amount: target.marketValue,
+      negotiationRound: 1,
+    });
 
     const resolved = resolveOffers(counterBid.save, clubs, [offer.id]);
-    expect(resolved.offers.find((item) => item.id === offer.id)?.status).toBe('accepted');
-    expect(resolved.players.find((player) => player.id === target.id)?.clubId).toBe(northbridge.id);
+    expect(resolved.offers.find((item) => item.id === offer.id)?.status).toBe(
+      "accepted",
+    );
+    expect(
+      resolved.players.find((player) => player.id === target.id)?.clubId,
+    ).toBe(northbridge.id);
   });
 
-  it('completes an outgoing loan with origin club and return date', () => {
+  it("completes an outgoing loan with origin club and return date", () => {
     const save = createTestSave();
-    const target = seedPlayers.find((player) => player.clubId === lakeside.id && player.position !== 'GK')!;
-    const result = submitApproach(save, target, clubs, 'loan');
+    const target = seedPlayers.find(
+      (player) => player.clubId === lakeside.id && player.position !== "GK",
+    )!;
+    const result = submitApproach(save, target, clubs, "loan");
 
     expect(result.error).toBeUndefined();
-    expect(last(result.save.offers)?.status).toBe('accepted');
-    expect(result.save.players.find((player) => player.id === target.id)).toMatchObject({
+    expect(last(result.save.offers)?.status).toBe("accepted");
+    expect(
+      result.save.players.find((player) => player.id === target.id),
+    ).toMatchObject({
       clubId: northbridge.id,
       loanedFromClubId: lakeside.id,
-      loanUntil: loanUntilDate(save.currentDate, 6)
+      loanUntil: loanUntilDate(save.currentDate, 6),
     });
-    expect(last(result.save.transactions)?.category).toBe('loan');
+    expect(last(result.save.transactions)?.category).toBe("loan");
   });
 
-  it('rejects approaches when the selling club would fall below the minimum squad size', () => {
+  it("rejects approaches when the selling club would fall below the minimum squad size", () => {
     const save = createTestSave();
-    const lakesidePlayers = seedPlayers.filter((player) => player.clubId === lakeside.id);
+    const lakesidePlayers = seedPlayers.filter(
+      (player) => player.clubId === lakeside.id,
+    );
     const target = lakesidePlayers[0];
-    const reduced = { ...save, players: save.players.filter((player) => player.clubId !== lakeside.id || lakesidePlayers.slice(0, 11).some((kept) => kept.id === player.id)) };
-    const result = submitApproach(reduced, target, clubs, 'transfer');
-    expect(last(result.save.offers)?.status).toBe('rejected');
-    expect(result.save.players.find((player) => player.id === target.id)?.clubId).toBe(lakeside.id);
+    const reduced = {
+      ...save,
+      players: save.players.filter(
+        (player) =>
+          player.clubId !== lakeside.id ||
+          lakesidePlayers.slice(0, 11).some((kept) => kept.id === player.id),
+      ),
+    };
+    const result = submitApproach(reduced, target, clubs, "transfer");
+    expect(last(result.save.offers)?.status).toBe("rejected");
+    expect(
+      result.save.players.find((player) => player.id === target.id)?.clubId,
+    ).toBe(lakeside.id);
   });
 });
 
-describe('incoming offers', () => {
-  it('accepts an incoming transfer, crediting the sale and releasing the player', () => {
+describe("incoming offers", () => {
+  it("accepts an incoming transfer, crediting the sale and releasing the player", () => {
     const save = createTestSave();
-    const seller = createTestPlayer('cheap-mid', northbridge.id, 'MD', 60, { marketValue: 12 });
+    const seller = createTestPlayer("cheap-mid", northbridge.id, "MD", 60, {
+      marketValue: 12,
+    });
     const withPlayer = { ...save, players: [...save.players, seller] };
     const offer: TransferOffer = {
-      id: 'incoming-1',
+      id: "incoming-1",
       playerId: seller.id,
       fromClubId: lakeside.id,
       toClubId: northbridge.id,
       amount: 13,
-      status: 'pending',
-      createdAt: '2025-08-16T12:00:00.000Z',
-      type: 'transfer',
-      direction: 'incoming'
+      status: "pending",
+      createdAt: "2025-08-16T12:00:00.000Z",
+      type: "transfer",
+      direction: "incoming",
     };
-    const result = respondToOffer(insertOffer(withPlayer, offer), offer, 'accepted', clubs);
+    const result = respondToOffer(
+      insertOffer(withPlayer, offer),
+      offer,
+      "accepted",
+      clubs,
+    );
     expect(result.error).toBeUndefined();
-    expect(result.save.players.find((player) => player.id === seller.id)?.clubId).toBe(lakeside.id);
+    expect(
+      result.save.players.find((player) => player.id === seller.id)?.clubId,
+    ).toBe(lakeside.id);
     expect(result.save.economy.budget).toBeCloseTo(93, 1);
-    expect(last(result.save.transactions)).toMatchObject({ category: 'transfer', amount: 13 });
+    expect(last(result.save.transactions)).toMatchObject({
+      category: "transfer",
+      amount: 13,
+    });
   });
 
-  it('sends a manager counter to an incoming bid and lets the AI accept or reject it on advance', () => {
+  it("sends a manager counter to an incoming bid and lets the AI accept or reject it on advance", () => {
     const save = createTestSave();
-    const seller = createTestPlayer('cheap-mid', northbridge.id, 'MD', 60, { marketValue: 12 });
+    const seller = createTestPlayer("cheap-mid", northbridge.id, "MD", 60, {
+      marketValue: 12,
+    });
     const withPlayer = { ...save, players: [...save.players, seller] };
     const offer: TransferOffer = {
-      id: 'incoming-1',
+      id: "incoming-1",
       playerId: seller.id,
       fromClubId: lakeside.id,
       toClubId: northbridge.id,
       amount: 10,
-      status: 'pending',
-      createdAt: '2025-08-16T12:00:00.000Z',
-      type: 'transfer',
-      direction: 'incoming'
+      status: "pending",
+      createdAt: "2025-08-16T12:00:00.000Z",
+      type: "transfer",
+      direction: "incoming",
     };
-    const fairCounter = respondToOffer(insertOffer(withPlayer, offer), offer, 'countered', clubs, 14);
-    expect(fairCounter.save.offers.find((item) => item.id === offer.id)).toMatchObject({ status: 'countered', counterAmount: 14 });
+    const fairCounter = respondToOffer(
+      insertOffer(withPlayer, offer),
+      offer,
+      "countered",
+      clubs,
+      14,
+    );
+    expect(
+      fairCounter.save.offers.find((item) => item.id === offer.id),
+    ).toMatchObject({ status: "countered", counterAmount: 14 });
     const accepted = resolveOffers(fairCounter.save, clubs, [offer.id]);
-    expect(accepted.offers.find((item) => item.id === offer.id)?.status).toBe('accepted');
-    expect(accepted.players.find((player) => player.id === seller.id)?.clubId).toBe(lakeside.id);
+    expect(accepted.offers.find((item) => item.id === offer.id)?.status).toBe(
+      "accepted",
+    );
+    expect(
+      accepted.players.find((player) => player.id === seller.id)?.clubId,
+    ).toBe(lakeside.id);
     expect(last(accepted.transactions)?.amount).toBe(14);
 
-    const greedyCounter = respondToOffer(insertOffer(withPlayer, offer), offer, 'countered', clubs, 60);
+    const greedyCounter = respondToOffer(
+      insertOffer(withPlayer, offer),
+      offer,
+      "countered",
+      clubs,
+      60,
+    );
     const rejected = resolveOffers(greedyCounter.save, clubs, [offer.id]);
-    expect(rejected.offers.find((item) => item.id === offer.id)?.status).toBe('rejected');
-    expect(rejected.players.find((player) => player.id === seller.id)?.clubId).toBe(northbridge.id);
+    expect(rejected.offers.find((item) => item.id === offer.id)?.status).toBe(
+      "rejected",
+    );
+    expect(
+      rejected.players.find((player) => player.id === seller.id)?.clubId,
+    ).toBe(northbridge.id);
   });
 
-  it('generates incoming loans and permanent bids during the window, capped by active offers', () => {
+  it("generates incoming loans and permanent bids during the window, capped by active offers", () => {
     const save = createTestSave();
-    const loanDay = { ...save, currentMatchday: 9, currentDate: '2025-09-20' };
+    const loanDay = { ...save, currentMatchday: 9, currentDate: "2025-09-20" };
     const first = generateIncomingOffers(loanDay, clubs);
     expect(first).toHaveLength(1);
-    expect(first[0]).toMatchObject({ type: 'loan', direction: 'incoming', status: 'pending', durationMonths: 6 });
+    expect(first[0]).toMatchObject({
+      type: "loan",
+      direction: "incoming",
+      status: "pending",
+      durationMonths: 6,
+    });
     expect(first[0].fromClubId).not.toBe(northbridge.id);
 
-    const blocked = generateIncomingOffers({ ...loanDay, offers: [...first, ...first, ...first] }, clubs);
+    const blocked = generateIncomingOffers(
+      { ...loanDay, offers: [...first, ...first, ...first] },
+      clubs,
+    );
     expect(blocked).toEqual([]);
 
-    const closed = generateIncomingOffers({ ...loanDay, currentDate: '2025-11-01', offers: [] }, clubs);
+    const closed = generateIncomingOffers(
+      { ...loanDay, currentDate: "2025-11-01", offers: [] },
+      clubs,
+    );
     expect(closed).toEqual([]);
   });
 
-  it('refuses an incoming sale that would leave the managed club below 11 players', () => {
+  it("refuses an incoming sale that would leave the managed club below 11 players", () => {
     const save = createTestSave();
-    const eleven = seedPlayers.filter((player) => player.clubId === northbridge.id).slice(0, 11);
-    const reduced = { ...save, players: [...eleven, ...seedPlayers.filter((player) => player.clubId !== northbridge.id)] };
+    const eleven = seedPlayers
+      .filter((player) => player.clubId === northbridge.id)
+      .slice(0, 11);
+    const reduced = {
+      ...save,
+      players: [
+        ...eleven,
+        ...seedPlayers.filter((player) => player.clubId !== northbridge.id),
+      ],
+    };
     const offer: TransferOffer = {
-      id: 'incoming-1',
+      id: "incoming-1",
       playerId: eleven[5].id,
       fromClubId: redmont.id,
       toClubId: northbridge.id,
       amount: 15,
-      status: 'pending',
-      createdAt: '2025-08-16T12:00:00.000Z',
-      type: 'transfer',
-      direction: 'incoming'
+      status: "pending",
+      createdAt: "2025-08-16T12:00:00.000Z",
+      type: "transfer",
+      direction: "incoming",
     };
-    const result = respondToOffer(insertOffer(reduced, offer), offer, 'accepted', clubs);
+    const result = respondToOffer(
+      insertOffer(reduced, offer),
+      offer,
+      "accepted",
+      clubs,
+    );
     expect(result.error).toMatch(/at least 11/);
-    expect(result.save.players.find((player) => player.id === eleven[5].id)?.clubId).toBe(northbridge.id);
+    expect(
+      result.save.players.find((player) => player.id === eleven[5].id)?.clubId,
+    ).toBe(northbridge.id);
   });
 
-  it('withdraws competing active offers once a player is sold', () => {
+  it("withdraws competing active offers once a player is sold", () => {
     const save = createTestSave();
-    const seller = createTestPlayer('cheap-mid', northbridge.id, 'MD', 60, { marketValue: 12 });
+    const seller = createTestPlayer("cheap-mid", northbridge.id, "MD", 60, {
+      marketValue: 12,
+    });
     const offer: TransferOffer = {
-      id: 'incoming-1',
+      id: "incoming-1",
       playerId: seller.id,
       fromClubId: lakeside.id,
       toClubId: northbridge.id,
       amount: 13,
-      status: 'pending',
-      createdAt: '2025-08-16T12:00:00.000Z',
-      type: 'transfer',
-      direction: 'incoming'
+      status: "pending",
+      createdAt: "2025-08-16T12:00:00.000Z",
+      type: "transfer",
+      direction: "incoming",
     };
-    const competing: TransferOffer = { ...offer, id: 'incoming-2', fromClubId: redmont.id, amount: 12 };
-    const withOffers = insertOffer(insertOffer({ ...save, players: [...save.players, seller] }, offer), competing);
-    const result = respondToOffer(withOffers, offer, 'accepted', clubs);
-    expect(result.save.offers.find((item) => item.id === competing.id)?.status).toBe('rejected');
+    const competing: TransferOffer = {
+      ...offer,
+      id: "incoming-2",
+      fromClubId: redmont.id,
+      amount: 12,
+    };
+    const withOffers = insertOffer(
+      insertOffer({ ...save, players: [...save.players, seller] }, offer),
+      competing,
+    );
+    const result = respondToOffer(withOffers, offer, "accepted", clubs);
+    expect(
+      result.save.offers.find((item) => item.id === competing.id)?.status,
+    ).toBe("rejected");
   });
 });

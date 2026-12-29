@@ -1,6 +1,6 @@
-import { BookOpen, CalendarDays, Trophy } from 'lucide-react';
-import type { CareerSave, Club, MatchResult } from '../types';
-import '../history.css';
+import { BookOpen, CalendarDays, Trophy } from "lucide-react";
+import type { CareerSave, Club, MatchResult } from "../types";
+import "../history.css";
 
 interface HistoryPanelProps {
   save: CareerSave;
@@ -10,18 +10,21 @@ interface HistoryPanelProps {
 export function HistoryPanel({ save, clubs }: HistoryPanelProps): JSX.Element {
   const managedClub = clubs.find((club) => club.id === save.clubId);
   const managedMatches = save.matchHistory.filter(
-    (result) => result.homeClub === managedClub?.name || result.awayClub === managedClub?.name
+    (result) =>
+      result.homeClub === managedClub?.name ||
+      result.awayClub === managedClub?.name,
   );
   const recent = [...managedMatches].reverse().slice(0, 12);
   const clubTrophies = (save.trophyHistory || [])
     .filter((trophy) => trophy.clubId === save.clubId)
     .reverse();
-  const label = (name: string): string => clubs.find((club) => club.name === name)?.short || name;
+  const label = (name: string): string =>
+    clubs.find((club) => club.name === name)?.short || name;
   const outcome = (result: MatchResult): string => {
     const isHome = result.homeClub === managedClub?.name;
     const scored = isHome ? result.homeGoals : result.awayGoals;
     const conceded = isHome ? result.awayGoals : result.homeGoals;
-    return scored === conceded ? 'D' : scored > conceded ? 'W' : 'L';
+    return scored === conceded ? "D" : scored > conceded ? "W" : "L";
   };
 
   return (
@@ -44,17 +47,31 @@ export function HistoryPanel({ save, clubs }: HistoryPanelProps): JSX.Element {
             <span className="competition">{managedMatches.length} MATCHES</span>
           </div>
           {recent.length === 0 ? (
-            <div className="history-empty">No matches have been played yet.</div>
+            <div className="history-empty">
+              No matches have been played yet.
+            </div>
           ) : (
             <div className="history-list">
               {recent.map((result, index) => (
-                <div className="history-row" key={`${result.homeClub}-${result.awayClub}-${result.matchday || index}`}>
-                  <span className={`result-pill ${outcome(result).toLowerCase()}`}>{outcome(result)}</span>
+                <div
+                  className="history-row"
+                  key={`${result.homeClub}-${result.awayClub}-${result.matchday || index}`}
+                >
+                  <span
+                    className={`result-pill ${outcome(result).toLowerCase()}`}
+                  >
+                    {outcome(result)}
+                  </span>
                   <span className="history-round">
-                    <CalendarDays size={13} /> {result.competition || 'League'} · MD {result.matchday || '-'}
+                    <CalendarDays size={13} /> {result.competition || "League"}{" "}
+                    · MD {result.matchday || "-"}
                   </span>
                   <strong>
-                    {label(result.homeClub)} <b>{result.homeGoals} — {result.awayGoals}</b> {label(result.awayClub)}
+                    {label(result.homeClub)}{" "}
+                    <b>
+                      {result.homeGoals} — {result.awayGoals}
+                    </b>{" "}
+                    {label(result.awayClub)}
                   </strong>
                 </div>
               ))}
@@ -72,12 +89,19 @@ export function HistoryPanel({ save, clubs }: HistoryPanelProps): JSX.Element {
           {clubTrophies.length === 0 ? (
             <div className="milestone">
               <strong>No major trophies yet</strong>
-              <span>League and domestic cup winners will be archived here.</span>
+              <span>
+                League and domestic cup winners will be archived here.
+              </span>
             </div>
           ) : (
             clubTrophies.map((trophy) => (
-              <div className="milestone trophy-row" key={`${trophy.season}-${trophy.competition}`}>
-                <strong><Trophy size={13} /> {trophy.competition}</strong>
+              <div
+                className="milestone trophy-row"
+                key={`${trophy.season}-${trophy.competition}`}
+              >
+                <strong>
+                  <Trophy size={13} /> {trophy.competition}
+                </strong>
                 <span>Won in {trophy.season}</span>
               </div>
             ))
@@ -92,7 +116,14 @@ export function HistoryPanel({ save, clubs }: HistoryPanelProps): JSX.Element {
           </div>
           <div className="milestone">
             <strong>Club record</strong>
-            <span>{managedMatches.filter((result) => result.homeGoals !== result.awayGoals).length} decisive results recorded</span>
+            <span>
+              {
+                managedMatches.filter(
+                  (result) => result.homeGoals !== result.awayGoals,
+                ).length
+              }{" "}
+              decisive results recorded
+            </span>
           </div>
         </div>
       </div>
@@ -105,16 +136,27 @@ export function HistoryPanel({ save, clubs }: HistoryPanelProps): JSX.Element {
           <span className="competition">{save.offers.length} OFFERS</span>
         </div>
         {save.offers.length === 0 ? (
-          <div className="history-empty">No transfer proposals recorded yet.</div>
+          <div className="history-empty">
+            No transfer proposals recorded yet.
+          </div>
         ) : (
-          save.offers.slice().reverse().map((offer) => (
-            <div className="history-transfer" key={offer.id}>
-              <strong>{save.players.find((player) => player.id === offer.playerId)?.name || 'Unknown player'}</strong>
-              <span>
-                {offer.type === 'loan' ? `Loan · ${offer.durationMonths || 6} months` : 'Transfer'} · £{offer.counterAmount || offer.amount}m · {offer.status}
-              </span>
-            </div>
-          ))
+          save.offers
+            .slice()
+            .reverse()
+            .map((offer) => (
+              <div className="history-transfer" key={offer.id}>
+                <strong>
+                  {save.players.find((player) => player.id === offer.playerId)
+                    ?.name || "Unknown player"}
+                </strong>
+                <span>
+                  {offer.type === "loan"
+                    ? `Loan · ${offer.durationMonths || 6} months`
+                    : "Transfer"}{" "}
+                  · £{offer.counterAmount || offer.amount}m · {offer.status}
+                </span>
+              </div>
+            ))
         )}
       </div>
     </div>

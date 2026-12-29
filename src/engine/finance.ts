@@ -1,28 +1,58 @@
-import type { CareerSave, FinanceCategory, FinanceTransaction, SponsorContract, ClubEconomy } from '../types';
+import type {
+  CareerSave,
+  FinanceCategory,
+  FinanceTransaction,
+  SponsorContract,
+  ClubEconomy,
+} from "../types";
 
 export function sponsorOffers(level: number): SponsorContract[] {
   return [
-    { company: 'Orbit Rail', placement: 'Shirt', payment: Math.round(level * 0.6) / 100 },
-    { company: 'Beacon Foods', placement: 'Stadium boards', payment: Math.round(level * 0.4) / 100 },
-    { company: 'Peak Audio', placement: 'Matchday', payment: Math.round(level * 0.2) / 100 }
+    {
+      company: "Orbit Rail",
+      placement: "Shirt",
+      payment: Math.round(level * 0.6) / 100,
+    },
+    {
+      company: "Beacon Foods",
+      placement: "Stadium boards",
+      payment: Math.round(level * 0.4) / 100,
+    },
+    {
+      company: "Peak Audio",
+      placement: "Matchday",
+      payment: Math.round(level * 0.2) / 100,
+    },
   ];
 }
 
-export function signSponsor(economy: ClubEconomy, offer: SponsorContract): ClubEconomy {
+export function signSponsor(
+  economy: ClubEconomy,
+  offer: SponsorContract,
+): ClubEconomy {
   const sponsors = economy.sponsors ?? [];
-  if (sponsors.some((contract) => contract.placement === offer.placement)) return economy;
+  if (sponsors.some((contract) => contract.placement === offer.placement))
+    return economy;
   return { ...economy, sponsors: [...sponsors, offer] };
 }
 
 export function advertisingEntries(economy: ClubEconomy): FinanceEntry[] {
   const localIncome = economy.advertisingRevenue ?? 0.8;
   return [
-    ...(localIncome > 0 ? [{ description: 'Local advertising', category: 'advertising' as const, amount: localIncome }] : []),
+    ...(localIncome > 0
+      ? [
+          {
+            description: "Local advertising",
+            category: "advertising" as const,
+            amount: localIncome,
+          },
+        ]
+      : []),
     ...(economy.sponsors ?? []).map((contract) => ({
       description: `${contract.company} · ${contract.placement} sponsorship`,
-      category: 'advertising' as const,
-      amount: contract.payment
-    }))
+      category: "advertising" as const,
+      amount: contract.payment,
+    })),
   ];
 }
 
@@ -37,15 +67,25 @@ export interface FinanceResult {
   balance: number;
 }
 
-type MatchdayFinanceInput = Pick<CareerSave, 'clubId' | 'economy' | 'players' | 'coach' | 'scouts' | 'season' | 'currentDate' | 'transactions'>;
-type MatchdayFinanceResult = Pick<CareerSave, 'economy' | 'transactions'>;
+type MatchdayFinanceInput = Pick<
+  CareerSave,
+  | "clubId"
+  | "economy"
+  | "players"
+  | "coach"
+  | "scouts"
+  | "season"
+  | "currentDate"
+  | "transactions"
+>;
+type MatchdayFinanceResult = Pick<CareerSave, "economy" | "transactions">;
 
 export function applyTransactions(
   transactions: FinanceTransaction[],
   previousBalance: number,
   season: string,
   date: string,
-  entries: FinanceEntry[]
+  entries: FinanceEntry[],
 ): FinanceResult {
   let balance = previousBalance;
   const created = entries.map((entry, index) => {
@@ -58,29 +98,69 @@ export function applyTransactions(
       description: entry.description,
       category: entry.category,
       amount,
-      balanceAfter: balance
+      balanceAfter: balance,
     };
   });
   return { transactions: [...transactions, ...created], balance };
 }
 
-export function hasMatchdayFinance(transactions: FinanceTransaction[], date: string): boolean {
-  return transactions.some((transaction) => transaction.date === date && ['tickets', 'advertising', 'wages'].includes(transaction.category));
+export function hasMatchdayFinance(
+  transactions: FinanceTransaction[],
+  date: string,
+): boolean {
+  return transactions.some(
+    (transaction) =>
+      transaction.date === date &&
+      ["tickets", "advertising", "wages"].includes(transaction.category),
+  );
 }
 
-export function applyMatchdayFinance(save: MatchdayFinanceInput, hasManagedMatch: boolean, midweek = false): MatchdayFinanceResult {
+export function applyMatchdayFinance(
+  save: MatchdayFinanceInput,
+  hasManagedMatch: boolean,
+  midweek = false,
+): MatchdayFinanceResult {
   if (hasMatchdayFinance(save.transactions, save.currentDate)) {
     return { economy: save.economy, transactions: save.transactions };
   }
 
   const attendance = save.economy.stadiumCapacity * 0.78;
-  const ticketIncome = attendance * save.economy.ticketPrice / 1000000;
-  const wageCost = (save.players.filter((player) => player.clubId === save.clubId).reduce((total, player) => total + player.salary, 0) + save.coach.salary + save.scouts.reduce((total, scout) => total + scout.salary, 0)) / 52;
+  const ticketIncome = (attendance * save.economy.ticketPrice) / 1000000;
+  const wageCost =
+    (save.players
+      .filter((player) => player.clubId === save.clubId)
+      .reduce((total, player) => total + player.salary, 0) +
+      save.coach.salary +
+      save.scouts.reduce((total, scout) => total + scout.salary, 0)) /
+    52;
   const financeEntries: FinanceEntry[] = [
-    ...(hasManagedMatch ? [{ description: 'Matchday ticket income', category: 'tickets' as const, amount: Math.round(ticketIncome * 100) / 100 }] : []),
+    ...(hasManagedMatch
+      ? [
+          {
+            description: "Matchday ticket income",
+            category: "tickets" as const,
+            amount: Math.round(ticketIncome * 100) / 100,
+          },
+        ]
+      : []),
     ...advertisingEntries(save.economy),
-    { description: 'Weekly player, coach, and scout wages', category: 'wages' as const, amount: -Math.round(wageCost * 100) / 100 }
+    {
+      description: "Weekly player, coach, and scout wages",
+      category: "wages" as const,
+      amount: -Math.round(wageCost * 100) / 100,
+    },
   ];
-  const finance = applyTransactions(save.transactions, save.economy.budget, save.season, save.currentDate, midweek ? financeEntries.filter((entry) => entry.category === "tickets") : financeEntries);
-  return { economy: { ...save.economy, budget: finance.balance }, transactions: finance.transactions };
+  const finance = applyTransactions(
+    save.transactions,
+    save.economy.budget,
+    save.season,
+    save.currentDate,
+    midweek
+      ? financeEntries.filter((entry) => entry.category === "tickets")
+      : financeEntries,
+  );
+  return {
+    economy: { ...save.economy, budget: finance.balance },
+    transactions: finance.transactions,
+  };
 }
