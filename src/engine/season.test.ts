@@ -104,6 +104,49 @@ describe('advanceMatchday season rollover', () => {
       { season: '2025/26', competition: 'Domestic Cup', clubId: clubs[1].id }
     ]);
   });
+
+  it('automatically renews affordable final-year contracts and records the bonuses', () => {
+    const save = createTestCareer(clubs[0].id);
+    const managedExpiringIndex = save.players.findIndex((player) => player.clubId === clubs[0].id);
+    const aiExpiringIndex = save.players.findIndex((player) => player.clubId === clubs[1].id);
+    const players = save.players.map((player, index) => index === managedExpiringIndex || index === aiExpiringIndex
+      ? { ...player, contractYearsRemaining: 1, salary: 1 }
+      : player);
+    const advanced = advanceMatchday({ ...save, players, currentMatchday: 99 }, clubs);
+
+    const managedPlayer = advanced.save.players[managedExpiringIndex];
+    const aiPlayer = advanced.save.players[aiExpiringIndex];
+    expect(managedPlayer.contractYearsRemaining).toBe(2);
+    expect(managedPlayer.salary).toBe(1.1);
+    expect(aiPlayer.contractYearsRemaining).toBe(2);
+    expect(advanced.save.transactions).toEqual([
+      expect.objectContaining({
+        description: `Automatic contract renewal: ${managedPlayer.name}`,
+        category: 'renewal',
+        amount: -0.8,
+        balanceAfter: 9.2
+      })
+    ]);
+    expect(advanced.save.economy.budget).toBe(9.2);
+  });
+
+  it('leaves final-year contracts to expire when the club cannot afford renewal', () => {
+    const save = createTestCareer(clubs[0].id);
+    const expiringIndex = save.players.findIndex((player) => player.clubId === clubs[0].id);
+    const players = save.players.map((player, index) => index === expiringIndex
+      ? { ...player, contractYearsRemaining: 1, salary: 1 }
+      : player);
+    const advanced = advanceMatchday({
+      ...save,
+      players,
+      currentMatchday: 99,
+      economy: { ...save.economy, budget: 0 }
+    }, clubs);
+
+    expect(advanced.save.players[expiringIndex]).toMatchObject({ contractYearsRemaining: 0, salary: 1 });
+    expect(advanced.save.transactions).toEqual([]);
+    expect(advanced.save.economy.budget).toBe(0);
+  });
 });
 
 describe('advanceMatchday', () => {

@@ -7,7 +7,7 @@ import { isTransferWindowOpen } from './transferWindow';
 import { createYouthAcademy } from './youth';
 import { computeSeasonAwards } from './awards';
 import { AI_FORMATION, EffectiveXIMap, resolveEffectiveXI } from './formations';
-import { applyMatchdayFinance } from './finance';
+import { applyMatchdayFinance, applyTransactions, type FinanceEntry } from './finance';
 import { createBoardObjectives, refreshBoard } from './board';
 import type { CareerSave, Club, MatchResult, SeasonSummary, TrophyRecord } from '../types';
 
@@ -31,6 +31,45 @@ function processLoanReturns(players: CareerSave['players'], date: string): Caree
 
 function rollContractYears(players: CareerSave['players']): CareerSave['players'] {
   return players.map((player) => ({ ...player, contractYearsRemaining: Math.max(0, player.contractYearsRemaining - 1) }));
+}
+
+function renewExpiringContracts(
+  players: CareerSave['players'],
+  managedClubId: string,
+  budget: number
+): { players: CareerSave['players']; financeEntries: FinanceEntry[] } {
+  let remainingBudget = budget;
+  const managedRenewalIds = new Set<string>();
+  players
+    .filter((player) => player.clubId === managedClubId && player.contractYearsRemaining <= 1)
+    .sort((first, second) => second.level - first.level || second.marketValue - first.marketValue)
+    .forEach((player) => {
+      const signingBonus = Math.round(player.salary * 0.75 * 10) / 10;
+      if (signingBonus > remainingBudget) return;
+      remainingBudget = Math.round((remainingBudget - signingBonus) * 10) / 10;
+      managedRenewalIds.add(player.id);
+    });
+
+  return {
+    players: players.map((player) => {
+      const shouldRenew = player.clubId === managedClubId
+        ? managedRenewalIds.has(player.id)
+        : player.contractYearsRemaining <= 1;
+      if (!shouldRenew) return player;
+      return {
+        ...player,
+        contractYearsRemaining: 3,
+        salary: Math.round(player.salary * 1.1 * 10) / 10
+      };
+    }),
+    financeEntries: players
+      .filter((player) => managedRenewalIds.has(player.id))
+      .map((player) => ({
+        description: `Automatic contract renewal: ${player.name}`,
+        category: 'renewal' as const,
+        amount: -Math.round(player.salary * 0.75 * 10) / 10
+      }))
+  };
 }
 
 function collectSeasonTrophies(save: CareerSave, clubs: Club[], champion: string): TrophyRecord[] {
@@ -129,7 +168,9 @@ export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchda
     const awards = computeSeasonAwards(save.players, save.season);
     const trophies = collectSeasonTrophies(evaluatedSave, clubs, resolution.summary.champion);
     const nextManagedLevel = resolution.clubLevels[managedClub.id] || managedClub.level;
-    return { save: { ...evaluatedSave, season: nextSeasonLabel(save.season), currentMatchday: 1, currentDate: nextDate, transferWindow: isTransferWindowOpen(nextDate) ? 'open' : 'closed', clubDivisions: resolution.divisions, clubLevels: resolution.clubLevels, lastSeasonSummary: resolution.summary, trophyHistory: [...(evaluatedSave.trophyHistory || []), ...trophies], leagueTable: resetTable, cupMatches: createCupBracket(clubs), fixtures: generateLeagueFixtures(clubs), players: processLoanReturns(rollContractYears(resetPlayersForNewSeason(save.players, save.season)), nextDate), seasonAwards: [...(save.seasonAwards || []), awards], boardObjectives: createBoardObjectives(nextManagedLevel), youthAcademy: [...save.youthAcademy, ...createYouthAcademy(managedClub, nextDate)] }, results: [], seasonEnded: true };
+    const renewals = renewExpiringContracts(resetPlayersForNewSeason(save.players, save.season), save.clubId, save.economy.budget);
+    const renewalFinance = applyTransactions(save.transactions, save.economy.budget, save.season, nextDate, renewals.financeEntries);
+    return { save: { ...evaluatedSave, season: nextSeasonLabel(save.season), currentMatchday: 1, currentDate: nextDate, transferWindow: isTransferWindowOpen(nextDate) ? 'open' : 'closed', clubDivisions: resolution.divisions, clubLevels: resolution.clubLevels, lastSeasonSummary: resolution.summary, trophyHistory: [...(evaluatedSave.trophyHistory || []), ...trophies], leagueTable: resetTable, cupMatches: createCupBracket(clubs), fixtures: generateLeagueFixtures(clubs), economy: { ...save.economy, budget: renewalFinance.balance }, transactions: renewalFinance.transactions, players: processLoanReturns(rollContractYears(renewals.players), nextDate), seasonAwards: [...(save.seasonAwards || []), awards], boardObjectives: createBoardObjectives(nextManagedLevel), youthAcademy: [...save.youthAcademy, ...createYouthAcademy(managedClub, nextDate)] }, results: [], seasonEnded: true };
   }
 
   const activeClubIds = new Set(fixtures.flatMap((fixture) => [fixture.homeClubId, fixture.awayClubId]));
