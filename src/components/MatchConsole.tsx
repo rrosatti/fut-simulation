@@ -41,6 +41,7 @@ export function MatchConsole({ home, away, players, homeXI, awayXI, homeTactic, 
     home: totals.home + segment.homeGoals,
     away: totals.away + segment.awayGoals
   }), { home: 0, away: 0 });
+  const matchEvents = segments.flatMap((segment) => segment.events || []);
   const nextMinute = PAUSE_MINUTES.find((pause) => pause > minute) || 90;
   const managedSubstitutionCount = substitutions.filter((substitution) => substitution.clubId === managedClubId).length;
   const canSubstitute = minute > 0 && minute < 90 && managedSubstitutionCount < MAX_SUBSTITUTIONS;
@@ -154,6 +155,26 @@ export function MatchConsole({ home, away, players, homeXI, awayXI, homeTactic, 
             ) : (
               <p className="substitution-note">Your three-substitution limit has been reached.</p>
             )}
+          </div>
+        )}
+
+        {matchEvents.length > 0 && (
+          <div className="match-event-log">
+            {matchEvents.map((event) => {
+              const club = event.side === 'home' ? home : away;
+              const label = event.type === 'goal'
+                ? `Goal · ${event.homeScore}-${event.awayScore}`
+                : event.type === 'yellow-card'
+                  ? 'Yellow card'
+                  : 'Red card';
+              return (
+                <div className={`match-event ${event.type}`} key={event.id}>
+                  <span>{event.minute}'</span>
+                  <div><ClubBadge club={club} small /><strong>{event.playerName || event.clubName}</strong></div>
+                  <small>{label}</small>
+                </div>
+              );
+            })}
           </div>
         )}
 

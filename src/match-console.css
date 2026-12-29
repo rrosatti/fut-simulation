@@ -23,6 +23,15 @@
 .substitution-note { margin: 0; color: #89918b; font-size: 12px; }
 .substitution-log { display: flex; flex-wrap: wrap; gap: 8px; padding: 16px 24px; border-bottom: 1px solid #edf0ec; }
 .substitution-log span { border: 1px solid #e4e7e2; background: #f8f9f7; color: #59625b; border-radius: 4px; font-size: 11px; padding: 6px 8px; }
+.match-event-log { display: grid; gap: 8px; max-height: 220px; overflow: auto; padding: 16px 24px; border-bottom: 1px solid #edf0ec; }
+.match-event { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px; border: 1px solid #e4e7e2; background: #f8f9f7; border-radius: 5px; padding: 8px 10px; font-size: 12px; }
+.match-event span { color: #89918b; font: 10px 'DM Mono'; }
+.match-event div { display: flex; align-items: center; gap: 8px; }
+.match-event strong { color: #252a26; }
+.match-event small { color: #778078; font-size: 11px; }
+.match-event.goal { border-color: #d7e6d5; background: #f2f8f1; }
+.match-event.yellow-card { border-color: #e8dca6; background: #fffaf0; }
+.match-event.red-card { border-color: #e8b6bb; background: #fff4f5; }
 .console-actions { padding: 20px 24px; }
 .console-actions .primary { width: 100%; margin: 0; }
 @media(max-width:620px) { .console-scoreboard { grid-template-columns: 1fr; text-align: center; } .substitution-columns { grid-template-columns: 1fr; } }

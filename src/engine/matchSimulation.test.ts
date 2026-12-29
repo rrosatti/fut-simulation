@@ -17,6 +17,20 @@ describe('simulateMatchSegment', () => {
     expect(segment.homePossession).toBeGreaterThanOrEqual(30);
     expect(segment.homePossession).toBeLessThanOrEqual(70);
   });
+
+  it('records event totals that match the segment summary', () => {
+    const segment = simulateMatchSegment(home, away, players, 0, 45);
+    const events = segment.events || [];
+
+    expect(events.every((event) => event.minute >= 0 && event.minute <= 45)).toBe(true);
+    expect(events.map((event) => event.minute)).toEqual([...events.map((event) => event.minute)].sort((first, second) => first - second));
+    expect(segment.homeGoals).toBe(events.filter((event) => event.type === 'goal' && event.side === 'home').length);
+    expect(segment.awayGoals).toBe(events.filter((event) => event.type === 'goal' && event.side === 'away').length);
+    expect(segment.homeYellowCards).toBe(events.filter((event) => event.type === 'yellow-card' && event.side === 'home').length);
+    expect(segment.awayYellowCards).toBe(events.filter((event) => event.type === 'yellow-card' && event.side === 'away').length);
+    expect(segment.homeRedCards).toBe(events.filter((event) => event.type === 'red-card' && event.side === 'home').length);
+    expect(segment.awayRedCards).toBe(events.filter((event) => event.type === 'red-card' && event.side === 'away').length);
+  });
 });
 
 describe('mergeMatchSegments', () => {
@@ -29,6 +43,63 @@ describe('mergeMatchSegments', () => {
     expect(result).toMatchObject({ homeGoals: 1, awayGoals: 2, homeShots: 8, awayShots: 9, homeYellowCards: 1, awayYellowCards: 1 });
     expect(result.possession).toEqual([53, 47]);
     expect(result.segments).toEqual(segments);
+  });
+
+  it('flattens segment events into the match result', () => {
+    const segments: MatchSegment[] = [
+      {
+        homeClub: 'Home FC',
+        awayClub: 'Away FC',
+        startMinute: 0,
+        endMinute: 45,
+        homeGoals: 1,
+        awayGoals: 0,
+        homeShots: 4,
+        awayShots: 2,
+        homePossession: 55,
+        homeYellowCards: 1,
+        awayYellowCards: 0,
+        homeRedCards: 0,
+        awayRedCards: 0,
+        events: [{
+          id: 'event-1',
+          minute: 12,
+          type: 'goal',
+          side: 'home',
+          clubId: 'home',
+          clubName: 'Home FC',
+          homeScore: 1,
+          awayScore: 0
+        }]
+      },
+      {
+        homeClub: 'Home FC',
+        awayClub: 'Away FC',
+        startMinute: 45,
+        endMinute: 90,
+        homeGoals: 0,
+        awayGoals: 1,
+        homeShots: 2,
+        awayShots: 5,
+        homePossession: 50,
+        homeYellowCards: 0,
+        awayYellowCards: 1,
+        homeRedCards: 0,
+        awayRedCards: 0,
+        events: [{
+          id: 'event-2',
+          minute: 67,
+          type: 'yellow-card',
+          side: 'away',
+          clubId: 'away',
+          clubName: 'Away FC',
+          homeScore: 1,
+          awayScore: 1
+        }]
+      }
+    ];
+
+    expect(mergeMatchSegments(home, away, segments).events?.map((event) => event.id)).toEqual(['event-1', 'event-2']);
   });
 });
 

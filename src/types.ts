@@ -238,6 +238,7 @@ export interface MatchResult {
   competition?: string;
   substitutions?: MatchSubstitution[];
   segments?: MatchSegment[];
+  events?: MatchEvent[];
 }
 
 export interface MatchSubstitution {
@@ -261,6 +262,23 @@ export interface MatchSegment {
   awayYellowCards: number;
   homeRedCards: number;
   awayRedCards: number;
+  events?: MatchEvent[];
+}
+
+export type MatchEventType = 'goal' | 'yellow-card' | 'red-card';
+export type MatchEventSide = 'home' | 'away';
+
+export interface MatchEvent {
+  id: string;
+  minute: number;
+  type: MatchEventType;
+  side: MatchEventSide;
+  clubId: string;
+  clubName: string;
+  playerId?: string;
+  playerName?: string;
+  homeScore: number;
+  awayScore: number;
 }
 
 export interface Fixture {
