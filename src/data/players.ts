@@ -15,6 +15,28 @@ const positions: PlayerPosition[] = [
   "CB", "DM", "MD", "WG", "FW", "CB"
 ];
 
+const versatilePlayerIndexes = new Set([2, 6, 7, 12, 15, 18]);
+
+function alternatePositionModifiers(position: PlayerPosition): Partial<Record<PlayerPosition, number>> {
+  switch (position) {
+    case "LB":
+    case "RB":
+      return { CB: -2, WG: -4 };
+    case "CB":
+      return { DM: -3, LB: -2, RB: -2 };
+    case "DM":
+      return { CB: -3, MD: -1 };
+    case "MD":
+      return { DM: -1, WG: -3 };
+    case "WG":
+      return { MD: -3, FW: -2 };
+    case "FW":
+      return { WG: -2, MD: -5 };
+    default:
+      return {};
+  }
+}
+
 export const seedPlayers: Player[] = clubs.flatMap((club, clubIndex) =>
   positions.map((position, playerIndex): Player => {
     const level = Math.max(42, Math.min(96, club.level + 4 - Math.floor(playerIndex * 1.5)));
@@ -41,6 +63,9 @@ export const seedPlayers: Player[] = clubs.flatMap((club, clubIndex) =>
       yellowCards: 0,
       redCards: 0,
       suspensionWeeks: 0,
+      positionModifiers: versatilePlayerIndexes.has(playerIndex)
+        ? alternatePositionModifiers(position)
+        : undefined,
       superstar: level >= 80,
       seasonHistory: [],
     };

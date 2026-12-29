@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { FORMATION_REQUIREMENTS, FORMATION_SLOTS, POSITION_GROUPS_ORDER, autoPickStartingXI, canAddPlayerToStartingXI, getPlayerGroup, playerRating, rebuildStartingXI, resolveEffectiveXI, resolveStartingSlots } from './formations';
+import { FORMATION_REQUIREMENTS, FORMATION_SLOTS, POSITION_GROUPS_ORDER, autoPickStartingXI, canAddPlayerToStartingXI, getPlayerGroup, isVersatile, playerLevelAtPosition, playerPositionLevels, playerRating, rebuildStartingXI, resolveEffectiveXI, resolveStartingSlots } from './formations';
 import { createTestPlayer } from '../testing/factories';
 import { clubs } from '../data/clubs';
 import { seedPlayers } from '../data/players';
-import type { Formation } from '../types';
+import type { Formation, Player } from '../types';
 import type { PositionGroup } from './formations';
 
 
@@ -50,6 +50,52 @@ describe('position fit', () => {
     const midfielderSlot = FORMATION_SLOTS['4-3-3'][6];
     expect(playerRating(player, forwardSlot)).toBe(80);
     expect(playerRating(player, midfielderSlot)).toBe(64);
+  });
+
+  it('uses explicit modifiers for alternate positions', () => {
+    const player = createTestPlayer('versatile', 'home', 'FW', 80, { positionModifiers: { MD: -2 } });
+    expect(isVersatile(player)).toBe(true);
+    expect(playerLevelAtPosition(player, 'MD')).toBe(78);
+    expect(playerPositionLevels(player)).toEqual([{ position: 'MD', level: 78 }]);
+  });
+
+  it('keeps generic penalties when a player has no alternate modifier', () => {
+    const player = createTestPlayer('specialist', 'home', 'FW', 80);
+    expect(isVersatile(player)).toBe(false);
+    expect(playerLevelAtPosition(player, 'MD')).toBe(64);
+  });
+
+  it('auto-selects a versatile player for an alternate exact slot', () => {
+    const versatile = createTestPlayer('versatile', 'home', 'WG', 90, { positionModifiers: { MD: -1 } });
+    const players = [
+      createTestPlayer('gk', 'home', 'GK', 80),
+      createTestPlayer('lb', 'home', 'LB', 70),
+      createTestPlayer('cb-1', 'home', 'CB', 80),
+      createTestPlayer('cb-2', 'home', 'CB', 78),
+      createTestPlayer('rb', 'home', 'RB', 70),
+      createTestPlayer('dm', 'home', 'DM', 70),
+      createTestPlayer('md-1', 'home', 'MD', 70),
+      createTestPlayer('md-2', 'home', 'MD', 69),
+      versatile,
+      createTestPlayer('fw-1', 'home', 'FW', 70),
+      createTestPlayer('fw-2', 'home', 'FW', 69)
+    ];
+    const picked = autoPickStartingXI(players, 'home', '4-4-2');
+    const assignments = resolveStartingSlots(players, '4-4-2', picked);
+    expect(picked).toContain(versatile.id);
+    expect(assignments.find((assignment) => assignment.player?.id === versatile.id)?.slot.position).toBe('MD');
+  });
+
+  it('seeds valid versatile players', () => {
+    expect(seedPlayers.some(isVersatile)).toBe(true);
+    seedPlayers.filter(isVersatile).forEach((player) => {
+      Object.entries(player.positionModifiers || {}).forEach(([position, modifier]) => {
+        expect(position).not.toBe(player.position);
+        expect(Number.isInteger(modifier)).toBe(true);
+        expect(playerLevelAtPosition(player, position as Player['position'])).toBeGreaterThanOrEqual(1);
+        expect(playerLevelAtPosition(player, position as Player['position'])).toBeLessThanOrEqual(99);
+      });
+    });
   });
 });
 
@@ -107,7 +153,8 @@ describe('rebuildStartingXI', () => {
     const formation: Formation = '4-3-3';
     const picked = autoPickStartingXI(seedPlayers, clubs[0].id, formation);
     const counts = { GK: 0, DEF: 0, MID: 0, ATT: 0 } as Record<PositionGroup, number>;
-    seedPlayers.filter((player) => picked.includes(player.id)).forEach((player) => { counts[getPlayerGroup(player)] += 1; });
+    picked.forEach((playerId, index) => { counts[FORMATION_SLOTS[formation][index].line] += 1; });
+    expect(new Set(picked).size).toBe(picked.length);
     expect(picked).toHaveLength(11);
     expect(counts).toEqual(FORMATION_REQUIREMENTS[formation]);
   });

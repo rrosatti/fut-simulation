@@ -5,7 +5,9 @@
 .squad-panel td { padding: 13px 20px; text-align: right; border-bottom: 1px solid #f0f2ef; color: #606960; }
 .squad-panel td strong { color: #252a26; display: inline-block; margin-right: 7px; }
 .superstar { color: #b1832f; font: 9px 'DM Mono'; }
+.coringa-badge { color: #487d9c; font: 9px 'DM Mono'; }
 .position-pill { background: #eef0ec; color: #606960; padding: 4px 6px; border-radius: 3px; font: 10px 'DM Mono'; }
+.natural-position { display: block; margin-top: 4px; color: #89918b; font-size: 10px; }
 .available { color: #4b9e77 !important; }
 .injured { color: #d04c5b !important; }
 .morale-neutral { color: #b1832f !important; }

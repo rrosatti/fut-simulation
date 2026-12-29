@@ -202,6 +202,7 @@ export interface Player {
   suspensionWeeks: number;
   loanedFromClubId?: string;
   loanUntil?: string;
+  positionModifiers?: Partial<Record<PlayerPosition, number>>;
   superstar: boolean;
   seasonHistory: PlayerSeasonHistory[];
 }

@@ -105,17 +105,29 @@ export function getPlayerGroup(player: Player): PositionGroup {
   return POSITION_GROUPS[player.position];
 }
 
+export function playerLevelAtPosition(player: Player, position: PlayerPosition): number {
+  if (player.position === position) return player.level;
+  const modifier = player.positionModifiers?.[position];
+  if (modifier !== undefined) return Math.max(1, player.level + modifier);
+  const sameLine = getPlayerGroup(player) === POSITION_GROUPS[position];
+  const goalkeeperMismatch = player.position === 'GK' || position === 'GK';
+  return Math.max(1, Math.round(player.level * (sameLine ? 0.9 : goalkeeperMismatch ? 0.65 : 0.8)));
+}
+
 export function playerRating(player: Player, slot?: FormationSlot): number {
-  const positionFit = slot
-    ? player.position === slot.position
-      ? 1
-      : getPlayerGroup(player) === slot.line
-        ? 0.9
-        : player.position === 'GK' || slot.position === 'GK'
-          ? 0.65
-          : 0.8
-    : 1;
-  return player.level * positionFit * (player.condition / 100);
+  const level = slot ? playerLevelAtPosition(player, slot.position) : player.level;
+  return level * (player.condition / 100);
+}
+
+export function isVersatile(player: Player): boolean {
+  return (Object.keys(player.positionModifiers || {}) as PlayerPosition[]).some((position) => position !== player.position);
+}
+
+export function playerPositionLevels(player: Player): Array<{ position: PlayerPosition; level: number }> {
+  return (Object.keys(player.positionModifiers || {}) as PlayerPosition[])
+    .filter((position) => position !== player.position)
+    .map((position) => ({ position, level: playerLevelAtPosition(player, position) }))
+    .sort((first, second) => second.level - first.level);
 }
 
 export interface StartingSlotAssignment {
@@ -132,7 +144,7 @@ function assignStartingSlots(players: Player[], formation: Formation, preferredI
 
   slots.forEach((slot, index) => {
     const exactMatch = preferred
-      .filter((player) => !used.has(player.id) && player.position === slot.position)
+      .filter((player) => !used.has(player.id) && (player.position === slot.position || player.positionModifiers?.[slot.position] !== undefined))
       .sort((first, second) => playerRating(second, slot) - playerRating(first, slot))[0];
     if (!exactMatch) return;
     assignments[index] = { player: exactMatch };

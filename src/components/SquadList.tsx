@@ -1,5 +1,5 @@
 import type { Formation, Player } from "../types";
-import { FORMATION_SLOTS, resolveStartingSlots } from "../engine/formations";
+import { FORMATION_SLOTS, isVersatile, playerLevelAtPosition, resolveStartingSlots } from "../engine/formations";
 import '../fixtures.css';
 import '../squad.css';
 
@@ -55,25 +55,33 @@ export function SquadList({ players, onRenew, startingXI, onToggleStarter, forma
           </tr>
         </thead>
         <tbody>
-          {players.map((player) => (
-            <tr key={player.id}>
-              <td>
-                <button className="player-name-button" onClick={() => onPlayerSelect(player)}><strong>{player.name}</strong></button>
-                {player.superstar && (
-                  <span className="superstar">SUPERSTAR</span>
-                )}
-              </td>
-              <td><button className={`starter-button ${startingXI.includes(player.id) ? 'selected' : ''}`} onClick={() => onToggleStarter(player)}>{startingXI.includes(player.id) ? 'Starter' : 'Bench'}</button></td>
-              <td>
-                <span className="position-pill">{assignedPositions.get(player.id) || player.position}</span>
-                {assignedPositions.has(player.id) && assignedPositions.get(player.id) !== player.position && (
-                  <small className="natural-position">Natural {player.position}</small>
-                )}
-              </td>
-              <td>{player.age}</td>
-              <td>
-                <b>{player.level}</b>
-              </td>
+          {players.map((player) => {
+            const assignedPosition = assignedPositions.get(player.id);
+            const effectiveLevel = assignedPosition
+              ? playerLevelAtPosition(player, assignedPosition)
+              : player.level;
+            return (
+              <tr key={player.id}>
+                <td>
+                  <button className="player-name-button" onClick={() => onPlayerSelect(player)}><strong>{player.name}</strong></button>
+                  {player.superstar && (
+                    <span className="superstar">SUPERSTAR</span>
+                  )}
+                  {isVersatile(player) && (
+                    <span className="coringa-badge">CORINGA</span>
+                  )}
+                </td>
+                <td><button className={`starter-button ${startingXI.includes(player.id) ? 'selected' : ''}`} onClick={() => onToggleStarter(player)}>{startingXI.includes(player.id) ? 'Starter' : 'Bench'}</button></td>
+                <td>
+                  <span className="position-pill">{assignedPosition || player.position}</span>
+                  {assignedPosition && assignedPosition !== player.position && (
+                    <small className="natural-position">Natural {player.position}</small>
+                  )}
+                </td>
+                <td>{player.age}</td>
+                <td>
+                  <b>{effectiveLevel}</b>
+                </td>
               <td className={player.condition < 70 ? "injured" : "available"}>{player.condition}%</td>
               <td className={player.morale < 50 ? "injured" : player.morale >= 80 ? "available" : "morale-neutral"}>{player.morale}%</td>
               <td className={player.suspensionWeeks > 0 ? 'injured' : player.redCards > 0 || player.yellowCards > 0 ? 'morale-neutral' : ''}>
@@ -92,7 +100,8 @@ export function SquadList({ players, onRenew, startingXI, onToggleStarter, forma
                 {player.injured ? "Injured" : player.suspensionWeeks > 0 ? `Suspended (${player.suspensionWeeks}w)` : player.contractYearsRemaining === 0 ? "Contract expired" : "Available"}
               </td>
             </tr>
-          ))}
+            );
+          })}
         </tbody>
       </table>
     </div>
