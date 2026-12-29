@@ -1,2 +1,13 @@
 .player-profile { padding: 20px; margin-top: 15px; }.profile-head { display: flex; justify-content: space-between; gap: 20px; }.profile-head h2 { margin: 6px 0 4px; font: 600 20px 'Space Grotesk'; }.profile-head p:last-child { color: #7d867e; font-size: 12px; margin: 0; }.profile-head button { border: 0; background: #f0f2ef; color: #606960; border-radius: 50%; width: 28px; height: 28px; cursor: pointer; }.profile-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 18px; }.profile-grid div { background: #f7f8f6; border-radius: 5px; padding: 12px; }.profile-grid span, .profile-grid strong { display: block; }.profile-grid span { color: #89918b; font-size: 10px; text-transform: uppercase; }.profile-grid strong { margin-top: 5px; font: 600 20px 'Space Grotesk'; color: #252a26; }.profile-meta { display: flex; gap: 18px; margin-top: 15px; color: #7d867e; font-size: 11px; }
+.profile-season { margin: 6px 0 0; color: #89918b; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+.profile-accolades { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.profile-accolades span { display: inline-flex; align-items: center; gap: 5px; background: #f5edd7; color: #8a6d1f; font-size: 10px; font-weight: 700; padding: 5px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; }
+.career-history { margin-top: 20px; border-top: 1px solid #e8ebe6; padding-top: 16px; }
+.history-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.history-head h2 { margin: 4px 0 0; font: 600 16px 'Space Grotesk'; color: #252a26; }
+.history-badge { color: #89918b; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.history-empty { margin: 12px 0 0; color: #7d867e; font-size: 12px; }
+.history-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+.history-table th { text-align: left; padding: 7px 8px; color: #89918b; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #e8ebe6; }
+.history-table td { padding: 8px; color: #252a26; border-bottom: 1px solid #f0f2ef; }
 @media(max-width:620px) { .profile-grid { grid-template-columns: repeat(2, 1fr); }.profile-meta { flex-direction: column; gap: 5px; } }

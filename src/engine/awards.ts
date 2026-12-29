@@ -16,3 +16,13 @@ export function computeSeasonAwards(players: Player[], season: string): SeasonAw
     playerOfTheSeasonPlayerId: playerOfTheSeason?.id
   };
 }
+
+export function getPlayerAccolades(playerId: string, seasonAwards: SeasonAwards[]): string[] {
+  return seasonAwards.flatMap((award) => {
+    const titles: string[] = [];
+    if (award.goldenBootPlayerId === playerId) titles.push(`Golden Boot ${award.season}`);
+    if (award.goldenGlovePlayerId === playerId) titles.push(`Golden Glove ${award.season}`);
+    if (award.playerOfTheSeasonPlayerId === playerId) titles.push(`Player of the Season ${award.season}`);
+    return titles;
+  });
+}
