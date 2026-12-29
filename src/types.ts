@@ -222,6 +222,31 @@ export interface MatchResult {
   awayRedCards?: number;
   matchday?: number;
   competition?: string;
+  substitutions?: MatchSubstitution[];
+  segments?: MatchSegment[];
+}
+
+export interface MatchSubstitution {
+  clubId: string;
+  outgoingPlayerId: string;
+  incomingPlayerId: string;
+  minute: number;
+}
+
+export interface MatchSegment {
+  homeClub: string;
+  awayClub: string;
+  startMinute: number;
+  endMinute: number;
+  homeGoals: number;
+  awayGoals: number;
+  homeShots: number;
+  awayShots: number;
+  homePossession: number;
+  homeYellowCards: number;
+  awayYellowCards: number;
+  homeRedCards: number;
+  awayRedCards: number;
 }
 
 export interface Fixture {

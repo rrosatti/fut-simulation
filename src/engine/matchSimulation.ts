@@ -1,4 +1,4 @@
-import type { Club, MatchResult, Player, TacticalStyle } from '../types';
+import type { Club, MatchResult, MatchSegment, MatchSubstitution, Player, TacticalStyle } from '../types';
 
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 
@@ -23,28 +23,68 @@ const possessionModifier = (tactic: TacticalStyle): number => tactic === 'Posses
 const shotModifier = (tactic: TacticalStyle): number => tactic === 'Possession' ? 1 : tactic === 'Counter-Attack' ? 2 : tactic === 'High Press' ? 3 : 0;
 
 export function simulateMatch(home: Club, away: Club, players: Player[] = [], homeTactic: TacticalStyle = 'Balanced', awayTactic: TacticalStyle = 'Balanced'): MatchResult {
+  return mergeMatchSegments(home, away, [simulateMatchSegment(home, away, players, 0, 90, homeTactic, awayTactic)]);
+}
+
+export function simulateMatchSegment(home: Club, away: Club, players: Player[], startMinute: number, endMinute: number, homeTactic: TacticalStyle = 'Balanced', awayTactic: TacticalStyle = 'Balanced'): MatchSegment {
+  const minutes = endMinute - startMinute;
+  const fraction = minutes / 90;
   const homeStrength = getTeamStrength(home, players) + 4 + tacticModifier(homeTactic);
   const awayStrength = getTeamStrength(away, players) + tacticModifier(awayTactic);
   const homeShare = homeStrength / (homeStrength + awayStrength);
-  const homeGoals = goalsFor(clamp(0.55 + homeShare * 1.55, 0.65, 2.45));
-  const awayGoals = goalsFor(clamp(0.35 + (1 - homeShare) * 1.35, 0.45, 2.05));
+  const homeGoals = goalsFor(clamp(0.55 + homeShare * 1.55, 0.65, 2.45) * fraction);
+  const awayGoals = goalsFor(clamp(0.35 + (1 - homeShare) * 1.35, 0.45, 2.05) * fraction);
   const homePossession = clamp(Math.round(45 + (home.level - away.level) * 0.22 + 4 + possessionModifier(homeTactic) - possessionModifier(awayTactic)), 30, 70);
-  const homeYellowCards = Math.floor(Math.random() * 3);
-  const awayYellowCards = Math.floor(Math.random() * 3);
-  const homeRedCards = Math.random() < 0.04 ? 1 : 0;
-  const awayRedCards = Math.random() < 0.04 ? 1 : 0;
+  const homeYellowCards = Math.floor(Math.random() * 3 * fraction);
+  const awayYellowCards = Math.floor(Math.random() * 3 * fraction);
+  const homeRedCards = Math.random() < 0.04 * fraction ? 1 : 0;
+  const awayRedCards = Math.random() < 0.04 * fraction ? 1 : 0;
 
   return {
     homeClub: home.name,
     awayClub: away.name,
+    startMinute,
+    endMinute,
     homeGoals,
     awayGoals,
-    homeShots: 7 + Math.floor(Math.random() * 10) + homeGoals * 2 + shotModifier(homeTactic),
-    awayShots: 6 + Math.floor(Math.random() * 9) + awayGoals * 2 + shotModifier(awayTactic),
-    possession: [homePossession, 100 - homePossession],
+    homeShots: Math.max(1, Math.round((7 + Math.floor(Math.random() * 10) + homeGoals * 2 + shotModifier(homeTactic)) * fraction)),
+    awayShots: Math.max(1, Math.round((6 + Math.floor(Math.random() * 9) + awayGoals * 2 + shotModifier(awayTactic)) * fraction)),
+    homePossession,
     homeYellowCards,
     awayYellowCards,
     homeRedCards,
     awayRedCards
+  };
+}
+
+export function mergeMatchSegments(home: Club, away: Club, segments: MatchSegment[], substitutions: MatchSubstitution[] = []): MatchResult {
+  if (segments.length === 0) throw new Error('A match requires at least one segment.');
+  const totalMinutes = segments.reduce((total, segment) => total + segment.endMinute - segment.startMinute, 0);
+  const totals = segments.reduce((current, segment) => ({
+    homeGoals: current.homeGoals + segment.homeGoals,
+    awayGoals: current.awayGoals + segment.awayGoals,
+    homeShots: current.homeShots + segment.homeShots,
+    awayShots: current.awayShots + segment.awayShots,
+    homePossession: current.homePossession + segment.homePossession * (segment.endMinute - segment.startMinute),
+    homeYellowCards: current.homeYellowCards + segment.homeYellowCards,
+    awayYellowCards: current.awayYellowCards + segment.awayYellowCards,
+    homeRedCards: current.homeRedCards + segment.homeRedCards,
+    awayRedCards: current.awayRedCards + segment.awayRedCards
+  }), { homeGoals: 0, awayGoals: 0, homeShots: 0, awayShots: 0, homePossession: 0, homeYellowCards: 0, awayYellowCards: 0, homeRedCards: 0, awayRedCards: 0 });
+  const homePossession = Math.round(totals.homePossession / totalMinutes);
+  return {
+    homeClub: home.name,
+    awayClub: away.name,
+    homeGoals: totals.homeGoals,
+    awayGoals: totals.awayGoals,
+    homeShots: totals.homeShots,
+    awayShots: totals.awayShots,
+    possession: [homePossession, 100 - homePossession],
+    homeYellowCards: totals.homeYellowCards,
+    awayYellowCards: totals.awayYellowCards,
+    homeRedCards: totals.homeRedCards,
+    awayRedCards: totals.awayRedCards,
+    substitutions,
+    segments
   };
 }
