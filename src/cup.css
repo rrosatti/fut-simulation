@@ -5,6 +5,7 @@
 .cup-round { display: flex; flex-direction: column; gap: 10px; }
 .cup-match { background: #f7f8f6; border: 1px solid #e6e9e4; border-radius: 5px; padding: 11px; display: grid; gap: 8px; font-size: 11px; }
 .cup-match>span:not(.cup-team) { color: #a1a8a2; font: 10px 'DM Mono'; }
+.cup-penalties { display: block; margin-top: 4px; color: #b1832f; font-size: 10px; }
 .cup-team { display: flex; align-items: center; gap: 7px; color: #252a26; }
 .cup-team.pending { color: #8d958f; font-style: italic; }
 @media(max-width:620px) { .cup-rounds { grid-template-columns: 1fr; } }

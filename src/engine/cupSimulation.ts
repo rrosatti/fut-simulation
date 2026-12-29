@@ -3,6 +3,21 @@ import type { Club, CupMatch } from '../types';
 
 const rounds: CupMatch['round'][] = ['Quarter-final', 'Semi-final', 'Final'];
 
+export function settlePenaltyShootout(match: CupMatch, home: Club, away: Club): CupMatch {
+  if ((match.homeGoals || 0) !== (match.awayGoals || 0)) return match;
+  const homeWins = Math.random() < home.level / (home.level + away.level);
+  const winningScore = 3 + Math.floor(Math.random() * 3);
+  const losingScore = 1 + Math.floor(Math.random() * (winningScore - 1));
+  const homePenalties = homeWins ? winningScore : losingScore;
+  const awayPenalties = homeWins ? losingScore : winningScore;
+  return {
+    ...match,
+    homePenalties,
+    awayPenalties,
+    winnerClubId: homeWins ? home.id : away.id
+  };
+}
+
 export function simulateCupRound(matches: CupMatch[], clubs: Club[]): CupMatch[] {
   const round = rounds.find((candidate) => matches.some((match) => match.round === candidate && match.status === 'scheduled' && match.homeClubId && match.awayClubId));
   if (!round) return matches;
@@ -11,9 +26,12 @@ export function simulateCupRound(matches: CupMatch[], clubs: Club[]): CupMatch[]
     const home = clubs.find((club) => club.id === match.homeClubId)!;
     const away = clubs.find((club) => club.id === match.awayClubId)!;
     const result = simulateMatch(home, away);
-    match.homeGoals = result.homeGoals;
-    match.awayGoals = result.awayGoals;
-    match.winnerClubId = result.homeGoals >= result.awayGoals ? home.id : away.id;
+    const settled = settlePenaltyShootout({ ...match, homeGoals: result.homeGoals, awayGoals: result.awayGoals }, home, away);
+    match.homeGoals = settled.homeGoals;
+    match.awayGoals = settled.awayGoals;
+    match.homePenalties = settled.homePenalties;
+    match.awayPenalties = settled.awayPenalties;
+    match.winnerClubId = settled.winnerClubId;
     match.status = 'played';
   });
   const winner = (id: string): string | undefined => next.find((match) => match.id === id)?.winnerClubId;

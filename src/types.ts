@@ -158,6 +158,8 @@ export interface CupMatch {
   status: 'scheduled' | 'played';
   homeGoals?: number;
   awayGoals?: number;
+  homePenalties?: number;
+  awayPenalties?: number;
   winnerClubId?: string;
 }
 
