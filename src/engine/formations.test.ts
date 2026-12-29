@@ -150,13 +150,14 @@ describe('rebuildStartingXI', () => {
   });
 
   it('creates a formation-valid starting XI for each seeded club', () => {
-    const formation: Formation = '4-3-3';
-    const picked = autoPickStartingXI(seedPlayers, clubs[0].id, formation);
-    const counts = { GK: 0, DEF: 0, MID: 0, ATT: 0 } as Record<PositionGroup, number>;
-    picked.forEach((playerId, index) => { counts[FORMATION_SLOTS[formation][index].line] += 1; });
-    expect(new Set(picked).size).toBe(picked.length);
-    expect(picked).toHaveLength(11);
-    expect(counts).toEqual(FORMATION_REQUIREMENTS[formation]);
+    for (const club of clubs) {
+      for (const formation of Object.keys(FORMATION_SLOTS) as Formation[]) {
+        const picked = autoPickStartingXI(seedPlayers, club.id, formation);
+        const slots = resolveStartingSlots(seedPlayers, formation, picked);
+        expect(new Set(picked).size).toBe(11);
+        expect(new Set(slots.map(({ player }) => player?.id))).toEqual(new Set(picked));
+      }
+    }
   });
 });
 

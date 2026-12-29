@@ -164,10 +164,10 @@ function assignStartingSlots(players: Player[], formation: Formation, preferredI
   const candidates = requireAvailable
     ? players.filter((player) => !player.injured && player.suspensionWeeks === 0)
     : players;
-  if (fillGaps) {
+  if (fillGaps || preferred.length > used.size) {
     slots.forEach((slot, index) => {
       if (assignments[index]) return;
-      const candidate = candidates
+      const candidate = (fillGaps ? candidates : preferred)
         .filter((player) => !used.has(player.id) && (slot.line === 'GK' ? player.position === 'GK' : player.position !== 'GK'))
         .sort((first, second) => playerRating(second, slot) - playerRating(first, slot))[0];
       if (!candidate) return;
