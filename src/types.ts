@@ -234,6 +234,7 @@ export interface TransferOffer {
   type: 'transfer' | 'loan';
   direction?: 'incoming' | 'outgoing';
   durationMonths?: number;
+  negotiationRound?: number;
 }
 
 export interface MatchResult {

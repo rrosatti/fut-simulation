@@ -1,5 +1,6 @@
 import { ArrowRight, Handshake, Send } from "lucide-react";
 import type { Club, Player, TransferOffer } from "../types";
+import { isActiveOffer } from "../engine/transfers";
 import { ClubBadge } from "./ClubBadge";
 import "../transfer.css";
 
@@ -38,7 +39,7 @@ export function TransferMarket({
         {targets.map((player) => {
           const club = clubs.find((item) => item.id === player.clubId);
           const offer = offers.find(
-            (item) => item.playerId === player.id && item.status === "pending",
+            (item) => item.playerId === player.id && isActiveOffer(item),
           );
           return (
             <div className="transfer-row" key={player.id}>

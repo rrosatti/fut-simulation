@@ -13,13 +13,13 @@ import { seedScouts } from './data/scouts';
 import { seedCoaches } from './data/coaches';
 import { seedPlayers } from './data/players';
 import { generateLeagueFixtures } from './engine/fixtureGenerator';
-import { isTransferWindowOpen } from './engine/transferWindow';
 import { refreshBoard } from './engine/board';
 import { createBoardObjectives } from './engine/board';
 import { normalizeScoutLeague } from './engine/scouting';
 import { canAddPlayerToStartingXI, rebuildStartingXI } from './engine/formations';
 import { applyTransactions } from './engine/finance';
-import type { CareerSave, Club, ClubEconomy, FinanceCategory, Formation, LeagueRow, MatchResult, Player, Scout, TacticalStyle, TrainingIntensity, TransferOffer, YouthPlayer } from './types';
+import { generateIncomingOffers, resolveOffers, respondToOffer as resolveTransferResponse, submitApproach } from './engine/transfers';
+import type { CareerSave, Club, ClubEconomy, FinanceCategory, Formation, LeagueRow, MatchResult, Player, Scout, TacticalStyle, TrainingIntensity, TransferOffer, TransferOfferStatus, YouthPlayer } from './types';
 
 function getCareerClubs(save: CareerSave): Club[] {
   return clubs.map((club) => ({ ...club, division: save.clubDivisions?.[club.id] ?? club.division, level: save.clubLevels?.[club.id] ?? club.level }));
@@ -58,33 +58,20 @@ function App(): JSX.Element {
     saveCareers(next);
     notify('Career save deleted.');
   };
-  const submitOffer = (saveId: string, player: Player): void => {
+  const submitApproachFor = (saveId: string, player: Player, type: 'transfer' | 'loan'): void => {
     const save = saves.find((item) => item.id === saveId);
     if (!save) return;
-    if (!isTransferWindowOpen(save.currentDate)) return notify('The transfer window is currently closed.');
-    if (save.economy.budget < player.marketValue) return notify('The club cannot afford this transfer offer.');
-    const outcome: TransferOffer['status'] = player.level >= 75 ? 'countered' : player.level % 3 === 0 ? 'rejected' : 'accepted';
-    const offer: TransferOffer = { id: `${saveId}-${player.id}-${Date.now()}`, playerId: player.id, fromClubId: save.clubId, toClubId: player.clubId, amount: player.marketValue, status: outcome, createdAt: new Date().toISOString(), type: 'transfer', direction: 'outgoing' };
-    const next = saves.map((item) => item.id === saveId ? { ...(outcome === 'accepted' ? recordClubTransaction(item, `Transfer fee: ${player.name}`, 'transfer', -offer.amount) : item), offers: [...item.offers, offer], players: outcome === 'accepted' ? item.players.map((current) => current.id === player.id ? { ...current, clubId: item.clubId } : current) : item.players } : item);
+    const result = submitApproach(save, player, clubs, type);
+    if (result.error) return notify(result.error);
+    const outcome = result.save.offers.filter((offer) => offer.playerId === player.id && (offer.status === 'countered' || offer.status === 'rejected' || offer.status === 'accepted')).pop();
+    const status = outcome?.status;
+    notify(`${player.name}: ${type === 'loan' ? 'loan ' : ''}${status === 'accepted' ? (type === 'loan' ? 'accepted' : 'approach accepted') : status === 'countered' ? `counter-offer of £${outcome?.counterAmount}m` : status === 'rejected' ? 'declined' : 'approach sent'}.`);
+    const next = saves.map((item) => item.id === saveId ? result.save : item);
     setSaves(next);
     saveCareers(next);
-    notify(`${player.name}: ${outcome === 'accepted' ? 'approach accepted' : outcome === 'countered' ? 'counter-offer received' : 'approach declined'}.`);
   };
-  const submitLoan = (saveId: string, player: Player): void => {
-    const save = saves.find((item) => item.id === saveId);
-    if (!save) return;
-    if (!isTransferWindowOpen(save.currentDate)) return notify('The transfer window is currently closed.');
-    const durationMonths = 6;
-    const loanFee = Math.round(player.salary * durationMonths / 12 * 10) / 10;
-    if (save.economy.budget < loanFee) return notify('The club cannot afford this loan offer.');
-    const outcome: TransferOffer['status'] = player.level >= 78 ? 'countered' : player.level % 2 === 0 ? 'accepted' : 'rejected';
-    const offer: TransferOffer = { id: `${saveId}-${player.id}-loan-${Date.now()}`, playerId: player.id, fromClubId: save.clubId, toClubId: player.clubId, amount: loanFee, status: outcome, createdAt: new Date().toISOString(), type: 'loan', durationMonths, direction: 'outgoing' };
-    const loanUntil = new Date(new Date(save.currentDate).setMonth(new Date(save.currentDate).getMonth() + durationMonths)).toISOString().slice(0, 10);
-    const next = saves.map((item) => item.id === saveId ? { ...(outcome === 'accepted' ? recordClubTransaction(item, `Loan fee: ${player.name}`, 'loan', -offer.amount) : item), offers: [...item.offers, offer], players: outcome === 'accepted' ? item.players.map((current) => current.id === player.id ? { ...current, clubId: item.clubId, loanedFromClubId: current.clubId, loanUntil } : current) : item.players } : item);
-    setSaves(next);
-    saveCareers(next);
-    notify(`${player.name}: loan ${outcome === 'accepted' ? 'accepted' : outcome === 'countered' ? 'countered' : 'declined'}.`);
-  };
+  const submitOffer = (saveId: string, player: Player): void => submitApproachFor(saveId, player, 'transfer');
+  const submitLoan = (saveId: string, player: Player): void => submitApproachFor(saveId, player, 'loan');
   const renewContract = (saveId: string, player: Player): void => {
     const save = saves.find((item) => item.id === saveId);
     if (!save) return;
@@ -142,29 +129,15 @@ function App(): JSX.Element {
     saveCareers(next);
     notify(`${youth.name} promoted to the first team.`);
   };
-  const respondToOffer = (saveId: string, offer: TransferOffer, status: TransferOffer['status']): void => {
+  const respondToOffer = (saveId: string, offer: TransferOffer, status: TransferOfferStatus, counterAmount?: number): void => {
     const currentSave = saves.find((item) => item.id === saveId);
     if (!currentSave) return;
-    const player = currentSave.players.find((item) => item.id === offer.playerId);
-    if (status === 'accepted' && !isTransferWindowOpen(currentSave.currentDate)) return notify('The transfer window is currently closed.');
-    const incoming = offer.direction === 'incoming' || offer.fromClubId !== currentSave.clubId;
-    const transactionCategory: FinanceCategory = offer.type === 'loan' ? 'loan' : 'transfer';
-    const transactionDescription = incoming ? `${offer.type === 'loan' ? 'Loan income' : 'Transfer sale'}: ${player?.name || 'Player'}` : `${offer.type === 'loan' ? 'Loan fee' : 'Transfer purchase'}: ${player?.name || 'Player'}`;
-    const transactionAmount = incoming ? offer.amount : -offer.amount;
-    if (status === 'accepted' && !incoming && currentSave.players.filter((candidate) => candidate.clubId === currentSave.clubId).length <= 11) return notify('Your club must keep at least 11 first-team players.');
-    if (status === 'accepted' && !incoming && currentSave.economy.budget < offer.amount) return notify('The club cannot afford this transfer fee.');
-    const loanUntil = offer.type === 'loan' ? new Date(new Date(currentSave.currentDate).setMonth(new Date(currentSave.currentDate).getMonth() + (offer.durationMonths || 6))).toISOString().slice(0, 10) : undefined;
-    const next = saves.map((item) => item.id === saveId ? { ...(status === 'accepted' ? recordClubTransaction(item, transactionDescription, transactionCategory, transactionAmount) : item), offers: item.offers.map((current) => current.id === offer.id ? { ...current, status, counterAmount: status === 'countered' ? Math.round(current.amount * 1.15 * 10) / 10 : current.counterAmount } : current), players: status === 'accepted' && player ? item.players.map((current) => current.id === player.id ? { ...current, clubId: incoming ? offer.fromClubId : item.clubId, loanedFromClubId: offer.type === 'loan' ? (incoming ? item.clubId : current.clubId) : undefined, loanUntil } : current) : item.players } : item);
+    const result = resolveTransferResponse(currentSave, offer, status, clubs, counterAmount);
+    if (result.error) return notify(result.error);
+    const next = saves.map((item) => item.id === saveId ? result.save : item);
     setSaves(next);
     saveCareers(next);
-    notify(status === 'countered' ? 'Counter-offer sent.' : `Offer ${status}.`);
-  };
-  const generateIncomingOffer = (save: CareerSave): TransferOffer | null => {
-    if (!isTransferWindowOpen(save.currentDate)) return null;
-    const player = save.players.filter((candidate) => candidate.clubId === save.clubId && candidate.position !== 'GK').sort((first, second) => second.level - first.level)[0];
-    const buyer = clubs.find((candidate) => candidate.id !== save.clubId);
-    if (!player || !buyer || save.offers.some((offer) => offer.playerId === player.id && offer.status === 'pending')) return null;
-    return { id: `${save.id}-${player.id}-incoming-${Date.now()}`, playerId: player.id, fromClubId: buyer.id, toClubId: save.clubId, amount: Math.round(player.marketValue * 1.1 * 10) / 10, status: 'pending', createdAt: new Date().toISOString(), type: 'transfer', direction: 'incoming' };
+    notify(status === 'countered' ? `Counter-offer of £${counterAmount}m sent.` : status === 'accepted' ? (offer.direction === 'incoming' ? 'Sale agreed.' : 'Deal completed.') : `Offer ${status}.`);
   };
   const advanceDay = (saveId: string, manualResult?: MatchResult): void => {
     const save = saves.find((item) => item.id === saveId);
@@ -177,8 +150,9 @@ function App(): JSX.Element {
     const evaluated = advanced.seasonEnded
       ? refreshBoard({ ...refreshed, boardConfidence: Math.max(50, refreshed.boardConfidence), boardObjectives: createBoardObjectives(nextManagedLevel) }, managedClub)
       : refreshed;
-    const incoming = !advanced.seasonEnded && !save.pendingCupRound ? generateIncomingOffer(evaluated) : null;
-    const next = saves.map((item) => item.id === saveId ? { ...evaluated, offers: incoming ? [...evaluated.offers, incoming] : evaluated.offers } : item);
+    const resolved = resolveOffers(evaluated, careerClubs);
+    const incoming = !advanced.seasonEnded && !save.pendingCupRound ? generateIncomingOffers(resolved, careerClubs) : [];
+    const next = saves.map((item) => item.id === saveId ? { ...resolved, offers: [...resolved.offers, ...incoming] } : item);
     setSaves(next);
     saveCareers(next);
     notify(advanced.seasonEnded ? `${save.season} complete. Welcome to ${advanced.save.season}.` : `${save.pendingCupRound || `Matchday ${save.currentMatchday}`} completed. ${advanced.results.length} matches saved.`);
