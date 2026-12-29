@@ -9,7 +9,7 @@ import { computeSeasonAwards } from './awards';
 import { AI_FORMATION, EffectiveXIMap, resolveEffectiveXI } from './formations';
 import { applyMatchdayFinance } from './finance';
 import { createBoardObjectives, refreshBoard } from './board';
-import type { CareerSave, Club, MatchResult, SeasonSummary } from '../types';
+import type { CareerSave, Club, MatchResult, SeasonSummary, TrophyRecord } from '../types';
 
 export interface AdvanceMatchdayResult {
   save: CareerSave;
@@ -31,6 +31,19 @@ function processLoanReturns(players: CareerSave['players'], date: string): Caree
 
 function rollContractYears(players: CareerSave['players']): CareerSave['players'] {
   return players.map((player) => ({ ...player, contractYearsRemaining: Math.max(0, player.contractYearsRemaining - 1) }));
+}
+
+function collectSeasonTrophies(save: CareerSave, clubs: Club[], champion: string): TrophyRecord[] {
+  const trophies: TrophyRecord[] = [];
+  const leagueWinnerId = clubs.find((club) => club.name === champion)?.id;
+  if (leagueWinnerId) trophies.push({ season: save.season, competition: 'League', clubId: leagueWinnerId });
+
+  const cupWinnerId = save.cupMatches
+    .find((match) => match.round === 'Final' && match.status === 'played')
+    ?.winnerClubId;
+  if (cupWinnerId) trophies.push({ season: save.season, competition: 'Domestic Cup', clubId: cupWinnerId });
+
+  return trophies;
 }
 
 export function resetPlayersForNewSeason(players: CareerSave['players'], season: string): CareerSave['players'] {
@@ -114,8 +127,9 @@ export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchda
     const evaluatedSave = refreshBoard(save, managedClub);
     const resolution = resolveSeason(evaluatedSave, clubs);
     const awards = computeSeasonAwards(save.players, save.season);
+    const trophies = collectSeasonTrophies(evaluatedSave, clubs, resolution.summary.champion);
     const nextManagedLevel = resolution.clubLevels[managedClub.id] || managedClub.level;
-    return { save: { ...evaluatedSave, season: nextSeasonLabel(save.season), currentMatchday: 1, currentDate: nextDate, transferWindow: isTransferWindowOpen(nextDate) ? 'open' : 'closed', clubDivisions: resolution.divisions, clubLevels: resolution.clubLevels, lastSeasonSummary: resolution.summary, leagueTable: resetTable, cupMatches: createCupBracket(clubs), fixtures: generateLeagueFixtures(clubs), players: processLoanReturns(rollContractYears(resetPlayersForNewSeason(save.players, save.season)), nextDate), seasonAwards: [...(save.seasonAwards || []), awards], boardObjectives: createBoardObjectives(nextManagedLevel), youthAcademy: [...save.youthAcademy, ...createYouthAcademy(managedClub, nextDate)] }, results: [], seasonEnded: true };
+    return { save: { ...evaluatedSave, season: nextSeasonLabel(save.season), currentMatchday: 1, currentDate: nextDate, transferWindow: isTransferWindowOpen(nextDate) ? 'open' : 'closed', clubDivisions: resolution.divisions, clubLevels: resolution.clubLevels, lastSeasonSummary: resolution.summary, trophyHistory: [...(evaluatedSave.trophyHistory || []), ...trophies], leagueTable: resetTable, cupMatches: createCupBracket(clubs), fixtures: generateLeagueFixtures(clubs), players: processLoanReturns(rollContractYears(resetPlayersForNewSeason(save.players, save.season)), nextDate), seasonAwards: [...(save.seasonAwards || []), awards], boardObjectives: createBoardObjectives(nextManagedLevel), youthAcademy: [...save.youthAcademy, ...createYouthAcademy(managedClub, nextDate)] }, results: [], seasonEnded: true };
   }
 
   const activeClubIds = new Set(fixtures.flatMap((fixture) => [fixture.homeClubId, fixture.awayClubId]));

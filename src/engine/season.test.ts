@@ -91,6 +91,19 @@ describe('advanceMatchday season rollover', () => {
     expect(advanced.save.clubLevels[clubs[5].id]).toBe(56);
     expect(advanced.save.boardObjectives.map((objective) => objective.target)).toEqual([6, 12, 1]);
   });
+
+  it('archives league and cup trophies at the season rollover', () => {
+    const save = createTestCareer();
+    const cupMatches = save.cupMatches.map((match) => match.id === 'cup-final'
+      ? { ...match, status: 'played' as const, homeClubId: clubs[1].id, awayClubId: clubs[2].id, homeGoals: 2, awayGoals: 1, winnerClubId: clubs[1].id }
+      : match);
+    const advanced = advanceMatchday({ ...save, cupMatches, currentMatchday: 99 }, clubs);
+
+    expect(advanced.save.trophyHistory).toEqual([
+      { season: '2025/26', competition: 'League', clubId: clubs[0].id },
+      { season: '2025/26', competition: 'Domestic Cup', clubId: clubs[1].id }
+    ]);
+  });
 });
 
 describe('advanceMatchday', () => {

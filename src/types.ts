@@ -38,6 +38,7 @@ export interface CareerSave {
   clubDivisions: Record<string, number>;
   clubLevels: Record<string, number>;
   lastSeasonSummary?: SeasonSummary;
+  trophyHistory: TrophyRecord[];
   fixtures: Fixture[];
   players: Player[];
   youthAcademy: YouthPlayer[];
@@ -52,6 +53,14 @@ export interface SeasonSummary {
   relegated: string[];
   managedClubPosition: number;
   managedClubPoints: number;
+}
+
+export type TrophyCompetition = 'League' | 'Domestic Cup';
+
+export interface TrophyRecord {
+  season: string;
+  competition: TrophyCompetition;
+  clubId: string;
 }
 
 export interface YouthPlayer {

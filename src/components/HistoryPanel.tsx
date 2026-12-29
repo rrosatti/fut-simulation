@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays } from 'lucide-react';
+import { BookOpen, CalendarDays, Trophy } from 'lucide-react';
 import type { CareerSave, Club, MatchResult } from '../types';
 import '../history.css';
 
@@ -13,6 +13,9 @@ export function HistoryPanel({ save, clubs }: HistoryPanelProps): JSX.Element {
     (result) => result.homeClub === managedClub?.name || result.awayClub === managedClub?.name
   );
   const recent = [...managedMatches].reverse().slice(0, 12);
+  const clubTrophies = (save.trophyHistory || [])
+    .filter((trophy) => trophy.clubId === save.clubId)
+    .reverse();
   const label = (name: string): string => clubs.find((club) => club.name === name)?.short || name;
   const outcome = (result: MatchResult): string => {
     const isHome = result.homeClub === managedClub?.name;
@@ -62,9 +65,23 @@ export function HistoryPanel({ save, clubs }: HistoryPanelProps): JSX.Element {
           <div className="card-head">
             <div>
               <p className="eyebrow">Career milestones</p>
-              <h2>Honours</h2>
+              <h2>Trophy room</h2>
             </div>
+            <span className="competition">{clubTrophies.length} TROPHIES</span>
           </div>
+          {clubTrophies.length === 0 ? (
+            <div className="milestone">
+              <strong>No major trophies yet</strong>
+              <span>League and domestic cup winners will be archived here.</span>
+            </div>
+          ) : (
+            clubTrophies.map((trophy) => (
+              <div className="milestone trophy-row" key={`${trophy.season}-${trophy.competition}`}>
+                <strong><Trophy size={13} /> {trophy.competition}</strong>
+                <span>Won in {trophy.season}</span>
+              </div>
+            ))
+          )}
           <div className="milestone">
             <strong>League campaign</strong>
             <span>Season {save.season} in progress</span>
