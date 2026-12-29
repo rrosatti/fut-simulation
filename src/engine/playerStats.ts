@@ -116,6 +116,17 @@ function addCleanSheets(players: Player[], eligibleGoalkeeperIds: Set<string>): 
   );
 }
 
+function applyDisciplineUpdate(player: Player, yellows: number, reds: number): Player {
+  if (!yellows && !reds) return player;
+  const yellowSuspensions = Math.max(0, Math.floor((player.yellowCards + yellows) / 5) - Math.floor(player.yellowCards / 5));
+  return {
+    ...player,
+    yellowCards: player.yellowCards + yellows,
+    redCards: player.redCards + reds,
+    suspensionWeeks: Math.max(player.suspensionWeeks, yellowSuspensions, reds > 0 ? 2 : 0)
+  };
+}
+
 function addSegmentGoals(players: Player[], segments: MatchSegment[], homeId: string, awayId: string, homeStartingXI: string[], awayStartingXI: string[], substitutions: MatchSubstitution[]): Player[] {
   return segments.reduce((current, segment) => {
     const homeLineup = activeLineup(homeStartingXI, substitutions, homeId, segment.startMinute);
@@ -257,22 +268,13 @@ export function applyMatchDiscipline(players: Player[], results: MatchResult[], 
       return current.map((player) => {
         const yellows = yellowCards.get(player.id) || 0;
         const reds = redCards.get(player.id) || 0;
-        if (!yellows && !reds) return player;
-        return {
-          ...player,
-          yellowCards: player.yellowCards + yellows,
-          redCards: player.redCards + reds,
-          suspensionWeeks: reds > 0 ? Math.max(player.suspensionWeeks, 2) : player.suspensionWeeks
-        };
+        return applyDisciplineUpdate(player, yellows, reds);
       });
     }
     const updateTeam = (roster: Player[], clubId: string | undefined, yellows: number, reds: number): Player[] => {
       if (!clubId) return roster;
       const defenders = roster.filter((player) => player.clubId === clubId && ['CB', 'DM', 'LB', 'RB'].includes(player.position)).sort((first, second) => second.level - first.level);
-      return roster.map((player) => {
-        if (player.id === defenders[0]?.id) return { ...player, yellowCards: player.yellowCards + yellows, redCards: player.redCards + reds, suspensionWeeks: reds > 0 ? Math.max(player.suspensionWeeks, 2) : player.suspensionWeeks };
-        return player;
-      });
+      return roster.map((player) => player.id === defenders[0]?.id ? applyDisciplineUpdate(player, yellows, reds) : player);
     };
     return updateTeam(updateTeam(current, homeId, result.homeYellowCards || 0, result.homeRedCards || 0), awayId, result.awayYellowCards || 0, result.awayRedCards || 0);
   }, players);

@@ -203,8 +203,9 @@ export function advanceMatchday(save: CareerSave, clubs: Club[], manualResult?: 
     const result = results.find((candidate) => candidate.homeClub === clubs.find((club) => club.id === fixture.homeClubId)?.name && candidate.awayClub === clubs.find((club) => club.id === fixture.awayClubId)?.name);
     return result ? { ...fixture, played: true, result } : fixture;
   });
-  const players = applyMatchCondition(save.players, results, clubs, effectiveXIs);
-    const playerStats = applyTraining(save, applyMatchMorale(applyMatchDiscipline(applyMatchPlayerStats(players, results, clubs, effectiveXIs), results, clubs).map((player) => ({ ...player, suspensionWeeks: Math.max(0, player.suspensionWeeks - 1) })), results, clubs));
+  const conditionedPlayers = applyMatchCondition(save.players, results, clubs, effectiveXIs);
+  const servedSuspensions = conditionedPlayers.map((player) => ({ ...player, suspensionWeeks: Math.max(0, player.suspensionWeeks - 1) }));
+  const playerStats = applyTraining(save, applyMatchMorale(applyMatchDiscipline(applyMatchPlayerStats(servedSuspensions, results, clubs, effectiveXIs), results, clubs), results, clubs));
   const date = new Date(`${save.currentDate}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + 7);
   const nextDate = date.toISOString().slice(0, 10);

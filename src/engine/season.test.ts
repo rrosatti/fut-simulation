@@ -191,4 +191,42 @@ describe('advanceMatchday', () => {
     expect(advanced.save.currentMatchday).toBe(save.currentMatchday + 1);
     expect(advanced.save.matchHistory).toHaveLength(advanced.results.length);
   });
+
+  it('keeps a new yellow-card suspension active for the next matchday', () => {
+    const save = createTestCareer();
+    const fixture = save.fixtures.find((item) => item.matchday === save.currentMatchday && (item.homeClubId === save.clubId || item.awayClubId === save.clubId))!;
+    const home = clubs.find((club) => club.id === fixture.homeClubId)!;
+    const away = clubs.find((club) => club.id === fixture.awayClubId)!;
+    const targetIndex = save.players.findIndex((player) => player.clubId === save.clubId && save.startingXI.includes(player.id));
+    const target = save.players[targetIndex];
+    const players = save.players.map((player, index) => index === targetIndex ? { ...player, yellowCards: 4 } : player);
+    const manualResult = {
+      homeClub: home.name,
+      awayClub: away.name,
+      homeGoals: 0,
+      awayGoals: 0,
+      homeShots: 0,
+      awayShots: 0,
+      possession: [50, 50] as [number, number],
+      events: [{
+        id: 'yellow-milestone',
+        minute: 20,
+        type: 'yellow-card' as const,
+        side: (target.clubId === home.id ? 'home' : 'away') as 'home' | 'away',
+        clubId: target.clubId,
+        clubName: home.id === target.clubId ? home.name : away.name,
+        playerId: target.id,
+        playerName: target.name,
+        homeScore: 0,
+        awayScore: 0
+      }]
+    };
+
+    const firstMatchday = advanceMatchday({ ...save, players }, clubs, manualResult);
+    expect(firstMatchday.save.players[targetIndex]).toMatchObject({ yellowCards: 5, suspensionWeeks: 1 });
+
+    const secondMatchday = advanceMatchday(firstMatchday.save, clubs);
+    expect(secondMatchday.save.players[targetIndex]).toMatchObject({ yellowCards: 5, suspensionWeeks: 0 });
+    expect(secondMatchday.save.players[targetIndex].appearances).toBe(firstMatchday.save.players[targetIndex].appearances);
+  });
 });

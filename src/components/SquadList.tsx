@@ -19,7 +19,7 @@ export function SquadList({ players, onRenew, startingXI, onToggleStarter, forma
   const cardStatus = (player: Player): string => {
     if (player.suspensionWeeks > 0) return `Suspended ${player.suspensionWeeks}w`;
     if (player.redCards > 0) return `${player.redCards} red card${player.redCards === 1 ? '' : 's'}`;
-    if (player.yellowCards > 0) return `${player.yellowCards} yellow card${player.yellowCards === 1 ? '' : 's'}`;
+    if (player.yellowCards > 0) return `${player.yellowCards} yellow card${player.yellowCards === 1 ? '' : 's'} · ${5 - (player.yellowCards % 5)} to ban`;
     return 'No cards';
   };
   return (

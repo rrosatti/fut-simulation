@@ -202,6 +202,38 @@ describe('applyMatchDiscipline', () => {
     const updated = applyMatchDiscipline(players, [result], clubs);
     expect(updated.find((candidate) => candidate.id === 'dismissed')).toMatchObject({ yellowCards: 0, redCards: 1, suspensionWeeks: 2 });
   });
+
+  it('suspends a player after five season yellow cards and resets the accumulation counter', () => {
+    const players = [player('booked', 'home', 'CB', 80, { yellowCards: 4 })];
+    const firstResult: MatchResult = {
+      ...createResult(0, 0),
+      events: [createEvent('yellow-1', 'yellow-card', 'booked', 20)]
+    };
+    const firstSuspension = applyMatchDiscipline(players, [firstResult], clubs);
+    expect(firstSuspension.find((candidate) => candidate.id === 'booked')).toMatchObject({ yellowCards: 5, suspensionWeeks: 1 });
+
+    const servedSuspension = { ...firstSuspension[0], suspensionWeeks: 0 };
+    const secondResult: MatchResult = {
+      ...createResult(0, 0),
+      events: [createEvent('yellow-2', 'yellow-card', 'booked', 20)]
+    };
+    const afterSuspension = applyMatchDiscipline([servedSuspension], [secondResult], clubs);
+    expect(afterSuspension.find((candidate) => candidate.id === 'booked')).toMatchObject({ yellowCards: 6, suspensionWeeks: 0 });
+
+    const nextFourResults: MatchResult[] = Array.from({ length: 4 }, (_, index): MatchResult => ({
+      ...createResult(0, 0),
+      events: [createEvent(`yellow-${index + 3}`, 'yellow-card', 'booked', 20)]
+    }));
+    const secondSuspension = applyMatchDiscipline(afterSuspension, nextFourResults, clubs);
+    expect(secondSuspension.find((candidate) => candidate.id === 'booked')).toMatchObject({ yellowCards: 10, suspensionWeeks: 1 });
+  });
+
+  it('applies yellow-card suspensions to legacy results without events', () => {
+    const players = [player('booked-defender', 'home', 'CB', 80, { yellowCards: 4 })];
+    const result: MatchResult = { ...createResult(0, 0), homeYellowCards: 1 };
+    const updated = applyMatchDiscipline(players, [result], clubs);
+    expect(updated.find((candidate) => candidate.id === 'booked-defender')).toMatchObject({ yellowCards: 5, suspensionWeeks: 1 });
+  });
 });
 
 describe('applyMatchCondition', () => {
