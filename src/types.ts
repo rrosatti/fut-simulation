@@ -106,7 +106,14 @@ export interface FinanceTransaction {
   balanceAfter: number;
 }
 
+export interface SponsorContract {
+  company: string;
+  placement: 'Shirt' | 'Stadium boards' | 'Matchday';
+  payment: number;
+}
+
 export interface ClubEconomy {
+  sponsors?: SponsorContract[];
   budget: number;
   stadiumCapacity: number;
   ticketPrice: number;

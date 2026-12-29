@@ -1,3 +1,4 @@
+import { advertisingEntries, sponsorOffers } from '../engine/finance';
 import { CircleDollarSign, History, Landmark, Megaphone, Ticket, TrendingUp } from 'lucide-react';
 import type { BoardObjective, Club, ClubEconomy, Coach, FinanceTransaction, Player, Scout, SeasonSummary } from '../types';
 import { formatMoneyMillions } from '../format';
@@ -7,6 +8,7 @@ import '../finance.css';
 interface FinancePanelProps {
   club: Club;
   remainingMatches: number;
+  onSignSponsor: (offer: ReturnType<typeof sponsorOffers>[number]) => void;
   players: Player[];
   coach: Coach;
   scouts: Scout[];
@@ -19,7 +21,7 @@ interface FinancePanelProps {
   onUpgradeStadium: () => void;
 }
 
-export function FinancePanel({ club, remainingMatches, players, coach, scouts, economy, boardConfidence, boardObjectives, lastSeasonSummary, transactions = [], onTicketPriceChange, onUpgradeStadium }: FinancePanelProps): JSX.Element {
+export function FinancePanel({ club, onSignSponsor, remainingMatches, players, coach, scouts, economy, boardConfidence, boardObjectives, lastSeasonSummary, transactions = [], onTicketPriceChange, onUpgradeStadium }: FinancePanelProps): JSX.Element {
   const playerWages = players.reduce((total, player) => total + player.salary, 0);
   const coachWages = coach.salary;
   const scoutWages = scouts.reduce((total, scout) => total + scout.salary, 0);
@@ -27,7 +29,8 @@ export function FinancePanel({ club, remainingMatches, players, coach, scouts, e
   const attendance = Math.round(economy.stadiumCapacity * 0.78);
   const ticketRevenue = attendance * economy.ticketPrice / 1000000;
   const upgradeCost = economy.stadiumCapacity * 0.15 / 1000;
-  const projectedBalance = economy.budget + ticketRevenue * remainingMatches + economy.advertisingRevenue * remainingMatches - weeklyWages * remainingMatches;
+  const advertisingIncome = advertisingEntries(economy).reduce((sum, entry) => sum + entry.amount, 0);
+  const projectedBalance = economy.budget + ticketRevenue * remainingMatches + advertisingIncome * remainingMatches - weeklyWages * remainingMatches;
   const transactionHistory = [...transactions].reverse().slice(0, 20);
 
   return (
@@ -57,8 +60,8 @@ export function FinancePanel({ club, remainingMatches, players, coach, scouts, e
         </div>
         <div className="finance-card">
           <Megaphone size={18} /><span>Advertising income</span>
-          <strong>{formatMoneyMillions(economy.advertisingRevenue)}</strong>
-          <small>Matchday sponsor and stadium boards</small>
+          <strong>{formatMoneyMillions(advertisingIncome)}</strong>
+          <small>Per league matchday, including signed contracts</small>
         </div>
         <div className="finance-card">
           <Landmark size={18} /><span>Stadium capacity</span>
@@ -72,6 +75,25 @@ export function FinancePanel({ club, remainingMatches, players, coach, scouts, e
           <small>+15% capacity estimate</small>
         </div>
       </div>
+      <section className="dash-card finance-breakdown">
+        <p className="eyebrow">Sponsorships · expire at season end</p>
+        <h2>Advertising contracts</h2>
+        <div className="finance-grid">
+          {sponsorOffers(club.level).map((offer) => {
+            const active = economy.sponsors?.find((contract) => contract.placement === offer.placement);
+            const contract = active ?? offer;
+            return <div className="finance-card" key={offer.placement}>
+              <span>{contract.placement}</span>
+              <strong>{contract.company}</strong>
+              <small>{formatMoneyMillions(contract.payment)} per league matchday</small>
+              <small>{formatMoneyMillions(contract.payment * remainingMatches)} remaining this season</small>
+              {active ? <b>Signed</b> : remainingMatches > 0
+                ? <button className="upgrade-button" onClick={() => onSignSponsor(offer)}>Sign {offer.company}</button>
+                : <small>Offers reopen next season</small>}
+            </div>;
+          })}
+        </div>
+      </section>
       <div className="dash-card finance-breakdown">
         <div className="card-head">
           <div>
@@ -82,7 +104,7 @@ export function FinancePanel({ club, remainingMatches, players, coach, scouts, e
         </div>
         <div className="finance-lines">
           <div><span>Matchday ticket income</span><b className="positive">+{formatMoneyMillions(ticketRevenue * remainingMatches)}</b></div>
-          <div><span>Advertising income</span><b className="positive">+{formatMoneyMillions(economy.advertisingRevenue * remainingMatches)}</b></div>
+          <div><span>Advertising income</span><b className="positive">+{formatMoneyMillions(advertisingIncome * remainingMatches)}</b></div>
           <div><span>Player, coach, and scout wages</span><b className="negative">-{formatMoneyMillions(weeklyWages * remainingMatches)}</b></div>
           <div><span>Projected operating balance</span><b>{formatMoneyMillions(projectedBalance)}</b></div>
         </div>

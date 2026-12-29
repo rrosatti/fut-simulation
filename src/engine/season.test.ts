@@ -1,3 +1,4 @@
+import { signSponsor, sponsorOffers } from './finance';
 import { describe, expect, it } from 'vitest';
 import { advanceMatchday, resetPlayersForNewSeason } from './season';
 import { resolveEffectiveXI } from './formations';
@@ -51,6 +52,24 @@ it('plays three midweek rounds without advancing league standings or duplicating
   expect(advanceMatchday(save, clubs).save.trophyHistory).toContainEqual({
     season: save.season, competition: 'Domestic Cup', clubId: save.cupMatches.find((match) => match.round === 'Final')!.winnerClubId
   });
+});
+
+it('pays saved sponsor contracts once per league day and clears them on rollover', () => {
+  const career = createTestCareer();
+  const offers = sponsorOffers(80);
+  const economy = offers.reduce(signSponsor, career.economy);
+  expect(signSponsor(economy, offers[0])).toBe(economy);
+  let save = { ...career, economy };
+  for (let turn = 0; turn < 14; turn += 1) {
+    save = advanceMatchday(JSON.parse(JSON.stringify(save)), clubs).save;
+  }
+  expect(save.season).toBe('2026/27');
+  expect(save.economy.sponsors).toEqual([]);
+  for (const offer of offers) {
+    const payments = save.transactions.filter((entry) => entry.description.startsWith(offer.company));
+    expect(payments).toHaveLength(10);
+    expect(payments.every((entry) => entry.amount === offer.payment)).toBe(true);
+  }
 });
 
 describe('resetPlayersForNewSeason', () => {
