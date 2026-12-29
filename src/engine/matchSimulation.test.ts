@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mergeMatchSegments, simulateMatch, simulateMatchSegment } from './matchSimulation';
+import { createTestPlayer } from '../testing/factories';
 import type { Club, MatchSegment, Player } from '../types';
 
 const home: Club = { id: 'home', name: 'Home FC', country: 'England', division: 1, level: 70, color: '#fff', stadium: 'Home Park', capacity: 1000, budget: 10, short: 'HOM' };
@@ -51,6 +52,22 @@ describe('simulateMatchSegment', () => {
     expect(segment.endMinute).toBe(45);
     expect(segment.homeRedCards).toBe(0);
     expect(segment.awayRedCards).toBe(0);
+  });
+
+  it('credits goals to scorers and assists without using goalkeepers', () => {
+    const eventPlayers = [
+      createTestPlayer('home-goalkeeper', 'home', 'GK', 99),
+      createTestPlayer('home-forward', 'home', 'FW', 90),
+      createTestPlayer('home-winger', 'home', 'WG', 80),
+      createTestPlayer('away-goalkeeper', 'away', 'GK', 99),
+      createTestPlayer('away-forward', 'away', 'FW', 90)
+    ];
+    const segment = simulateMatchSegment(home, away, eventPlayers, 0, 45, 'Balanced', 'Balanced', false, () => 0);
+    const homeGoals = (segment.events || []).filter((event) => event.type === 'goal' && event.side === 'home');
+
+    expect(homeGoals.length).toBeGreaterThan(0);
+    expect(homeGoals.every((event) => event.playerId === 'home-forward')).toBe(true);
+    expect(homeGoals.every((event) => event.assistPlayerId === 'home-winger')).toBe(true);
   });
 });
 

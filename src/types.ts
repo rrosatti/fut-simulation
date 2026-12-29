@@ -278,6 +278,8 @@ export interface MatchEvent {
   clubName: string;
   playerId?: string;
   playerName?: string;
+  assistPlayerId?: string;
+  assistPlayerName?: string;
   homeScore: number;
   awayScore: number;
 }

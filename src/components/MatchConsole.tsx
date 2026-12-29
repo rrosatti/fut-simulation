@@ -22,6 +22,13 @@ interface MatchConsoleProps {
 
 const PAUSE_MINUTES = [0, 45, 75, 90];
 
+const countPlayerEvents = (
+  events: MatchSegment['events'],
+  playerId: string,
+  type: 'goal' | 'yellow-card' | 'red-card',
+  property: 'playerId' | 'assistPlayerId' = 'playerId'
+): number => (events || []).filter((event) => event.type === type && event[property] === playerId).length;
+
 export function MatchConsole({ home, away, players, homeXI, awayXI, homeTactic, awayTactic, managedClubId, onClose, onComplete }: MatchConsoleProps): JSX.Element {
   const [minute, setMinute] = useState(0);
   const [segments, setSegments] = useState<MatchSegment[]>([]);
@@ -53,6 +60,44 @@ export function MatchConsole({ home, away, players, homeXI, awayXI, homeTactic, 
   const managedSubstitutionCount = substitutions.filter((substitution) => substitution.clubId === managedClubId).length;
   const canSubstitute = minute > 0 && minute < 90 && managedSubstitutionCount < MAX_SUBSTITUTIONS;
   const substitutionReady = Boolean(outgoingPlayer && incomingPlayerId && outgoingPlayerId !== incomingPlayerId);
+  const playerStats = players
+    .filter((player) => player.clubId === managedClubId)
+    .map((player) => {
+      const sentOffEvent = matchEvents.find((event) => event.type === 'red-card' && event.playerId === player.id);
+      const playerSubstitution = substitutions.find((substitution) => substitution.clubId === managedClubId && (substitution.outgoingPlayerId === player.id || substitution.incomingPlayerId === player.id));
+      const minutes = sentOffEvent
+        ? sentOffEvent.minute
+        : playerSubstitution?.outgoingPlayerId === player.id
+          ? playerSubstitution.minute
+          : playerSubstitution?.incomingPlayerId === player.id
+            ? Math.max(0, minute - playerSubstitution.minute)
+            : currentLineup.includes(player.id)
+              ? minute
+              : 0;
+      const status = sentOffEvent
+        ? 'Sent off'
+        : playerSubstitution?.outgoingPlayerId === player.id
+          ? 'Subbed off'
+          : currentLineup.includes(player.id)
+            ? 'On pitch'
+            : player.injured || player.suspensionWeeks > 0
+              ? 'Unavailable'
+              : 'Bench';
+      return {
+        player,
+        minutes,
+        goals: countPlayerEvents(matchEvents, player.id, 'goal'),
+        assists: countPlayerEvents(matchEvents, player.id, 'goal', 'assistPlayerId'),
+        yellowCards: countPlayerEvents(matchEvents, player.id, 'yellow-card'),
+        redCards: countPlayerEvents(matchEvents, player.id, 'red-card'),
+        fitness: Math.max(50, Math.round(player.condition - minutes * 0.1)),
+        status
+      };
+    })
+    .sort((first, second) => {
+      const rank = (status: string): number => status === 'On pitch' ? 0 : status === 'Bench' ? 1 : status === 'Subbed off' ? 2 : status === 'Sent off' ? 3 : 4;
+      return rank(first.status) - rank(second.status) || second.player.level - first.player.level;
+    });
 
   const selectOutgoing = (player: Player): void => {
     setOutgoingPlayerId(player.id);
@@ -138,6 +183,36 @@ export function MatchConsole({ home, away, players, homeXI, awayXI, homeTactic, 
           <div><ClubBadge club={away} /><strong>{away.short}</strong></div>
         </div>
 
+        <div className="console-player-stats">
+          <div className="substitution-head">
+            <div>
+              <p className="eyebrow">Player stats · {managedClubId === home.id ? home.short : away.short}</p>
+              <h3>Live match tracker</h3>
+            </div>
+            <span>{minute}'</span>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Player</th><th>Pos</th><th>Min</th><th>G</th><th>A</th><th>Y</th><th>R</th><th>Fitness</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              {playerStats.map((stat) => (
+                <tr key={stat.player.id} className={`player-status ${stat.status.toLowerCase().replace(' ', '-')}`}>
+                  <td>{stat.player.name}</td>
+                  <td>{stat.player.position}</td>
+                  <td>{stat.minutes}'</td>
+                  <td>{stat.goals}</td>
+                  <td>{stat.assists}</td>
+                  <td>{stat.yellowCards}</td>
+                  <td>{stat.redCards}</td>
+                  <td>{stat.fitness}%</td>
+                  <td>{stat.status}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
         {minute > 0 && minute < 90 && (
           <div className="console-substitution">
             <div className="substitution-head">
@@ -179,7 +254,7 @@ export function MatchConsole({ home, away, players, homeXI, awayXI, homeTactic, 
             {matchEvents.map((event) => {
               const club = event.side === 'home' ? home : away;
               const label = event.type === 'goal'
-                ? `Goal · ${event.homeScore}-${event.awayScore}`
+                ? `Goal · ${event.homeScore}-${event.awayScore}${event.assistPlayerName ? ` · assist ${event.assistPlayerName}` : ''}`
                 : event.type === 'yellow-card'
                   ? 'Yellow card'
                   : 'Red card';

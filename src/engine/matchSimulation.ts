@@ -47,7 +47,14 @@ const eventPlayer = (players: Player[], clubId: string, type: MatchEventType): P
   const preferred = participants
     .filter((player) => preferredPositions.includes(player.position))
     .sort((first, second) => second.level - first.level);
-  return preferred[0] || participants[0];
+  return type === 'goal' ? preferred[0] : preferred[0] || participants[0];
+};
+
+const assistPlayer = (players: Player[], clubId: string, scorerId?: string): Player | undefined => {
+  const candidates = players
+    .filter((player) => player.clubId === clubId && player.id !== scorerId && player.position === 'WG')
+    .sort((first, second) => second.level - first.level);
+  return candidates[0];
 };
 
 const buildMatchEvents = (
@@ -65,6 +72,7 @@ const buildMatchEvents = (
       if (pendingEvent.type === 'goal' && pendingEvent.side === 'away') awayScore += 1;
       const club = pendingEvent.side === 'home' ? home : away;
       const player = eventPlayer(players, club.id, pendingEvent.type);
+      const assist = pendingEvent.type === 'goal' ? assistPlayer(players, club.id, player?.id) : undefined;
       return {
         id: `event-${pendingEvent.minute}-${pendingEvent.side}-${pendingEvent.type}-${index}`,
         minute: pendingEvent.minute,
@@ -74,6 +82,8 @@ const buildMatchEvents = (
         clubName: club.name,
         playerId: player?.id,
         playerName: player?.name,
+        assistPlayerId: assist?.id,
+        assistPlayerName: assist?.name,
         homeScore,
         awayScore
       };

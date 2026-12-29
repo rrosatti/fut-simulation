@@ -7,6 +7,17 @@
 .console-scoreboard > div { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .console-scoreboard strong { font: 600 15px 'Space Grotesk'; }
 .console-scoreboard b { font: 600 30px 'Space Grotesk'; }
+.console-player-stats { padding: 16px 24px 18px; border-bottom: 1px solid #edf0ec; }
+.console-player-stats table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.console-player-stats th { padding: 8px 6px; color: #89918b; font: 10px 'DM Mono'; text-align: right; border-bottom: 1px solid #edf0ec; }
+.console-player-stats th:first-child, .console-player-stats td:first-child { text-align: left; }
+.console-player-stats td { padding: 8px 6px; color: #59625b; text-align: right; border-bottom: 1px solid #f5f6f4; }
+.console-player-stats td:first-child { color: #252a26; font-weight: 600; }
+.console-player-stats tr:last-child td { border-bottom: 0; }
+.player-status.on-pitch td:last-child { color: #327353; font-weight: 700; }
+.player-status.bench td:last-child { color: #606960; }
+.player-status.subbed-off td:last-child { color: #8a6d1f; font-weight: 700; }
+.player-status.sent-off td:last-child, .player-status.unavailable td:last-child { color: #c44755; font-weight: 700; }
 .console-substitution { padding: 20px 24px; border-bottom: 1px solid #edf0ec; }
 .substitution-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 .substitution-head h3 { margin: 5px 0 0; font: 600 18px 'Space Grotesk'; }
