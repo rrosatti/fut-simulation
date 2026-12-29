@@ -31,7 +31,7 @@ export function simulateCupRound(matches: CupMatch[], clubs: Club[]): CupMatch[]
     match.awayGoals = settled.awayGoals;
     match.homePenalties = settled.homePenalties;
     match.awayPenalties = settled.awayPenalties;
-    match.winnerClubId = settled.winnerClubId;
+    match.winnerClubId = settled.winnerClubId ?? (result.homeGoals > result.awayGoals ? home.id : away.id);
     match.status = 'played';
   });
   const winner = (id: string): string | undefined => next.find((match) => match.id === id)?.winnerClubId;
