@@ -23,6 +23,7 @@ export interface CareerSave {
   leagueTable: LeagueRow[];
   offers: TransferOffer[];
   currentMatchday: number;
+  pendingCupRound?: CupRound;
   currentDate: string;
   cupMatches: CupMatch[];
   economy: ClubEconomy;

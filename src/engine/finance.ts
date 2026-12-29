@@ -42,7 +42,7 @@ export function hasMatchdayFinance(transactions: FinanceTransaction[], date: str
   return transactions.some((transaction) => transaction.date === date && ['tickets', 'advertising', 'wages'].includes(transaction.category));
 }
 
-export function applyMatchdayFinance(save: MatchdayFinanceInput, hasManagedMatch: boolean): MatchdayFinanceResult {
+export function applyMatchdayFinance(save: MatchdayFinanceInput, hasManagedMatch: boolean, midweek = false): MatchdayFinanceResult {
   if (hasMatchdayFinance(save.transactions, save.currentDate)) {
     return { economy: save.economy, transactions: save.transactions };
   }
@@ -56,6 +56,6 @@ export function applyMatchdayFinance(save: MatchdayFinanceInput, hasManagedMatch
     { description: 'Advertising and sponsorship income', category: 'advertising' as const, amount: Math.round(advertisingIncome * 100) / 100 },
     { description: 'Weekly player, coach, and scout wages', category: 'wages' as const, amount: -Math.round(wageCost * 100) / 100 }
   ];
-  const finance = applyTransactions(save.transactions, save.economy.budget, save.season, save.currentDate, financeEntries);
+  const finance = applyTransactions(save.transactions, save.economy.budget, save.season, save.currentDate, midweek ? financeEntries.filter((entry) => entry.category === "tickets") : financeEntries);
   return { economy: { ...save.economy, budget: finance.balance }, transactions: finance.transactions };
 }

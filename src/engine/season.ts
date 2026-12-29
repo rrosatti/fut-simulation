@@ -1,3 +1,4 @@
+import { cupAfterMatchday, simulateCupRound } from './cupSimulation';
 import { applyMatchToTable } from './leagueTable';
 import { simulateMatch } from './matchSimulation';
 import { generateLeagueFixtures } from './fixtureGenerator';
@@ -157,7 +158,11 @@ function resolveSeason(save: CareerSave, clubs: Club[]): { divisions: Record<str
 }
 
 export function advanceMatchday(save: CareerSave, clubs: Club[], manualResult?: MatchResult): AdvanceMatchdayResult {
-  const fixtures = save.fixtures.filter((fixture) => fixture.matchday === save.currentMatchday && !fixture.played);
+  const cup = save.pendingCupRound;
+  const fixtures = cup ? save.cupMatches.flatMap((match) =>
+    match.round === cup && match.status === 'scheduled' && match.homeClubId && match.awayClubId
+      ? [{ id: match.id, homeClubId: match.homeClubId, awayClubId: match.awayClubId }] : []
+  ) : save.fixtures.filter((fixture) => fixture.matchday === save.currentMatchday && !fixture.played);
   if (fixtures.length === 0) {
     const resetTable = save.leagueTable.map((row, index) => ({ ...row, pos: index + 1, played: 0, won: 0, drawn: 0, lost: 0, points: 0, gd: 0 }));
     const nextYear = Number(save.currentDate.slice(0, 4)) + 1;
@@ -197,27 +202,33 @@ export function advanceMatchday(save: CareerSave, clubs: Club[], manualResult?: 
     const home = clubs.find((club) => club.id === fixture.homeClubId)!;
     const away = clubs.find((club) => club.id === fixture.awayClubId)!;
     if (manualFixture && manualResult && fixture.id === manualFixture.id) {
-      return { ...manualResult, matchday: save.currentMatchday, competition: manualResult.competition || 'League' };
+      return { ...manualResult, matchday: save.currentMatchday, competition: cup ? 'Domestic Cup' : 'League' };
     }
-    return { ...simulateMatch(home, away, matchPlayers, home.id === save.clubId ? save.tacticalStyle : 'Balanced', away.id === save.clubId ? save.tacticalStyle : 'Balanced', matchLineups), matchday: save.currentMatchday, competition: 'League' };
+    return { ...simulateMatch(home, away, matchPlayers, home.id === save.clubId ? save.tacticalStyle : 'Balanced', away.id === save.clubId ? save.tacticalStyle : 'Balanced', matchLineups), matchday: save.currentMatchday, competition: cup ? 'Domestic Cup' : 'League' };
   });
-  const leagueTable = results.reduce((table, result) => applyMatchToTable(table, result), save.leagueTable);
-  const playedFixtures = save.fixtures.map((fixture) => {
+  const cupMatches = cup ? simulateCupRound(save.cupMatches, clubs, (home, away) =>
+    results.find((result) => result.homeClub === home.name && result.awayClub === away.name)!
+  ) : save.cupMatches;
+  const pendingCupRound = cup ? undefined : cupAfterMatchday(cupMatches, save.currentMatchday);
+  const leagueTable = cup ? save.leagueTable : results.reduce((table, result) => applyMatchToTable(table, result), save.leagueTable);
+  const playedFixtures = cup ? save.fixtures : save.fixtures.map((fixture) => {
+    if (fixture.matchday !== save.currentMatchday) return fixture;
     const result = results.find((candidate) => candidate.homeClub === clubs.find((club) => club.id === fixture.homeClubId)?.name && candidate.awayClub === clubs.find((club) => club.id === fixture.awayClubId)?.name);
     return result ? { ...fixture, played: true, result } : fixture;
   });
   const conditionedPlayers = applyMatchCondition(save.players, results, clubs, effectiveXIs);
-  const servedSuspensions = conditionedPlayers.map((player) => ({ ...player, suspensionWeeks: Math.max(0, player.suspensionWeeks - 1) }));
-  const playerStats = applyTraining(save, applyMatchMorale(applyMatchDiscipline(applyMatchPlayerStats(servedSuspensions, results, clubs, effectiveXIs), results, clubs), results, clubs));
+  const servedSuspensions = conditionedPlayers.map((player) => ({ ...player, suspensionWeeks: Math.max(0, player.suspensionWeeks - (activeClubIds.has(player.clubId) ? 1 : 0)) }));
+  const matchStats = applyMatchMorale(applyMatchDiscipline(applyMatchPlayerStats(servedSuspensions, results, clubs, effectiveXIs), results, clubs), results, clubs);
+  const playerStats = cup ? matchStats : applyTraining(save, matchStats);
   const date = new Date(`${save.currentDate}T12:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + 7);
+  date.setUTCDate(date.getUTCDate() + (cup ? 3 : pendingCupRound ? 4 : 7));
   const nextDate = date.toISOString().slice(0, 10);
   const managedResult = results.find((result) => result.homeClub === clubs.find((club) => club.id === save.clubId)?.name || result.awayClub === clubs.find((club) => club.id === save.clubId)?.name);
-  const finance = applyMatchdayFinance(save, Boolean(managedResult));
+  const finance = applyMatchdayFinance(save, cup ? managedResult?.homeClub === clubs.find((club) => club.id === save.clubId)?.name : Boolean(managedResult), Boolean(cup));
   const economy = finance.economy;
 
   return {
-    save: { ...save, currentMatchday: save.currentMatchday + 1, currentDate: nextDate, transferWindow: isTransferWindowOpen(nextDate) ? 'open' : 'closed', economy, transactions: finance.transactions, leagueTable, fixtures: playedFixtures, players: processLoanReturns(playerStats, nextDate), matchHistory: [...save.matchHistory, ...results] },
+    save: { ...save, cupMatches, pendingCupRound, currentMatchday: save.currentMatchday + (pendingCupRound ? 0 : 1), currentDate: nextDate, transferWindow: isTransferWindowOpen(nextDate) ? 'open' : 'closed', economy, transactions: finance.transactions, leagueTable, fixtures: playedFixtures, players: processLoanReturns(playerStats, nextDate), matchHistory: [...save.matchHistory, ...results] },
     results
   };
 }

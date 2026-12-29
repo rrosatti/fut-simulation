@@ -23,6 +23,36 @@ const createTestCareer = (clubId = clubs[0].id) => createCareer({
   players: seedPlayers
 });
 
+it('plays three midweek rounds without advancing league standings or duplicating weekly wages', () => {
+  const challenger = createCupBracket(clubs)[0].homeClubId!;
+  let save = createTestCareer(challenger);
+  const days: number[] = [];
+  for (let turn = 0; turn < 13; turn += 1) {
+    const match = save.pendingCupRound === 'Quarter-final' ? save.cupMatches[0] : undefined;
+    const manual = match && {
+      homeClub: clubs.find((club) => club.id === match.homeClubId)!.name,
+      awayClub: clubs.find((club) => club.id === match.awayClubId)!.name,
+      homeGoals: 3, awayGoals: 0, homeShots: 6, awayShots: 1, possession: [55, 45] as [number, number]
+    };
+    const advanced = advanceMatchday(save, clubs, manual);
+    if (save.pendingCupRound) {
+      days.push(save.currentMatchday);
+      expect(new Date(save.currentDate).getUTCDay()).toBe(3);
+      expect(advanced.save.leagueTable).toEqual(save.leagueTable);
+      expect(advanced.save.fixtures).toEqual(save.fixtures);
+      expect(advanced.results.every((result) => result.competition === 'Domestic Cup')).toBe(true);
+      if (manual) expect(advanced.save.cupMatches[0].winnerClubId).toBe(challenger);
+    }
+    save = advanced.save;
+  }
+  expect(days).toEqual([3, 6, 9]);
+  expect(save.transactions.filter((entry) => entry.category === 'wages')).toHaveLength(10);
+  expect(save.leagueTable.every((row) => row.played === 10)).toBe(true);
+  expect(advanceMatchday(save, clubs).save.trophyHistory).toContainEqual({
+    season: save.season, competition: 'Domestic Cup', clubId: save.cupMatches.find((match) => match.round === 'Final')!.winnerClubId
+  });
+});
+
 describe('resetPlayersForNewSeason', () => {
   it('archives season stats into history and resets current-season counters', () => {
     const save = createTestCareer();

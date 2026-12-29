@@ -1,4 +1,4 @@
-import { ArrowRight, Trophy } from 'lucide-react';
+import { Trophy } from 'lucide-react';
 import { ClubBadge } from './ClubBadge';
 import type { Club, CupMatch } from '../types';
 import '../cup.css';
@@ -6,10 +6,9 @@ import '../cup.css';
 interface CupBracketProps {
   matches: CupMatch[];
   clubs: Club[];
-  onSimulate: () => void;
 }
 
-export function CupBracket({ matches, clubs, onSimulate }: CupBracketProps): JSX.Element {
+export function CupBracket({ matches, clubs }: CupBracketProps): JSX.Element {
   const label = (clubId?: string, fallback?: string): JSX.Element => {
     const club = clubs.find((item) => item.id === clubId);
     return club
@@ -37,7 +36,7 @@ export function CupBracket({ matches, clubs, onSimulate }: CupBracketProps): JSX
           <p className="eyebrow">Domestic cup · knockout draw</p>
           <h2><Trophy size={18} /> Cup bracket</h2>
         </div>
-        <button className="advance-button" onClick={onSimulate}>Simulate cup round <ArrowRight size={15} /></button>
+        <span>Midweek after league days 3, 6 and 9</span>
       </div>
       <div className="cup-rounds">
         {(['Quarter-final', 'Semi-final', 'Final'] as const).map((round) => (

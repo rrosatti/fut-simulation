@@ -18,14 +18,19 @@ export function settlePenaltyShootout(match: CupMatch, home: Club, away: Club): 
   };
 }
 
-export function simulateCupRound(matches: CupMatch[], clubs: Club[]): CupMatch[] {
+export function cupAfterMatchday(matches: CupMatch[], day: number) {
+  const round = rounds.find((candidate) => matches.some((match) => match.round === candidate && match.status === 'scheduled' && match.homeClubId && match.awayClubId));
+  return round && day >= (rounds.indexOf(round) + 1) * 3 ? round : undefined;
+}
+
+export function simulateCupRound(matches: CupMatch[], clubs: Club[], play = (home: Club, away: Club) => simulateMatch(home, away)): CupMatch[] {
   const round = rounds.find((candidate) => matches.some((match) => match.round === candidate && match.status === 'scheduled' && match.homeClubId && match.awayClubId));
   if (!round) return matches;
   const next = matches.map((match) => ({ ...match }));
   next.filter((match) => match.round === round && match.status === 'scheduled' && match.homeClubId && match.awayClubId).forEach((match) => {
     const home = clubs.find((club) => club.id === match.homeClubId)!;
     const away = clubs.find((club) => club.id === match.awayClubId)!;
-    const result = simulateMatch(home, away);
+    const result = play(home, away);
     const settled = settlePenaltyShootout({ ...match, homeGoals: result.homeGoals, awayGoals: result.awayGoals }, home, away);
     match.homeGoals = settled.homeGoals;
     match.awayGoals = settled.awayGoals;
