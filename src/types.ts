@@ -36,6 +36,7 @@ export interface CareerSave {
   boardConfidence: number;
   boardObjectives: BoardObjective[];
   clubDivisions: Record<string, number>;
+  clubLevels: Record<string, number>;
   lastSeasonSummary?: SeasonSummary;
   fixtures: Fixture[];
   players: Player[];

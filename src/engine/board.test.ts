@@ -27,14 +27,21 @@ describe('createBoardObjectives', () => {
     const pointsObjective = createBoardObjectives().find((objective) => objective.id === 'league-points');
     expect(pointsObjective).toMatchObject({ target: 18, description: 'Reach 18 league points.' });
   });
+
+  it('scales objectives to the club level', () => {
+    const elite = createBoardObjectives(80);
+    const developing = createBoardObjectives(55);
+    expect(elite.map((objective) => objective.target)).toEqual([2, 24, 3]);
+    expect(developing.map((objective) => objective.target)).toEqual([6, 12, 1]);
+  });
 });
 
 describe('refreshBoard', () => {
   it('completes the points objective once the target is reached', () => {
     const save = createTestCareer();
-    const table = save.leagueTable.map((row) => row.club === clubs[0].name ? { ...row, points: 18 } : row);
+    const table = save.leagueTable.map((row) => row.club === clubs[0].name ? { ...row, points: 24 } : row);
     const refreshed = refreshBoard({ ...save, leagueTable: table }, clubs[0]);
     const pointsObjective = refreshed.boardObjectives.find((objective) => objective.id === 'league-points');
-    expect(pointsObjective).toMatchObject({ current: 18, completed: true });
+    expect(pointsObjective).toMatchObject({ current: 24, completed: true });
   });
 });

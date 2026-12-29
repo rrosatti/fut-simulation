@@ -1,10 +1,15 @@
 import type { BoardObjective, CareerSave, Club } from '../types';
 
-export function createBoardObjectives(): BoardObjective[] {
+export function createBoardObjectives(clubLevel = 65): BoardObjective[] {
+  const elite = clubLevel >= 75;
+  const ambitious = clubLevel >= 65;
+  const positionTarget = elite ? 2 : ambitious ? 4 : 6;
+  const pointsTarget = elite ? 24 : ambitious ? 18 : 12;
+  const cupTarget = elite ? 3 : ambitious ? 2 : 1;
   return [
-    { id: 'league-position', title: 'League finish', description: 'Finish the season in the top four.', target: 4, current: 20, unit: 'place', completed: false, reward: 8 },
-    { id: 'league-points', title: 'Points target', description: 'Reach 18 league points.', target: 18, current: 0, unit: 'points', completed: false, reward: 5 },
-    { id: 'cup-progress', title: 'Cup progress', description: 'Reach the domestic cup semi-final.', target: 2, current: 0, unit: 'rounds', completed: false, reward: 6 },
+    { id: 'league-position', title: 'League finish', description: `Finish the season in the top ${positionTarget}.`, target: positionTarget, current: 20, unit: 'place', completed: false, reward: 8 },
+    { id: 'league-points', title: 'Points target', description: `Reach ${pointsTarget} league points.`, target: pointsTarget, current: 0, unit: 'points', completed: false, reward: 5 },
+    { id: 'cup-progress', title: 'Cup progress', description: cupTarget === 3 ? 'Win the domestic cup.' : cupTarget === 2 ? 'Reach the domestic cup semi-final.' : 'Reach the domestic cup quarter-final.', target: cupTarget, current: 0, unit: 'rounds', completed: false, reward: 6 },
   ];
 }
 

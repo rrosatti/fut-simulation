@@ -10,10 +10,10 @@ import { seedScouts } from '../data/scouts';
 import { createCupBracket } from './cup';
 import { generateLeagueFixtures } from './fixtureGenerator';
 
-const createTestCareer = () => createCareer({
+const createTestCareer = (clubId = clubs[0].id) => createCareer({
   name: 'Test career',
   manager: 'Tester',
-  clubId: clubs[0].id,
+  clubId,
   leagueTable: seedLeagueTable,
   cupMatches: createCupBracket(clubs),
   economy: { budget: 10, stadiumCapacity: 1000, ticketPrice: 32, advertisingRevenue: 0.8 },
@@ -71,6 +71,25 @@ describe('advanceMatchday season rollover', () => {
     expect(advanced.save.seasonAwards[0].season).toBe('2025/26');
     expect(advanced.save.seasonAwards[0].goldenBootPlayerId).toBe(withStats[0].id);
     expect(advanced.save.youthAcademy).toHaveLength(save.youthAcademy.length + 3);
+  });
+
+  it('updates club levels from season performance and objectives', () => {
+    const save = createTestCareer(clubs[3].id);
+    const unmetObjectives = save.boardObjectives.map((objective) => ({
+      ...objective,
+      target: objective.id === 'league-position' ? 0 : 99,
+      current: 0,
+      completed: false
+    }));
+    const table = save.leagueTable.map((row, index) => index === 3
+      ? { ...row, pos: 6, points: 0 }
+      : { ...row, points: [18, 15, 12, 9, 6][index < 3 ? index : index - 1] });
+    const advanced = advanceMatchday({ ...save, boardObjectives: unmetObjectives, currentMatchday: 99, leagueTable: table }, clubs);
+
+    expect(advanced.seasonEnded).toBe(true);
+    expect(advanced.save.clubLevels[clubs[3].id]).toBe(61);
+    expect(advanced.save.clubLevels[clubs[5].id]).toBe(56);
+    expect(advanced.save.boardObjectives.map((objective) => objective.target)).toEqual([6, 12, 1]);
   });
 });
 

@@ -8,6 +8,7 @@ import { createYouthAcademy } from './youth';
 import { computeSeasonAwards } from './awards';
 import { AI_FORMATION, EffectiveXIMap, resolveEffectiveXI } from './formations';
 import { applyMatchdayFinance } from './finance';
+import { createBoardObjectives, refreshBoard } from './board';
 import type { CareerSave, Club, MatchResult, SeasonSummary } from '../types';
 
 export interface AdvanceMatchdayResult {
@@ -71,8 +72,24 @@ function applyTraining(save: CareerSave, players: CareerSave['players']): Career
   });
 }
 
-function resolveSeason(save: CareerSave, clubs: Club[]): { divisions: Record<string, number>; summary: SeasonSummary } {
+function resolveSeason(save: CareerSave, clubs: Club[]): { divisions: Record<string, number>; clubLevels: Record<string, number>; summary: SeasonSummary } {
   const ranked = [...save.leagueTable].sort((first, second) => second.points - first.points || second.gd - first.gd);
+  const currentLevels = save.clubLevels || Object.fromEntries(clubs.map((club) => [club.id, club.level]));
+  const expectedRanking = [...clubs]
+    .sort((first, second) => currentLevels[second.id] - currentLevels[first.id])
+    .map((club) => club.id);
+  const clubLevels = Object.fromEntries(clubs.map((club) => {
+    const expectedRank = expectedRanking.indexOf(club.id) + 1;
+    const actualRank = ranked.findIndex((row) => row.club === club.name) + 1;
+    const performanceDelta = expectedRank > actualRank ? 1 : expectedRank < actualRank ? -1 : 0;
+    const completedObjectives = club.id === save.clubId
+      ? save.boardObjectives.filter((objective) => objective.completed).length
+      : 0;
+    const objectiveDelta = club.id === save.clubId
+      ? completedObjectives >= 2 ? 1 : completedObjectives === 0 ? -1 : 0
+      : 0;
+    return [club.id, Math.max(40, Math.min(99, currentLevels[club.id] + performanceDelta + objectiveDelta))];
+  }));
   const divisionOne = clubs.filter((club) => (save.clubDivisions[club.id] || club.division) === 1).map((club) => club.name);
   const divisionTwo = clubs.filter((club) => (save.clubDivisions[club.id] || club.division) === 2).map((club) => club.name);
   const relegationCandidates = ranked.filter((row) => divisionOne.includes(row.club));
@@ -84,7 +101,7 @@ function resolveSeason(save: CareerSave, clubs: Club[]): { divisions: Record<str
   if (relegatedId) divisions[relegatedId] = 2;
   if (promotedId) divisions[promotedId] = 1;
   const managedRow = ranked.find((row) => row.club === clubs.find((club) => club.id === save.clubId)?.name) || save.leagueTable[0];
-  return { divisions, summary: { season: save.season, champion: ranked[0]?.club || 'Unknown', promoted: promotedClub ? [promotedClub] : [], relegated: relegatedClub ? [relegatedClub] : [], managedClubPosition: managedRow?.pos || 0, managedClubPoints: managedRow?.points || 0 } };
+  return { divisions, clubLevels, summary: { season: save.season, champion: ranked[0]?.club || 'Unknown', promoted: promotedClub ? [promotedClub] : [], relegated: relegatedClub ? [relegatedClub] : [], managedClubPosition: managedRow?.pos || 0, managedClubPoints: managedRow?.points || 0 } };
 }
 
 export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchdayResult {
@@ -93,10 +110,12 @@ export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchda
     const resetTable = save.leagueTable.map((row, index) => ({ ...row, pos: index + 1, played: 0, won: 0, drawn: 0, lost: 0, points: 0, gd: 0 }));
     const nextYear = Number(save.currentDate.slice(0, 4)) + 1;
     const nextDate = `${nextYear}-08-16`;
-    const resolution = resolveSeason(save, clubs);
     const managedClub = clubs.find((club) => club.id === save.clubId) || clubs[0];
+    const evaluatedSave = refreshBoard(save, managedClub);
+    const resolution = resolveSeason(evaluatedSave, clubs);
     const awards = computeSeasonAwards(save.players, save.season);
-    return { save: { ...save, season: nextSeasonLabel(save.season), currentMatchday: 1, currentDate: nextDate, transferWindow: isTransferWindowOpen(nextDate) ? 'open' : 'closed', clubDivisions: resolution.divisions, lastSeasonSummary: resolution.summary, leagueTable: resetTable, cupMatches: createCupBracket(clubs), fixtures: generateLeagueFixtures(clubs), players: processLoanReturns(rollContractYears(resetPlayersForNewSeason(save.players, save.season)), nextDate), seasonAwards: [...(save.seasonAwards || []), awards], youthAcademy: [...save.youthAcademy, ...createYouthAcademy(managedClub, nextDate)] }, results: [], seasonEnded: true };
+    const nextManagedLevel = resolution.clubLevels[managedClub.id] || managedClub.level;
+    return { save: { ...evaluatedSave, season: nextSeasonLabel(save.season), currentMatchday: 1, currentDate: nextDate, transferWindow: isTransferWindowOpen(nextDate) ? 'open' : 'closed', clubDivisions: resolution.divisions, clubLevels: resolution.clubLevels, lastSeasonSummary: resolution.summary, leagueTable: resetTable, cupMatches: createCupBracket(clubs), fixtures: generateLeagueFixtures(clubs), players: processLoanReturns(rollContractYears(resetPlayersForNewSeason(save.players, save.season)), nextDate), seasonAwards: [...(save.seasonAwards || []), awards], boardObjectives: createBoardObjectives(nextManagedLevel), youthAcademy: [...save.youthAcademy, ...createYouthAcademy(managedClub, nextDate)] }, results: [], seasonEnded: true };
   }
 
   const activeClubIds = new Set(fixtures.flatMap((fixture) => [fixture.homeClubId, fixture.awayClubId]));
