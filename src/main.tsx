@@ -99,6 +99,7 @@ function App(): JSX.Element {
     const save = saves.find((item) => item.id === saveId);
     if (!save) return;
     if (!isTransferWindowOpen(save.currentDate)) return notify('The transfer window is currently closed.');
+    if (save.economy.budget < player.marketValue) return notify('The club cannot afford this transfer offer.');
     const outcome: TransferOffer['status'] = player.level >= 75 ? 'countered' : player.level % 3 === 0 ? 'rejected' : 'accepted';
     const offer: TransferOffer = { id: `${saveId}-${player.id}-${Date.now()}`, playerId: player.id, fromClubId: save.clubId, toClubId: player.clubId, amount: player.marketValue, status: outcome, createdAt: new Date().toISOString(), type: 'transfer', direction: 'outgoing' };
     const next = saves.map((item) => item.id === saveId ? { ...(outcome === 'accepted' ? recordClubTransaction(item, `Transfer fee: ${player.name}`, 'transfer', -offer.amount) : item), offers: [...item.offers, offer], players: outcome === 'accepted' ? item.players.map((current) => current.id === player.id ? { ...current, clubId: item.clubId } : current) : item.players } : item);
@@ -111,8 +112,10 @@ function App(): JSX.Element {
     if (!save) return;
     if (!isTransferWindowOpen(save.currentDate)) return notify('The transfer window is currently closed.');
     const durationMonths = 6;
+    const loanFee = Math.round(player.salary * durationMonths / 12 * 10) / 10;
+    if (save.economy.budget < loanFee) return notify('The club cannot afford this loan offer.');
     const outcome: TransferOffer['status'] = player.level >= 78 ? 'countered' : player.level % 2 === 0 ? 'accepted' : 'rejected';
-    const offer: TransferOffer = { id: `${saveId}-${player.id}-loan-${Date.now()}`, playerId: player.id, fromClubId: save.clubId, toClubId: player.clubId, amount: Math.round(player.salary * durationMonths / 12 * 10) / 10, status: outcome, createdAt: new Date().toISOString(), type: 'loan', durationMonths, direction: 'outgoing' };
+    const offer: TransferOffer = { id: `${saveId}-${player.id}-loan-${Date.now()}`, playerId: player.id, fromClubId: save.clubId, toClubId: player.clubId, amount: loanFee, status: outcome, createdAt: new Date().toISOString(), type: 'loan', durationMonths, direction: 'outgoing' };
     const loanUntil = new Date(new Date(save.currentDate).setMonth(new Date(save.currentDate).getMonth() + durationMonths)).toISOString().slice(0, 10);
     const next = saves.map((item) => item.id === saveId ? { ...(outcome === 'accepted' ? recordClubTransaction(item, `Loan fee: ${player.name}`, 'loan', -offer.amount) : item), offers: [...item.offers, offer], players: outcome === 'accepted' ? item.players.map((current) => current.id === player.id ? { ...current, clubId: item.clubId, loanedFromClubId: current.clubId, loanUntil } : current) : item.players } : item);
     setSaves(next);
