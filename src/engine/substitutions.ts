@@ -26,8 +26,13 @@ export function selectAutomaticSubstitution(
       .filter((substitution) => substitution.clubId === clubId)
       .map((substitution) => substitution.outgoingPlayerId)
   );
+  const previouslyIncoming = new Set(
+    substitutions
+      .filter((substitution) => substitution.clubId === clubId)
+      .map((substitution) => substitution.incomingPlayerId)
+  );
   const outgoing = onPitch
-    .filter((player) => !previouslyOutgoing.has(player.id))
+    .filter((player) => !previouslyOutgoing.has(player.id) && !previouslyIncoming.has(player.id))
     .sort((first, second) => projectedMatchRating(first, minute) - projectedMatchRating(second, minute))[0];
   if (!outgoing) return null;
 

@@ -55,4 +55,20 @@ describe('selectAutomaticSubstitution', () => {
 
     expect(selectAutomaticSubstitution(players, 'ai', ['forward-one', 'midfielder-one'], 75, substitutions)).toBeNull();
   });
+
+  it('does not replace a player who was already brought on', () => {
+    const players = [
+      createTestPlayer('remaining-starter', 'ai', 'FW', 100),
+      createTestPlayer('first-substitute', 'ai', 'FW', 70),
+      createTestPlayer('second-substitute', 'ai', 'FW', 80)
+    ];
+    const substitutions: MatchSubstitution[] = [{
+      clubId: 'ai',
+      outgoingPlayerId: 'original-starter',
+      incomingPlayerId: 'first-substitute',
+      minute: 45
+    }];
+
+    expect(selectAutomaticSubstitution(players, 'ai', ['remaining-starter', 'first-substitute'], 75, substitutions)).toBeNull();
+  });
 });
