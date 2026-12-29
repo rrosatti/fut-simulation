@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { seedLeagueTable } from './league';
 import { seedPlayers } from './players';
+import { FORMATION_REQUIREMENTS, POSITION_GROUPS_ORDER, autoPickStartingXI, getPlayerGroup } from '../engine/formations';
+import { clubs } from './clubs';
+import type { PositionGroup } from '../engine/formations';
+import type { Formation } from '../types';
 
 describe('fresh career seed data', () => {
   it('starts every club on zero points with no matches played', () => {
@@ -10,5 +14,29 @@ describe('fresh career seed data', () => {
 
   it('starts every player on zero season stats', () => {
     expect(seedPlayers.every((player) => player.goals === 0 && player.assists === 0 && player.appearances === 0 && player.minutesPlayed === 0 && player.cleanSheets === 0 && player.goalsConceded === 0)).toBe(true);
+  });
+
+  it('gives every club a deep squad with unique player records', () => {
+    clubs.forEach((club) => {
+      const squad = seedPlayers.filter((player) => player.clubId === club.id);
+      expect(squad.length).toBeGreaterThanOrEqual(20);
+      expect(squad.length).toBeLessThanOrEqual(25);
+      expect(new Set(squad.map((player) => player.id)).size).toBe(squad.length);
+      expect(new Set(squad.map((player) => player.name)).size).toBe(squad.length);
+    });
+  });
+
+  it('supports a valid starting XI in every formation for every club', () => {
+    (Object.keys(FORMATION_REQUIREMENTS) as Formation[]).forEach((formation) => {
+      clubs.forEach((club) => {
+        const startingXI = autoPickStartingXI(seedPlayers, club.id, formation);
+        const counts = { GK: 0, DEF: 0, MID: 0, ATT: 0 } as Record<PositionGroup, number>;
+        seedPlayers
+          .filter((player) => startingXI.includes(player.id))
+          .forEach((player) => { counts[getPlayerGroup(player)] += 1; });
+        expect(startingXI).toHaveLength(11);
+        POSITION_GROUPS_ORDER.forEach((group) => expect(counts[group]).toBe(FORMATION_REQUIREMENTS[formation][group]));
+      });
+    });
   });
 });
