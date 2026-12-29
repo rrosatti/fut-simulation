@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FORMATION_REQUIREMENTS, POSITION_GROUPS_ORDER, autoPickStartingXI, canAddPlayerToStartingXI, getPlayerGroup, rebuildStartingXI, resolveEffectiveXI } from './formations';
+import { FORMATION_REQUIREMENTS, FORMATION_SLOTS, POSITION_GROUPS_ORDER, autoPickStartingXI, canAddPlayerToStartingXI, getPlayerGroup, playerRating, rebuildStartingXI, resolveEffectiveXI, resolveStartingSlots } from './formations';
 import { createTestPlayer } from '../testing/factories';
 import { clubs } from '../data/clubs';
 import { seedPlayers } from '../data/players';
@@ -14,10 +14,17 @@ describe('formation requirements', () => {
       expect(total).toBe(11);
     });
   });
+
+  it('defines an exact ordered position for every formation slot', () => {
+    expect(FORMATION_SLOTS['4-3-3'].map((slot) => slot.position)).toEqual(['GK', 'LB', 'CB', 'CB', 'RB', 'DM', 'MD', 'MD', 'WG', 'FW', 'WG']);
+    expect(FORMATION_SLOTS['4-4-2'].map((slot) => slot.position)).toEqual(['GK', 'LB', 'CB', 'CB', 'RB', 'DM', 'MD', 'MD', 'MD', 'FW', 'FW']);
+    expect(FORMATION_SLOTS['3-5-2'].map((slot) => slot.position)).toEqual(['GK', 'CB', 'CB', 'CB', 'LB', 'DM', 'MD', 'MD', 'RB', 'FW', 'FW']);
+    expect(FORMATION_SLOTS['4-2-3-1'].map((slot) => slot.position)).toEqual(['GK', 'LB', 'CB', 'CB', 'RB', 'DM', 'DM', 'WG', 'MD', 'WG', 'FW']);
+  });
 });
 
 describe('canAddPlayerToStartingXI', () => {
-  it('blocks adding a player when his positional line is full', () => {
+  it('allows an outfield player to fill a different position while the XI has space', () => {
     const players = [
       createTestPlayer('gk', 'home', 'GK', 80),
       createTestPlayer('cb-1', 'home', 'CB', 80),
@@ -27,12 +34,22 @@ describe('canAddPlayerToStartingXI', () => {
       createTestPlayer('cb-3', 'home', 'CB', 76)
     ];
     const startingXI = ['gk', 'cb-1', 'cb-2', 'lb', 'rb'];
-    expect(canAddPlayerToStartingXI(players, '4-3-3', startingXI, players[5])).toBe(false);
+    expect(canAddPlayerToStartingXI(players, '4-3-3', startingXI, players[5])).toBe(true);
   });
 
   it('allows adding while the positional line has space', () => {
     const players = [createTestPlayer('gk', 'home', 'GK', 80), createTestPlayer('cb-1', 'home', 'CB', 80)];
     expect(canAddPlayerToStartingXI(players, '4-3-3', ['gk'], players[1])).toBe(true);
+  });
+});
+
+describe('position fit', () => {
+  it('reduces ratings for players selected out of position', () => {
+    const player = createTestPlayer('forward', 'home', 'FW', 80);
+    const forwardSlot = FORMATION_SLOTS['4-3-3'][9];
+    const midfielderSlot = FORMATION_SLOTS['4-3-3'][6];
+    expect(playerRating(player, forwardSlot)).toBe(80);
+    expect(playerRating(player, midfielderSlot)).toBe(64);
   });
 });
 
@@ -61,7 +78,7 @@ describe('rebuildStartingXI', () => {
     expect(counts).toEqual({ GK: 1, DEF: 4, MID: 3, ATT: 3 });
     previousXI.filter((id) => id !== 'cb-c').forEach((id) => expect(rebuilt).toContain(id));
     expect(rebuilt).not.toContain('cb-c');
-    expect(rebuilt).toContain('dm-b');
+    expect(rebuilt).not.toContain('dm-b');
     expect(rebuilt).toContain('wg-a');
     expect(rebuilt).toContain('fw');
     expect(rebuilt).toContain('wg-b');
@@ -93,6 +110,15 @@ describe('rebuildStartingXI', () => {
     seedPlayers.filter((player) => picked.includes(player.id)).forEach((player) => { counts[getPlayerGroup(player)] += 1; });
     expect(picked).toHaveLength(11);
     expect(counts).toEqual(FORMATION_REQUIREMENTS[formation]);
+  });
+});
+
+describe('resolveStartingSlots', () => {
+  it('maps each selected player to the exact formation slot', () => {
+    const players = [createTestPlayer('gk', 'home', 'GK', 80), createTestPlayer('cb', 'home', 'CB', 78), createTestPlayer('dm', 'home', 'DM', 76), createTestPlayer('bench-fw', 'home', 'FW', 90)];
+    const assignments = resolveStartingSlots(players, '4-3-3', ['gk', 'cb', 'dm']);
+    expect(assignments.slice(0, 6).map((assignment) => assignment.player?.id)).toEqual(['gk', undefined, 'cb', undefined, undefined, 'dm']);
+    expect(assignments.some((assignment) => assignment.player?.id === 'bench-fw')).toBe(false);
   });
 });
 

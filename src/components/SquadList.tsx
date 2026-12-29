@@ -1,5 +1,5 @@
 import type { Formation, Player } from "../types";
-import { FORMATION_REQUIREMENTS, POSITION_GROUPS_ORDER, countXIByGroup } from "../engine/formations";
+import { FORMATION_SLOTS, resolveStartingSlots } from "../engine/formations";
 import '../fixtures.css';
 import '../squad.css';
 
@@ -14,8 +14,12 @@ interface SquadListProps {
 }
 
 export function SquadList({ players, onRenew, startingXI, onToggleStarter, formation, onFormationChange, onPlayerSelect }: SquadListProps): JSX.Element {
-  const requirement = FORMATION_REQUIREMENTS[formation];
-  const selectedCounts = countXIByGroup(players, startingXI);
+  const assignments = resolveStartingSlots(players, formation, startingXI);
+  const assignedPositions = new Map(
+    assignments
+      .map((assignment) => assignment.player ? [assignment.player.id, assignment.slot.position] as const : undefined)
+      .filter((entry): entry is readonly [string, Player["position"]] => Boolean(entry))
+  );
   const cardStatus = (player: Player): string => {
     if (player.suspensionWeeks > 0) return `Suspended ${player.suspensionWeeks}w`;
     if (player.redCards > 0) return `${player.redCards} red card${player.redCards === 1 ? '' : 's'}`;
@@ -31,7 +35,7 @@ export function SquadList({ players, onRenew, startingXI, onToggleStarter, forma
         </div>
         <label className="formation-control">Formation <select value={formation} onChange={(event) => onFormationChange(event.target.value as Formation)}><option>4-3-3</option><option>4-4-2</option><option>3-5-2</option><option>4-2-3-1</option></select></label>
       </div>
-      <p className="formation-slots">{POSITION_GROUPS_ORDER.map((group) => `${group} ${selectedCounts[group]}/${requirement[group]}`).join(' · ')}</p>
+      <p className="formation-slots">{FORMATION_SLOTS[formation].map((slot) => slot.position).join(' · ')}</p>
       <table>
         <thead>
           <tr>
@@ -61,7 +65,10 @@ export function SquadList({ players, onRenew, startingXI, onToggleStarter, forma
               </td>
               <td><button className={`starter-button ${startingXI.includes(player.id) ? 'selected' : ''}`} onClick={() => onToggleStarter(player)}>{startingXI.includes(player.id) ? 'Starter' : 'Bench'}</button></td>
               <td>
-                <span className="position-pill">{player.position}</span>
+                <span className="position-pill">{assignedPositions.get(player.id) || player.position}</span>
+                {assignedPositions.has(player.id) && assignedPositions.get(player.id) !== player.position && (
+                  <small className="natural-position">Natural {player.position}</small>
+                )}
               </td>
               <td>{player.age}</td>
               <td>

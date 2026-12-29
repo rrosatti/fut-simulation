@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seedLeagueTable } from './league';
 import { seedPlayers } from './players';
-import { FORMATION_REQUIREMENTS, POSITION_GROUPS_ORDER, autoPickStartingXI, getPlayerGroup } from '../engine/formations';
+import { FORMATION_REQUIREMENTS, FORMATION_SLOTS, POSITION_GROUPS_ORDER, autoPickStartingXI } from '../engine/formations';
 import { clubs } from './clubs';
 import type { PositionGroup } from '../engine/formations';
 import type { Formation } from '../types';
@@ -31,9 +31,10 @@ describe('fresh career seed data', () => {
       clubs.forEach((club) => {
         const startingXI = autoPickStartingXI(seedPlayers, club.id, formation);
         const counts = { GK: 0, DEF: 0, MID: 0, ATT: 0 } as Record<PositionGroup, number>;
-        seedPlayers
-          .filter((player) => startingXI.includes(player.id))
-          .forEach((player) => { counts[getPlayerGroup(player)] += 1; });
+        startingXI.forEach((playerId, index) => {
+          const line = FORMATION_SLOTS[formation][index]?.line;
+          if (line) counts[line] += 1;
+        });
         expect(startingXI).toHaveLength(11);
         POSITION_GROUPS_ORDER.forEach((group) => expect(counts[group]).toBe(FORMATION_REQUIREMENTS[formation][group]));
       });

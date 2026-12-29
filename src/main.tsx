@@ -18,7 +18,7 @@ import { applyMatchCondition, applyMatchDiscipline, applyMatchMorale, applyMatch
 import { isTransferWindowOpen } from './engine/transferWindow';
 import { refreshBoard } from './engine/board';
 import { createBoardObjectives } from './engine/board';
-import { AI_FORMATION, EffectiveXIMap, GROUP_LABELS, canAddPlayerToStartingXI, getPlayerGroup, rebuildStartingXI, resolveEffectiveXI } from './engine/formations';
+import { AI_FORMATION, EffectiveXIMap, canAddPlayerToStartingXI, rebuildStartingXI, resolveEffectiveXI } from './engine/formations';
 import { applyTransactions } from './engine/finance';
 import type { CareerSave, Club, ClubEconomy, FinanceCategory, Formation, LeagueRow, MatchResult, Player, Scout, TacticalStyle, TrainingIntensity, TransferOffer, YouthPlayer } from './types';
 
@@ -133,7 +133,7 @@ function App(): JSX.Element {
     const save = saves.find((item) => item.id === saveId);
     if (!save) return;
     const selected = save.startingXI.includes(player.id);
-    if (!selected && !canAddPlayerToStartingXI(save.players, save.formation, save.startingXI, player)) return notify(`The ${save.formation} formation already has a full ${GROUP_LABELS[getPlayerGroup(player)]} line.`);
+    if (!selected && !canAddPlayerToStartingXI(save.players, save.formation, save.startingXI, player)) return notify(player.position === 'GK' ? 'The starting XI already has a goalkeeper.' : 'The starting XI is already full.');
     const startingXI = selected ? save.startingXI.filter((id) => id !== player.id) : [...save.startingXI, player.id];
     const next = saves.map((item) => item.id === saveId ? { ...item, startingXI } : item);
     setSaves(next);
