@@ -32,10 +32,17 @@ export function MatchConsole({ home, away, players, homeXI, awayXI, homeTactic, 
 
   const currentLineup = lineups[managedClubId] || [];
   const substitutedOffPlayerIds = getSubstitutedOffPlayerIds(substitutions, managedClubId);
+  const sentOffPlayerIds = new Set(
+    segments
+      .flatMap((segment) => segment.events || [])
+      .filter((event) => event.type === 'red-card')
+      .map((event) => event.playerId)
+      .filter((playerId): playerId is string => Boolean(playerId))
+  );
   const activePlayers = players.filter((player) => Object.values(lineups).some((lineup) => lineup.includes(player.id)));
   const outgoingPlayer = players.find((player) => player.id === outgoingPlayerId) || null;
   const bench = players
-    .filter((player) => player.clubId === managedClubId && !currentLineup.includes(player.id) && !substitutedOffPlayerIds.has(player.id) && !player.injured && player.suspensionWeeks === 0)
+    .filter((player) => player.clubId === managedClubId && !currentLineup.includes(player.id) && !substitutedOffPlayerIds.has(player.id) && !sentOffPlayerIds.has(player.id) && !player.injured && player.suspensionWeeks === 0)
     .sort((first, second) => second.level - first.level);
   const score = segments.reduce((totals, segment) => ({
     home: totals.home + segment.homeGoals,
@@ -75,10 +82,19 @@ export function MatchConsole({ home, away, players, homeXI, awayXI, homeTactic, 
 
   const advance = (): void => {
     if (minute >= 90) return;
-    const segment = simulateMatchSegment(home, away, activePlayers, minute, nextMinute, homeTactic, awayTactic);
+    const segment = simulateMatchSegment(home, away, activePlayers, minute, nextMinute, homeTactic, awayTactic, true);
     const nextSegments = [...segments, segment];
     let nextLineups = lineups;
     let nextSubstitutions = substitutions;
+
+    (segment.events || [])
+      .filter((event) => event.type === 'red-card' && event.playerId)
+      .forEach((event) => {
+        nextLineups = {
+          ...nextLineups,
+          [event.clubId]: (nextLineups[event.clubId] || []).filter((playerId) => playerId !== event.playerId)
+        };
+      });
 
     if (nextMinute === 45 || nextMinute === 75) {
       [home.id, away.id]
@@ -95,7 +111,7 @@ export function MatchConsole({ home, away, players, homeXI, awayXI, homeTactic, 
     }
 
     setSegments(nextSegments);
-    setMinute(nextMinute);
+    setMinute(segment.endMinute);
     setLineups(nextLineups);
     setSubstitutions(nextSubstitutions);
   };
@@ -110,7 +126,7 @@ export function MatchConsole({ home, away, players, homeXI, awayXI, homeTactic, 
       <div className="match-console">
         <div className="match-console-head">
           <div>
-            <p className="eyebrow">{minute === 90 ? 'Full-time' : minute === 0 ? 'Kick-off' : `Paused · ${minute}'`}</p>
+            <p className="eyebrow">{minute === 90 ? 'Full-time' : minute === 0 ? 'Kick-off' : segments[segments.length - 1]?.stoppedOnRedCard ? `Red card · ${minute}'` : `Paused · ${minute}'`}</p>
             <h2>Match control</h2>
           </div>
           <button className="console-close" onClick={onClose} aria-label="Close match console"><X size={16} /></button>

@@ -31,6 +31,27 @@ describe('simulateMatchSegment', () => {
     expect(segment.homeRedCards).toBe(events.filter((event) => event.type === 'red-card' && event.side === 'home').length);
     expect(segment.awayRedCards).toBe(events.filter((event) => event.type === 'red-card' && event.side === 'away').length);
   });
+
+  it('stops the segment at the first red card when requested', () => {
+    const segment = simulateMatchSegment(home, away, players, 0, 45, 'Balanced', 'Balanced', true, () => 0);
+    const events = segment.events || [];
+
+    expect(segment.stoppedOnRedCard).toBe(true);
+    expect(segment.endMinute).toBe(1);
+    expect(segment.homeRedCards).toBe(1);
+    expect(segment.awayRedCards).toBe(0);
+    expect(events[events.length - 1]).toMatchObject({ type: 'red-card', side: 'home', minute: 1 });
+    expect(events.every((event) => event.minute <= segment.endMinute)).toBe(true);
+  });
+
+  it('continues to the requested minute when no red card occurs', () => {
+    const segment = simulateMatchSegment(home, away, players, 0, 45, 'Balanced', 'Balanced', true, () => 0.99);
+
+    expect(segment.stoppedOnRedCard).toBe(false);
+    expect(segment.endMinute).toBe(45);
+    expect(segment.homeRedCards).toBe(0);
+    expect(segment.awayRedCards).toBe(0);
+  });
 });
 
 describe('mergeMatchSegments', () => {

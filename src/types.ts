@@ -263,6 +263,7 @@ export interface MatchSegment {
   homeRedCards: number;
   awayRedCards: number;
   events?: MatchEvent[];
+  stoppedOnRedCard?: boolean;
 }
 
 export type MatchEventType = 'goal' | 'yellow-card' | 'red-card';
