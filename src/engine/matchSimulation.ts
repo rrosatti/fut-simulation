@@ -72,7 +72,8 @@ const buildMatchEvents = (
   home: Club,
   away: Club,
   players: Player[],
-  pending: PendingMatchEvent[]
+  pending: PendingMatchEvent[],
+  random: RandomSource
 ): MatchEvent[] => {
   let homeScore = 0;
   let awayScore = 0;
@@ -82,7 +83,10 @@ const buildMatchEvents = (
       if (pendingEvent.type === 'goal' && pendingEvent.side === 'home') homeScore += 1;
       if (pendingEvent.type === 'goal' && pendingEvent.side === 'away') awayScore += 1;
       const club = pendingEvent.side === 'home' ? home : away;
-      const player = eventPlayer(players, club.id, pendingEvent.type);
+      const participants = players.filter((candidate) => candidate.clubId === club.id);
+      const player = pendingEvent.type === 'foul'
+        ? participants[Math.floor(random() * participants.length)]
+        : eventPlayer(players, club.id, pendingEvent.type);
       const assist = pendingEvent.type === 'goal' ? assistPlayer(players, club.id, player?.id) : undefined;
       return {
         id: `event-${pendingEvent.minute}-${pendingEvent.side}-${pendingEvent.type}-${index}`,
@@ -120,14 +124,16 @@ export function simulateMatchSegment(home: Club, away: Club, players: Player[], 
     ...pendingEvents('yellow-card', 'home', Math.floor(random() * 3 * fraction), startMinute, endMinute, random),
     ...pendingEvents('yellow-card', 'away', Math.floor(random() * 3 * fraction), startMinute, endMinute, random),
     ...pendingEvents('red-card', 'home', random() < 0.04 * fraction ? 1 : 0, startMinute, endMinute, random),
-    ...pendingEvents('red-card', 'away', random() < 0.04 * fraction ? 1 : 0, startMinute, endMinute, random)
+    ...pendingEvents('red-card', 'away', random() < 0.04 * fraction ? 1 : 0, startMinute, endMinute, random),
+    ...pendingEvents('foul', 'home', Math.round((6 + random() * 8) * fraction), startMinute, endMinute, random),
+    ...pendingEvents('foul', 'away', Math.round((6 + random() * 8) * fraction), startMinute, endMinute, random)
   ].sort((first, second) => first.minute - second.minute || (first.type === 'red-card' ? 1 : 0) - (second.type === 'red-card' ? 1 : 0));
   const firstRedCardIndex = stopOnRedCard
     ? pending.findIndex((event) => event.type === 'red-card')
     : -1;
   const visibleEvents = firstRedCardIndex >= 0 ? pending.slice(0, firstRedCardIndex + 1) : pending;
   const actualEndMinute = firstRedCardIndex >= 0 ? pending[firstRedCardIndex].minute : endMinute;
-  const events = buildMatchEvents(home, away, players, visibleEvents);
+  const events = buildMatchEvents(home, away, players, visibleEvents, random);
   const actualFraction = (actualEndMinute - startMinute) / 90;
   const countEvents = (type: MatchEvent['type'], side: MatchEvent['side']): number =>
     events.filter((event) => event.type === type && event.side === side).length;

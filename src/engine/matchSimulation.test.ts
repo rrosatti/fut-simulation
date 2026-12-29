@@ -9,6 +9,19 @@ const away: Club = { id: 'away', name: 'Away FC', country: 'England', division: 
 const players: Player[] = [];
 
 describe('simulateMatchSegment', () => {
+  it('records fouls for active players without issuing automatic cards or pausing play', () => {
+    const lineup = [createTestPlayer('defender', home.id, 'CB', 75), createTestPlayer('winger', away.id, 'WG', 74)];
+    const half = simulateMatchSegment(home, away, lineup, 0, 45, 'Balanced', 'Balanced', true, () => 0.5);
+    const fouls = half.events?.filter((event) => event.type === 'foul') ?? [];
+    expect(fouls.length).toBeGreaterThan(0);
+    for (const event of fouls) {
+      expect(event.playerId).toBe(event.side === 'home' ? 'defender' : 'winger');
+    }
+    expect(half.endMinute).toBe(45);
+    expect(half.homeYellowCards + half.awayYellowCards + half.homeRedCards + half.awayRedCards).toBe(0);
+    expect(mergeMatchSegments(home, away, [half]).events?.filter((event) => event.type === 'foul')).toEqual(fouls);
+  });
+
   it('creates a segment with scaled match data', () => {
     const segment = simulateMatchSegment(home, away, players, 60, 75);
     expect(segment).toMatchObject({ homeClub: 'Home FC', awayClub: 'Away FC', startMinute: 60, endMinute: 75 });

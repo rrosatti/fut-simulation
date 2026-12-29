@@ -280,7 +280,7 @@ export interface MatchSegment {
   stoppedOnRedCard?: boolean;
 }
 
-export type MatchEventType = 'goal' | 'yellow-card' | 'red-card';
+export type MatchEventType = 'goal' | 'yellow-card' | 'red-card' | 'foul';
 export type MatchEventSide = 'home' | 'away';
 
 export interface MatchEvent {
