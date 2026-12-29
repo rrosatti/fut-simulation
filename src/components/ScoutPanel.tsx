@@ -1,6 +1,7 @@
 import { Search } from 'lucide-react';
 import type { Club, Player, Scout } from '../types';
 import { formatMoneyMillions } from '../format';
+import { normalizeScoutLeague, scoutReach, scoutRecommendations, scoutingLeagues } from '../engine/scouting';
 import { ClubBadge } from './ClubBadge';
 import '../scouting.css';
 
@@ -18,9 +19,12 @@ interface ScoutPanelProps {
 }
 
 export function ScoutPanel({ scouts, candidates, players, clubs, currentClub, ignoredPlayerIds, onPlayerSelect, onAssign, onHire, onFire }: ScoutPanelProps): JSX.Element {
-  const recommendations = players
-    .filter((player) => player.clubId !== currentClub.id && player.level >= currentClub.level - 4 && !ignoredPlayerIds.includes(player.id))
-    .slice(0, 6);
+  const leagues = scoutingLeagues(clubs);
+  const reports = scouts.map((scout) => ({
+    scout,
+    league: normalizeScoutLeague(scout.assignedLeague, clubs),
+    recommendations: scoutRecommendations([scout], players, clubs, currentClub, ignoredPlayerIds)
+  }));
   const availableCandidates = candidates.filter((candidate) => !scouts.some((scout) => scout.id === candidate.id));
   const scoutingFull = scouts.length >= 5;
   return <div className="scouting-stack">
@@ -28,7 +32,7 @@ export function ScoutPanel({ scouts, candidates, players, clubs, currentClub, ig
       <div>
         <p className="eyebrow">Scouting department · {scouts.length}/5 scouts</p>
         <h2>Find the next difference-maker</h2>
-        <p>Assign scouts to a league and receive a shortlist of players who could improve the squad.</p>
+        <p>Assign scouts to a league and receive a shortlist of players from that competition within their reach.</p>
       </div>
       <Search size={34} />
     </div>
@@ -37,11 +41,11 @@ export function ScoutPanel({ scouts, candidates, players, clubs, currentClub, ig
         <div className="scout-avatar">{scout.name.split(' ').map((part) => part[0]).join('')}</div>
         <div>
           <strong>{scout.name}</strong>
-          <span>Level {scout.level} · {formatMoneyMillions(scout.salary)} per season</span>
+          <span>Level {scout.level} · reaches level {scoutReach(scout.level)} · {formatMoneyMillions(scout.salary)} per season</span>
         </div>
         <div className="scout-controls">
-          <select value={scout.assignedLeague} onChange={(event) => onAssign(scout.id, event.target.value)}>
-            <option>England</option><option>Spain</option><option>Germany</option><option>France</option><option>Italy</option><option>Brazil</option><option>Portugal</option>
+          <select value={normalizeScoutLeague(scout.assignedLeague, clubs)} onChange={(event) => onAssign(scout.id, event.target.value)}>
+            {leagues.map((league) => <option key={league} value={league}>{league}</option>)}
           </select>
           <button onClick={() => onFire(scout.id)}>Fire</button>
         </div>
@@ -59,7 +63,7 @@ export function ScoutPanel({ scouts, candidates, players, clubs, currentClub, ig
             <div className="scout-avatar">{candidate.name.split(' ').map((part) => part[0]).join('')}</div>
             <div>
               <strong>{candidate.name}</strong>
-              <span>Level {candidate.level} · {formatMoneyMillions(candidate.salary)} per season</span>
+              <span>Level {candidate.level} · {normalizeScoutLeague(candidate.assignedLeague, clubs)} · {formatMoneyMillions(candidate.salary)} per season</span>
             </div>
             <div className="scout-controls">
               <button disabled={scoutingFull} onClick={() => onHire(candidate)}>Hire</button>
@@ -69,23 +73,24 @@ export function ScoutPanel({ scouts, candidates, players, clubs, currentClub, ig
         })}
       </div> : <p className="scout-empty">No more scouts are available in this market.</p>}
     </div>
-    <div className="dash-card scout-report">
+    {reports.length === 0 && <div className="dash-card scout-report">
+      <div className="card-head"><div><p className="eyebrow">Scout reports</p><h2>No scouts employed</h2></div><span className="competition">SCOUT REPORT</span></div>
+      <p className="scout-empty">Hire a scout to start receiving league-specific recommendations.</p>
+    </div>}
+    {reports.map(({ scout, league, recommendations }) => <div className="dash-card scout-report" key={scout.id}>
       <div className="card-head">
-        <div><p className="eyebrow">Latest report · {scouts[0]?.assignedLeague || 'England'}</p><h2>Recommended targets</h2></div>
+        <div><p className="eyebrow">{scout.name} · Level {scout.level} scout</p><h2>{league}</h2></div>
         <span className="competition">SCOUT REPORT</span>
       </div>
-      {recommendations.map((player) => {
-        const club = clubs.find((item) => item.id === player.clubId);
-        return <div className="scout-target" key={player.id}>
-          <ClubBadge club={club} small />
-          <button className="scout-target-details" onClick={() => onPlayerSelect(player)}>
-            <strong>{player.name}</strong>
-            <span>{player.position} · {player.age} years · Level {player.level}</span>
-          </button>
-          <b>{formatMoneyMillions(player.marketValue)}</b>
-        </div>;
-      })}
-      {recommendations.length === 0 && <p className="scout-empty">No unignored targets match your current scouting criteria.</p>}
-    </div>
+      {recommendations.map(({ player, club }) => <div className="scout-target" key={player.id}>
+        <ClubBadge club={club} small />
+        <button className="scout-target-details" onClick={() => onPlayerSelect(player)}>
+          <strong>{player.name}</strong>
+          <span>{player.position} · {player.age} years · Level {player.level}{club ? ` · ${club.short}` : ''}</span>
+        </button>
+        <b>{formatMoneyMillions(player.marketValue)}</b>
+      </div>)}
+      {recommendations.length === 0 && <p className="scout-empty">No unignored targets in {league} within this scout's reach.</p>}
+    </div>)}
   </div>;
 }

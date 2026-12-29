@@ -16,12 +16,13 @@ import { generateLeagueFixtures } from './engine/fixtureGenerator';
 import { isTransferWindowOpen } from './engine/transferWindow';
 import { refreshBoard } from './engine/board';
 import { createBoardObjectives } from './engine/board';
+import { normalizeScoutLeague } from './engine/scouting';
 import { canAddPlayerToStartingXI, rebuildStartingXI } from './engine/formations';
 import { applyTransactions } from './engine/finance';
 import type { CareerSave, Club, ClubEconomy, FinanceCategory, Formation, LeagueRow, MatchResult, Player, Scout, TacticalStyle, TrainingIntensity, TransferOffer, YouthPlayer } from './types';
 
 function getCareerClubs(save: CareerSave): Club[] {
-  return clubs.map((club) => ({ ...club, level: save.clubLevels?.[club.id] ?? club.level }));
+  return clubs.map((club) => ({ ...club, division: save.clubDivisions?.[club.id] ?? club.division, level: save.clubLevels?.[club.id] ?? club.level }));
 }
 
 function recordClubTransaction(save: CareerSave, description: string, category: FinanceCategory, amount: number): CareerSave {
@@ -199,7 +200,7 @@ function App(): JSX.Element {
     notify('Stadium capacity increased.');
   };
   const assignScout = (saveId: string, scoutId: string, league: string): void => {
-    const next = saves.map((item) => item.id === saveId ? { ...item, scouts: item.scouts.map((scout) => scout.id === scoutId ? { ...scout, assignedLeague: league } : scout) } : item);
+    const next = saves.map((item) => item.id === saveId ? { ...item, scouts: item.scouts.map((scout) => scout.id === scoutId ? { ...scout, assignedLeague: normalizeScoutLeague(league, clubs) } : scout) } : item);
     setSaves(next);
     saveCareers(next);
   };
@@ -210,7 +211,8 @@ function App(): JSX.Element {
     if (save.scouts.some((current) => current.id === scout.id)) return notify('That scout already works for the club.');
     const appointmentFee = Math.round(scout.salary * 0.75 * 10) / 10;
     if (save.economy.budget < appointmentFee) return notify('The club cannot afford this scouting appointment.');
-    const next = saves.map((item) => item.id === saveId ? { ...recordClubTransaction(item, `Scout appointment fee: ${scout.name}`, 'scout', -appointmentFee), scouts: [...item.scouts, scout] } : item);
+    const hiredScout = { ...scout, assignedLeague: normalizeScoutLeague(scout.assignedLeague, clubs) };
+    const next = saves.map((item) => item.id === saveId ? { ...recordClubTransaction(item, `Scout appointment fee: ${scout.name}`, 'scout', -appointmentFee), scouts: [...item.scouts, hiredScout] } : item);
     setSaves(next);
     saveCareers(next);
     notify(`${scout.name} joined the scouting department.`);

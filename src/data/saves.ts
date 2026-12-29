@@ -10,6 +10,7 @@ import { isTransferWindowOpen } from '../engine/transferWindow';
 import { createBoardObjectives } from '../engine/board';
 import { createYouthAcademy } from '../engine/youth';
 import { autoPickStartingXI } from '../engine/formations';
+import { normalizeScoutLeague } from '../engine/scouting';
 
 const STORAGE_KEY = 'fut-simulator-saves';
 
@@ -30,7 +31,7 @@ export function listSaves(): CareerSave[] {
         stadiumCapacity: clubs.find((club) => club.id === save.clubId)?.capacity || 0,
         ticketPrice: 32
       },
-      scouts: (save.scouts || seedScouts).map((scout) => ({ ...scout, salary: scout.salary ?? scout.level * 0.06 })),
+      scouts: (save.scouts || seedScouts).map((scout) => ({ ...scout, assignedLeague: normalizeScoutLeague(scout.assignedLeague, clubs), salary: scout.salary ?? scout.level * 0.06 })),
       coach: save.coach || seedCoaches[0],
       trainingIntensity: save.trainingIntensity || 'Balanced',
       tacticalStyle: save.tacticalStyle || 'Balanced',
