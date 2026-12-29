@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { mergeMatchSegments, simulateMatch, simulateMatchSegment } from './matchSimulation';
+import { getTeamStrength, mergeMatchSegments, simulateMatch, simulateMatchSegment } from './matchSimulation';
+import { FORMATION_SLOTS } from './formations';
 import { createTestPlayer } from '../testing/factories';
 import type { Club, MatchSegment, Player } from '../types';
 
@@ -68,6 +69,30 @@ describe('simulateMatchSegment', () => {
     expect(homeGoals.length).toBeGreaterThan(0);
     expect(homeGoals.every((event) => event.playerId === 'home-forward')).toBe(true);
     expect(homeGoals.every((event) => event.assistPlayerId === 'home-winger')).toBe(true);
+  });
+});
+
+describe('getTeamStrength', () => {
+  const squad = FORMATION_SLOTS['4-3-3'].map((slot, index) => createTestPlayer(`home-${index}`, 'home', slot.position, 80));
+  const naturalLineup = { formation: '4-3-3' as const, playerIds: squad.map((player) => player.id) };
+  const outOfPositionLineup = {
+    ...naturalLineup,
+    playerIds: [squad[0].id, ...squad.slice(2).map((player) => player.id), squad[1].id]
+  };
+
+  it('rates an exact-fit lineup higher than the same players out of position', () => {
+    const naturalStrength = getTeamStrength(home, squad, naturalLineup);
+    const outOfPositionStrength = getTeamStrength(home, squad, outOfPositionLineup);
+    expect(naturalStrength).toBeGreaterThan(outOfPositionStrength);
+  });
+
+  it('reduces strength while a player is dismissed', () => {
+    const fullStrength = getTeamStrength(home, squad, naturalLineup);
+    const dismissedStrength = getTeamStrength(home, squad, {
+      ...naturalLineup,
+      removedPlayerIds: [squad[5].id]
+    });
+    expect(dismissedStrength).toBeLessThan(fullStrength);
   });
 });
 

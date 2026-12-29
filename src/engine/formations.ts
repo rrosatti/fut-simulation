@@ -93,6 +93,14 @@ export const AI_FORMATION: Formation = '4-4-2';
 
 export type EffectiveXIMap = Record<string, string[]>;
 
+export interface MatchLineup {
+  formation: Formation;
+  playerIds: string[];
+  removedPlayerIds?: string[];
+}
+
+export type MatchLineupMap = Record<string, MatchLineup>;
+
 export function getPlayerGroup(player: Player): PositionGroup {
   return POSITION_GROUPS[player.position];
 }

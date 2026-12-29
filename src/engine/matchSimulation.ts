@@ -1,4 +1,5 @@
 import type { Club, MatchEvent, MatchEventSide, MatchEventType, MatchResult, MatchSegment, MatchSubstitution, Player, TacticalStyle } from '../types';
+import { FORMATION_SLOTS, playerRating, type MatchLineup } from './formations';
 
 const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
 
@@ -13,10 +14,20 @@ function goalsFor(expectedGoals: number, random: RandomSource): number {
   return Math.min(goals, 6);
 }
 
-export function getTeamStrength(club: Club, players: Player[] = []): number {
+export function getTeamStrength(club: Club, players: Player[] = [], lineup?: MatchLineup): number {
   const roster = players.filter((player) => player.clubId === club.id && !player.injured && player.suspensionWeeks === 0);
-  if (roster.length === 0) return club.level;
-  const averageLevel = roster.reduce((total, player) => total + player.level * (player.condition / 100) * (0.8 + player.morale / 500), 0) / roster.length;
+  const removedPlayerIds = new Set(lineup?.removedPlayerIds || []);
+  const lineupPlayers = lineup
+    ? lineup.playerIds
+      .map((playerId, index) => {
+        const player = roster.find((candidate) => candidate.id === playerId);
+        const slot = FORMATION_SLOTS[lineup.formation][index];
+        if (!player || !slot || removedPlayerIds.has(playerId)) return 0;
+        return playerRating(player, slot) * (0.8 + player.morale / 500);
+      })
+    : roster.map((player) => player.level * (player.condition / 100) * (0.8 + player.morale / 500));
+  if (lineupPlayers.length === 0) return club.level;
+  const averageLevel = lineupPlayers.reduce((total, rating) => total + rating, 0) / lineupPlayers.length;
   return club.level * 0.4 + averageLevel * 0.6;
 }
 
@@ -90,15 +101,15 @@ const buildMatchEvents = (
     });
 };
 
-export function simulateMatch(home: Club, away: Club, players: Player[] = [], homeTactic: TacticalStyle = 'Balanced', awayTactic: TacticalStyle = 'Balanced'): MatchResult {
-  return mergeMatchSegments(home, away, [simulateMatchSegment(home, away, players, 0, 90, homeTactic, awayTactic)]);
+export function simulateMatch(home: Club, away: Club, players: Player[] = [], homeTactic: TacticalStyle = 'Balanced', awayTactic: TacticalStyle = 'Balanced', lineups?: Record<string, MatchLineup>): MatchResult {
+  return mergeMatchSegments(home, away, [simulateMatchSegment(home, away, players, 0, 90, homeTactic, awayTactic, false, Math.random, lineups)]);
 }
 
-export function simulateMatchSegment(home: Club, away: Club, players: Player[], startMinute: number, endMinute: number, homeTactic: TacticalStyle = 'Balanced', awayTactic: TacticalStyle = 'Balanced', stopOnRedCard = false, random: RandomSource = Math.random): MatchSegment {
+export function simulateMatchSegment(home: Club, away: Club, players: Player[], startMinute: number, endMinute: number, homeTactic: TacticalStyle = 'Balanced', awayTactic: TacticalStyle = 'Balanced', stopOnRedCard = false, random: RandomSource = Math.random, lineups?: Record<string, MatchLineup>): MatchSegment {
   const minutes = endMinute - startMinute;
   const fraction = minutes / 90;
-  const homeStrength = getTeamStrength(home, players) + 4 + tacticModifier(homeTactic);
-  const awayStrength = getTeamStrength(away, players) + tacticModifier(awayTactic);
+  const homeStrength = getTeamStrength(home, players, lineups?.[home.id]) + 4 + tacticModifier(homeTactic);
+  const awayStrength = getTeamStrength(away, players, lineups?.[away.id]) + tacticModifier(awayTactic);
   const homeShare = homeStrength / (homeStrength + awayStrength);
   const homeGoals = goalsFor(clamp(0.55 + homeShare * 1.55, 0.65, 2.45) * fraction, random);
   const awayGoals = goalsFor(clamp(0.35 + (1 - homeShare) * 1.35, 0.45, 2.05) * fraction, random);

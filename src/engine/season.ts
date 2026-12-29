@@ -6,7 +6,7 @@ import { applyMatchCondition, applyMatchDiscipline, applyMatchMorale, applyMatch
 import { isTransferWindowOpen } from './transferWindow';
 import { createYouthAcademy } from './youth';
 import { computeSeasonAwards } from './awards';
-import { AI_FORMATION, EffectiveXIMap, resolveEffectiveXI } from './formations';
+import { AI_FORMATION, EffectiveXIMap, MatchLineupMap, resolveEffectiveXI } from './formations';
 import { applyMatchdayFinance, applyTransactions, type FinanceEntry } from './finance';
 import { createBoardObjectives, refreshBoard } from './board';
 import type { CareerSave, Club, MatchResult, SeasonSummary, TrophyRecord } from '../types';
@@ -175,9 +175,12 @@ export function advanceMatchday(save: CareerSave, clubs: Club[], manualResult?: 
 
   const activeClubIds = new Set(fixtures.flatMap((fixture) => [fixture.homeClubId, fixture.awayClubId]));
   const effectiveXIs: EffectiveXIMap = {};
+  const matchLineups: MatchLineupMap = {};
   activeClubIds.forEach((clubId) => {
     const isManagedClub = clubId === save.clubId;
-    effectiveXIs[clubId] = resolveEffectiveXI(save.players, clubId, isManagedClub ? save.formation : AI_FORMATION, isManagedClub ? save.startingXI : undefined);
+    const formation = isManagedClub ? save.formation : AI_FORMATION;
+    effectiveXIs[clubId] = resolveEffectiveXI(save.players, clubId, formation, isManagedClub ? save.startingXI : undefined);
+    matchLineups[clubId] = { formation, playerIds: effectiveXIs[clubId] };
   });
   const matchPlayers = save.players.filter((player) => Object.values(effectiveXIs).some((startingXI) => startingXI.includes(player.id)));
 
@@ -196,7 +199,7 @@ export function advanceMatchday(save: CareerSave, clubs: Club[], manualResult?: 
     if (manualFixture && manualResult && fixture.id === manualFixture.id) {
       return { ...manualResult, matchday: save.currentMatchday, competition: manualResult.competition || 'League' };
     }
-    return { ...simulateMatch(home, away, matchPlayers, home.id === save.clubId ? save.tacticalStyle : 'Balanced', away.id === save.clubId ? save.tacticalStyle : 'Balanced'), matchday: save.currentMatchday, competition: 'League' };
+    return { ...simulateMatch(home, away, matchPlayers, home.id === save.clubId ? save.tacticalStyle : 'Balanced', away.id === save.clubId ? save.tacticalStyle : 'Balanced', matchLineups), matchday: save.currentMatchday, competition: 'League' };
   });
   const leagueTable = results.reduce((table, result) => applyMatchToTable(table, result), save.leagueTable);
   const playedFixtures = save.fixtures.map((fixture) => {

@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { getPlayerGroup } from '../engine/formations';
 import { mergeMatchSegments, simulateMatchSegment } from '../engine/matchSimulation';
 import { MAX_SUBSTITUTIONS, getSubstitutedOffPlayerIds, selectAutomaticSubstitution } from '../engine/substitutions';
-import type { Club, MatchResult, MatchSegment, MatchSubstitution, Player, TacticalStyle } from '../types';
+import type { Club, Formation, MatchResult, MatchSegment, MatchSubstitution, Player, TacticalStyle } from '../types';
 import { ClubBadge } from './ClubBadge';
 import '../match-console.css';
 
@@ -13,6 +13,8 @@ interface MatchConsoleProps {
   players: Player[];
   homeXI: string[];
   awayXI: string[];
+  homeFormation: Formation;
+  awayFormation: Formation;
   homeTactic: TacticalStyle;
   awayTactic: TacticalStyle;
   managedClubId: string;
@@ -29,7 +31,7 @@ const countPlayerEvents = (
   property: 'playerId' | 'assistPlayerId' = 'playerId'
 ): number => (events || []).filter((event) => event.type === type && event[property] === playerId).length;
 
-export function MatchConsole({ home, away, players, homeXI, awayXI, homeTactic, awayTactic, managedClubId, onClose, onComplete }: MatchConsoleProps): JSX.Element {
+export function MatchConsole({ home, away, players, homeXI, awayXI, homeFormation, awayFormation, homeTactic, awayTactic, managedClubId, onClose, onComplete }: MatchConsoleProps): JSX.Element {
   const [minute, setMinute] = useState(0);
   const [segments, setSegments] = useState<MatchSegment[]>([]);
   const [substitutions, setSubstitutions] = useState<MatchSubstitution[]>([]);
@@ -37,19 +39,21 @@ export function MatchConsole({ home, away, players, homeXI, awayXI, homeTactic, 
   const [outgoingPlayerId, setOutgoingPlayerId] = useState<string | null>(null);
   const [incomingPlayerId, setIncomingPlayerId] = useState<string | null>(null);
 
-  const currentLineup = lineups[managedClubId] || [];
+  const sentOffByClub: Record<string, Set<string>> = { [home.id]: new Set(), [away.id]: new Set() };
+  segments
+    .flatMap((segment) => segment.events || [])
+    .filter((event) => event.type === 'red-card' && event.playerId)
+    .forEach((event) => sentOffByClub[event.clubId]?.add(event.playerId!));
+  const activeLineups: Record<string, string[]> = {
+    [home.id]: (lineups[home.id] || []).filter((playerId) => !sentOffByClub[home.id].has(playerId)),
+    [away.id]: (lineups[away.id] || []).filter((playerId) => !sentOffByClub[away.id].has(playerId))
+  };
+  const currentLineup = activeLineups[managedClubId] || [];
   const substitutedOffPlayerIds = getSubstitutedOffPlayerIds(substitutions, managedClubId);
-  const sentOffPlayerIds = new Set(
-    segments
-      .flatMap((segment) => segment.events || [])
-      .filter((event) => event.type === 'red-card')
-      .map((event) => event.playerId)
-      .filter((playerId): playerId is string => Boolean(playerId))
-  );
-  const activePlayers = players.filter((player) => Object.values(lineups).some((lineup) => lineup.includes(player.id)));
+  const activePlayers = players.filter((player) => Object.values(activeLineups).some((lineup) => lineup.includes(player.id)));
   const outgoingPlayer = players.find((player) => player.id === outgoingPlayerId) || null;
   const bench = players
-    .filter((player) => player.clubId === managedClubId && !currentLineup.includes(player.id) && !substitutedOffPlayerIds.has(player.id) && !sentOffPlayerIds.has(player.id) && !player.injured && player.suspensionWeeks === 0)
+    .filter((player) => player.clubId === managedClubId && !currentLineup.includes(player.id) && !substitutedOffPlayerIds.has(player.id) && !sentOffByClub[managedClubId].has(player.id) && !player.injured && player.suspensionWeeks === 0)
     .sort((first, second) => second.level - first.level);
   const score = segments.reduce((totals, segment) => ({
     home: totals.home + segment.homeGoals,
@@ -71,7 +75,7 @@ export function MatchConsole({ home, away, players, homeXI, awayXI, homeTactic, 
           ? playerSubstitution.minute
           : playerSubstitution?.incomingPlayerId === player.id
             ? Math.max(0, minute - playerSubstitution.minute)
-            : currentLineup.includes(player.id)
+            : activeLineups[managedClubId].includes(player.id)
               ? minute
               : 0;
       const status = sentOffEvent
@@ -127,7 +131,11 @@ export function MatchConsole({ home, away, players, homeXI, awayXI, homeTactic, 
 
   const advance = (): void => {
     if (minute >= 90) return;
-    const segment = simulateMatchSegment(home, away, activePlayers, minute, nextMinute, homeTactic, awayTactic, true);
+    const matchLineups = {
+      [home.id]: { formation: homeFormation, playerIds: lineups[home.id] || [], removedPlayerIds: [...sentOffByClub[home.id]] },
+      [away.id]: { formation: awayFormation, playerIds: lineups[away.id] || [], removedPlayerIds: [...sentOffByClub[away.id]] }
+    };
+    const segment = simulateMatchSegment(home, away, activePlayers, minute, nextMinute, homeTactic, awayTactic, true, Math.random, matchLineups);
     const nextSegments = [...segments, segment];
     let nextLineups = lineups;
     let nextSubstitutions = substitutions;
@@ -135,17 +143,15 @@ export function MatchConsole({ home, away, players, homeXI, awayXI, homeTactic, 
     (segment.events || [])
       .filter((event) => event.type === 'red-card' && event.playerId)
       .forEach((event) => {
-        nextLineups = {
-          ...nextLineups,
-          [event.clubId]: (nextLineups[event.clubId] || []).filter((playerId) => playerId !== event.playerId)
-        };
+        sentOffByClub[event.clubId]?.add(event.playerId!);
       });
 
     if (nextMinute === 45 || nextMinute === 75) {
       [home.id, away.id]
         .filter((clubId) => clubId !== managedClubId)
         .forEach((clubId) => {
-          const substitution = selectAutomaticSubstitution(players, clubId, nextLineups[clubId] || [], nextMinute, nextSubstitutions);
+          const activeClubLineup = (nextLineups[clubId] || []).filter((playerId) => !sentOffByClub[clubId].has(playerId));
+          const substitution = selectAutomaticSubstitution(players, clubId, activeClubLineup, nextMinute, nextSubstitutions);
           if (!substitution) return;
           nextSubstitutions = [...nextSubstitutions, substitution];
           nextLineups = {
