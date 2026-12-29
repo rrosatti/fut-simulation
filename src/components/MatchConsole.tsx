@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { X } from 'lucide-react';
 import { getPlayerGroup } from '../engine/formations';
 import { mergeMatchSegments, simulateMatchSegment } from '../engine/matchSimulation';
+import { MAX_SUBSTITUTIONS, selectAutomaticSubstitution } from '../engine/substitutions';
 import type { Club, MatchResult, MatchSegment, MatchSubstitution, Player, TacticalStyle } from '../types';
 import { ClubBadge } from './ClubBadge';
 import '../match-console.css';
@@ -40,7 +41,8 @@ export function MatchConsole({ home, away, players, homeXI, awayXI, homeTactic, 
     away: totals.away + segment.awayGoals
   }), { home: 0, away: 0 });
   const nextMinute = PAUSE_MINUTES.find((pause) => pause > minute) || 90;
-  const canSubstitute = minute > 0 && minute < 90 && substitutions.length < 3;
+  const managedSubstitutionCount = substitutions.filter((substitution) => substitution.clubId === managedClubId).length;
+  const canSubstitute = minute > 0 && minute < 90 && managedSubstitutionCount < MAX_SUBSTITUTIONS;
   const substitutionReady = Boolean(outgoingPlayer && incomingPlayerId && outgoingPlayerId !== incomingPlayerId);
 
   const selectOutgoing = (player: Player): void => {
@@ -73,8 +75,27 @@ export function MatchConsole({ home, away, players, homeXI, awayXI, homeTactic, 
     if (minute >= 90) return;
     const segment = simulateMatchSegment(home, away, activePlayers, minute, nextMinute, homeTactic, awayTactic);
     const nextSegments = [...segments, segment];
+    let nextLineups = lineups;
+    let nextSubstitutions = substitutions;
+
+    if (nextMinute === 45 || nextMinute === 75) {
+      [home.id, away.id]
+        .filter((clubId) => clubId !== managedClubId)
+        .forEach((clubId) => {
+          const substitution = selectAutomaticSubstitution(players, clubId, nextLineups[clubId] || [], nextMinute, nextSubstitutions);
+          if (!substitution) return;
+          nextSubstitutions = [...nextSubstitutions, substitution];
+          nextLineups = {
+            ...nextLineups,
+            [clubId]: (nextLineups[clubId] || []).map((playerId) => playerId === substitution.outgoingPlayerId ? substitution.incomingPlayerId : playerId)
+          };
+        });
+    }
+
     setSegments(nextSegments);
     setMinute(nextMinute);
+    setLineups(nextLineups);
+    setSubstitutions(nextSubstitutions);
   };
 
   const finish = (): void => {
@@ -104,7 +125,7 @@ export function MatchConsole({ home, away, players, homeXI, awayXI, homeTactic, 
             <div className="substitution-head">
               <div>
                 <p className="eyebrow">Substitutions</p>
-                <h3>{substitutions.length}/3 used</h3>
+                <h3>{managedSubstitutionCount}/{MAX_SUBSTITUTIONS} used</h3>
               </div>
               <span>Same positional group required</span>
             </div>
@@ -130,7 +151,7 @@ export function MatchConsole({ home, away, players, homeXI, awayXI, homeTactic, 
                 <button className="confirm-substitution" onClick={confirmSubstitution} disabled={!substitutionReady}>Confirm substitution</button>
               </>
             ) : (
-              <p className="substitution-note">The three-substitution limit has been reached.</p>
+              <p className="substitution-note">Your three-substitution limit has been reached.</p>
             )}
           </div>
         )}
@@ -140,7 +161,8 @@ export function MatchConsole({ home, away, players, homeXI, awayXI, homeTactic, 
             {substitutions.map((substitution) => {
               const incoming = players.find((player) => player.id === substitution.incomingPlayerId);
               const outgoing = players.find((player) => player.id === substitution.outgoingPlayerId);
-              return <span key={`${substitution.minute}-${substitution.incomingPlayerId}`}>{substitution.minute}' {outgoing?.name} → {incoming?.name}</span>;
+              const clubLabel = substitution.clubId === home.id ? home.short : away.short;
+              return <span key={`${substitution.minute}-${substitution.incomingPlayerId}`}>{substitution.minute}' {clubLabel} · {outgoing?.name} → {incoming?.name}</span>;
             })}
           </div>
         )}
