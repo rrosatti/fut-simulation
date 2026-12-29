@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FORMATION_REQUIREMENTS, POSITION_GROUPS_ORDER, autoPickStartingXI, canAddPlayerToStartingXI, getPlayerGroup, rebuildStartingXI } from './formations';
+import { FORMATION_REQUIREMENTS, POSITION_GROUPS_ORDER, autoPickStartingXI, canAddPlayerToStartingXI, getPlayerGroup, rebuildStartingXI, resolveEffectiveXI } from './formations';
 import { createTestPlayer } from '../testing/factories';
 import { clubs } from '../data/clubs';
 import { seedPlayers } from '../data/players';
@@ -93,5 +93,49 @@ describe('rebuildStartingXI', () => {
     seedPlayers.filter((player) => picked.includes(player.id)).forEach((player) => { counts[getPlayerGroup(player)] += 1; });
     expect(picked).toHaveLength(11);
     expect(counts).toEqual(FORMATION_REQUIREMENTS[formation]);
+  });
+});
+
+describe('resolveEffectiveXI', () => {
+  const fullSquad = [
+    createTestPlayer('gk', 'home', 'GK', 80),
+    createTestPlayer('cb-a', 'home', 'CB', 80),
+    createTestPlayer('cb-b', 'home', 'CB', 78),
+    createTestPlayer('lb', 'home', 'LB', 77),
+    createTestPlayer('rb', 'home', 'RB', 76),
+    createTestPlayer('cb-bench', 'home', 'CB', 74),
+    createTestPlayer('dm-a', 'home', 'DM', 75),
+    createTestPlayer('dm-b', 'home', 'DM', 73),
+    createTestPlayer('md-a', 'home', 'MD', 74),
+    createTestPlayer('md-b', 'home', 'MD', 72),
+    createTestPlayer('wg-a', 'home', 'WG', 73),
+    createTestPlayer('fw', 'home', 'FW', 72),
+    createTestPlayer('wg-b', 'home', 'WG', 71)
+  ];
+
+  it('replaces unavailable starters with the best available bench player in the same line', () => {
+    const injuredSquad = fullSquad.map((player) => player.id === 'cb-a' ? { ...player, injured: true } : player);
+    const selected = ['gk', 'cb-a', 'cb-b', 'lb', 'rb', 'dm-a', 'dm-b', 'md-a', 'wg-a', 'fw', 'wg-b'];
+    const effective = resolveEffectiveXI(injuredSquad, 'home', '4-3-3', selected);
+    expect(effective).not.toContain('cb-a');
+    expect(effective).toContain('cb-bench');
+    expect(effective).toHaveLength(11);
+    selected.filter((id) => id !== 'cb-a').forEach((id) => expect(effective).toContain(id));
+  });
+
+  it('caps legacy XIs that overfill a positional line', () => {
+    const selected = ['gk', 'cb-a', 'cb-b', 'cb-bench', 'lb', 'rb', 'dm-a', 'dm-b', 'md-a', 'wg-a', 'fw'];
+    const effective = resolveEffectiveXI(fullSquad, 'home', '4-3-3', selected);
+    expect(effective).not.toContain('cb-bench');
+    expect(effective).toContain('wg-b');
+    expect(effective).toHaveLength(11);
+  });
+
+  it('auto-picks a formation-valid XI for AI clubs', () => {
+    const effective = resolveEffectiveXI(fullSquad, 'home', '4-4-2');
+    const counts = { GK: 0, DEF: 0, MID: 0, ATT: 0 } as Record<PositionGroup, number>;
+    fullSquad.filter((player) => effective.includes(player.id)).forEach((player) => { counts[getPlayerGroup(player)] += 1; });
+    expect(effective).toHaveLength(11);
+    expect(counts).toEqual(FORMATION_REQUIREMENTS['4-4-2']);
   });
 });

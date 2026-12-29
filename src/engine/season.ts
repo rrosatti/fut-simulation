@@ -6,6 +6,7 @@ import { applyMatchDiscipline, applyMatchMorale, applyMatchPlayerStats } from '.
 import { isTransferWindowOpen } from './transferWindow';
 import { createYouthAcademy } from './youth';
 import { computeSeasonAwards } from './awards';
+import { AI_FORMATION, EffectiveXIMap, resolveEffectiveXI } from './formations';
 import type { CareerSave, Club, MatchResult, SeasonSummary } from '../types';
 
 export interface AdvanceMatchdayResult {
@@ -97,10 +98,17 @@ export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchda
     return { save: { ...save, season: nextSeasonLabel(save.season), currentMatchday: 1, currentDate: nextDate, transferWindow: isTransferWindowOpen(nextDate) ? 'open' : 'closed', clubDivisions: resolution.divisions, lastSeasonSummary: resolution.summary, leagueTable: resetTable, cupMatches: createCupBracket(clubs), fixtures: generateLeagueFixtures(clubs), players: processLoanReturns(rollContractYears(resetPlayersForNewSeason(save.players, save.season)), nextDate), seasonAwards: [...(save.seasonAwards || []), awards], youthAcademy: [...save.youthAcademy, ...createYouthAcademy(managedClub, nextDate)] }, results: [], seasonEnded: true };
   }
 
+  const activeClubIds = new Set(fixtures.flatMap((fixture) => [fixture.homeClubId, fixture.awayClubId]));
+  const effectiveXIs: EffectiveXIMap = {};
+  activeClubIds.forEach((clubId) => {
+    const isManagedClub = clubId === save.clubId;
+    effectiveXIs[clubId] = resolveEffectiveXI(save.players, clubId, isManagedClub ? save.formation : AI_FORMATION, isManagedClub ? save.startingXI : undefined);
+  });
+  const matchPlayers = save.players.filter((player) => Object.values(effectiveXIs).some((startingXI) => startingXI.includes(player.id)));
+
   const results = fixtures.map((fixture): MatchResult => {
     const home = clubs.find((club) => club.id === fixture.homeClubId)!;
     const away = clubs.find((club) => club.id === fixture.awayClubId)!;
-    const matchPlayers = save.startingXI.length ? save.players.filter((player) => player.clubId !== save.clubId || save.startingXI.includes(player.id)) : save.players;
     return { ...simulateMatch(home, away, matchPlayers, home.id === save.clubId ? save.tacticalStyle : 'Balanced', away.id === save.clubId ? save.tacticalStyle : 'Balanced'), matchday: save.currentMatchday, competition: 'League' };
   });
   const leagueTable = results.reduce((table, result) => applyMatchToTable(table, result), save.leagueTable);
@@ -108,14 +116,13 @@ export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchda
     const result = results.find((candidate) => candidate.homeClub === clubs.find((club) => club.id === fixture.homeClubId)?.name && candidate.awayClub === clubs.find((club) => club.id === fixture.awayClubId)?.name);
     return result ? { ...fixture, played: true, result } : fixture;
   });
-  const activeClubIds = new Set(fixtures.flatMap((fixture) => [fixture.homeClubId, fixture.awayClubId]));
   const players = save.players.map((player) => {
     const condition = activeClubIds.has(player.clubId) ? Math.max(55, player.condition - 5) : Math.min(100, player.condition + 2);
     if (player.injured) return { ...player, condition, injuryWeeks: Math.max(0, player.injuryWeeks - 1), injured: player.injuryWeeks > 1 };
     const picksUpInjury = condition < 65 && Math.random() < 0.12;
     return { ...player, condition, injured: picksUpInjury, injuryWeeks: picksUpInjury ? 1 + Math.floor(Math.random() * 3) : 0 };
   });
-    const playerStats = applyTraining(save, applyMatchMorale(applyMatchDiscipline(applyMatchPlayerStats(players, results, clubs, { managedClubId: save.clubId, startingXI: save.startingXI }), results, clubs).map((player) => ({ ...player, suspensionWeeks: Math.max(0, player.suspensionWeeks - 1) })), results, clubs));
+    const playerStats = applyTraining(save, applyMatchMorale(applyMatchDiscipline(applyMatchPlayerStats(players, results, clubs, effectiveXIs), results, clubs).map((player) => ({ ...player, suspensionWeeks: Math.max(0, player.suspensionWeeks - 1) })), results, clubs));
   const date = new Date(`${save.currentDate}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + 7);
   const nextDate = date.toISOString().slice(0, 10);

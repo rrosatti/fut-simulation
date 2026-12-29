@@ -20,7 +20,18 @@ import { applyMatchDiscipline, applyMatchMorale, applyMatchPlayerStats } from '.
 import { isTransferWindowOpen } from './engine/transferWindow';
 import { refreshBoard } from './engine/board';
 import { createBoardObjectives } from './engine/board';
-import { GROUP_LABELS, canAddPlayerToStartingXI, getPlayerGroup, rebuildStartingXI } from './engine/formations';
+import { AI_FORMATION, EffectiveXIMap, GROUP_LABELS, canAddPlayerToStartingXI, getPlayerGroup, rebuildStartingXI, resolveEffectiveXI } from './engine/formations';
+
+function buildEffectiveXIs(save: CareerSave, clubNames: string[]): EffectiveXIMap {
+  const effectiveXIs: EffectiveXIMap = {};
+  clubNames.forEach((name) => {
+    const clubId = clubs.find((club) => club.name === name)?.id;
+    if (!clubId || effectiveXIs[clubId]) return;
+    const isManagedClub = clubId === save.clubId;
+    effectiveXIs[clubId] = resolveEffectiveXI(save.players, clubId, isManagedClub ? save.formation : AI_FORMATION, isManagedClub ? save.startingXI : undefined);
+  });
+  return effectiveXIs;
+}
 
 function App(): JSX.Element {
   const [saves, setSaves] = useState<CareerSave[]>(listSaves);
@@ -49,7 +60,7 @@ function App(): JSX.Element {
     const alreadyPlayed = save.fixtures.some((fixture) => fixture.result?.homeClub === recorded.homeClub && fixture.result?.awayClub === recorded.awayClub);
     if (alreadyPlayed) return notify('That fixture has already been recorded.');
     const fixtures = save.fixtures.map((fixture) => fixture.result ? fixture : fixture.homeClubId === clubs.find((club) => club.name === recorded.homeClub)?.id && fixture.awayClubId === clubs.find((club) => club.name === recorded.awayClub)?.id && fixture.matchday === recorded.matchday ? { ...fixture, played: true, result: recorded } : fixture);
-    const next = saves.map((item) => item.id === saveId ? refreshBoard({ ...item, matchHistory: [...item.matchHistory, recorded], leagueTable: applyMatchToTable(item.leagueTable, recorded), fixtures, players: applyMatchMorale(applyMatchDiscipline(applyMatchPlayerStats(item.players, [recorded], clubs, { managedClubId: item.clubId, startingXI: item.startingXI }), [recorded], clubs), [recorded], clubs) }, clubs.find((club) => club.id === item.clubId) || clubs[0]) : item);
+    const next = saves.map((item) => item.id === saveId ? refreshBoard({ ...item, matchHistory: [...item.matchHistory, recorded], leagueTable: applyMatchToTable(item.leagueTable, recorded), fixtures, players: applyMatchMorale(applyMatchDiscipline(applyMatchPlayerStats(item.players, [recorded], clubs, buildEffectiveXIs(item, [recorded.homeClub, recorded.awayClub])), [recorded], clubs), [recorded], clubs) }, clubs.find((club) => club.id === item.clubId) || clubs[0]) : item);
     setSaves(next);
     saveCareers(next);
   };
@@ -174,7 +185,7 @@ function App(): JSX.Element {
     const cupMatches = simulateCupRound(save.cupMatches, clubs);
     if (cupMatches === save.cupMatches || cupMatches.every((match, index) => match.status === save.cupMatches[index]?.status)) return notify('No cup round is ready to simulate.');
     const newCupResults = cupMatches.filter((match) => match.status === 'played' && !save.cupMatches.some((previous) => previous.id === match.id && previous.status === 'played')).map((match): MatchResult => ({ homeClub: clubs.find((club) => club.id === match.homeClubId)?.name || match.homeLabel || 'Unknown', awayClub: clubs.find((club) => club.id === match.awayClubId)?.name || match.awayLabel || 'Unknown', homeGoals: match.homeGoals || 0, awayGoals: match.awayGoals || 0, homeShots: 0, awayShots: 0, possession: [50, 50], competition: 'Domestic Cup' }));
-    const next = saves.map((item) => item.id === saveId ? refreshBoard({ ...item, cupMatches, matchHistory: [...item.matchHistory, ...newCupResults], players: newCupResults.length ? applyMatchPlayerStats(item.players, newCupResults, clubs, { managedClubId: item.clubId, startingXI: item.startingXI }) : item.players }, clubs.find((club) => club.id === item.clubId) || clubs[0]) : item);
+    const next = saves.map((item) => item.id === saveId ? refreshBoard({ ...item, cupMatches, matchHistory: [...item.matchHistory, ...newCupResults], players: newCupResults.length ? applyMatchPlayerStats(item.players, newCupResults, clubs, buildEffectiveXIs(item, newCupResults.flatMap((result) => [result.homeClub, result.awayClub]))) : item.players }, clubs.find((club) => club.id === item.clubId) || clubs[0]) : item);
     setSaves(next);
     saveCareers(next);
     notify('Cup round simulated and bracket updated.');

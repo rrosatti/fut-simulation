@@ -1,19 +1,14 @@
 import type { Club, MatchResult, Player } from '../types';
-
-export interface MatchParticipantContext {
-  managedClubId: string;
-  startingXI: string[];
-}
+import type { EffectiveXIMap } from './formations';
 
 function isAvailable(player: Player): boolean {
   return !player.injured && player.suspensionWeeks === 0;
 }
 
-function selectParticipants(players: Player[], clubId: string, context?: MatchParticipantContext): Player[] {
+function selectParticipants(players: Player[], clubId: string, context?: EffectiveXIMap): Player[] {
+  const effectiveXI = context?.[clubId];
+  if (effectiveXI) return players.filter((player) => effectiveXI.includes(player.id));
   const roster = players.filter((player) => player.clubId === clubId && isAvailable(player));
-  if (context && clubId === context.managedClubId && context.startingXI.length > 0) {
-    return roster.filter((player) => context.startingXI.includes(player.id));
-  }
   return [...roster]
     .sort((first, second) => second.level * (second.condition / 100) - first.level * (first.condition / 100))
     .slice(0, 11);
@@ -32,7 +27,7 @@ function addTeamStats(players: Player[], participants: Player[], goals: number):
   });
 }
 
-function applyResult(players: Player[], result: MatchResult, clubs: Club[], context?: MatchParticipantContext): Player[] {
+function applyResult(players: Player[], result: MatchResult, clubs: Club[], context?: EffectiveXIMap): Player[] {
   const homeId = clubs.find((club) => club.name === result.homeClub)?.id;
   const awayId = clubs.find((club) => club.name === result.awayClub)?.id;
   if (!homeId || !awayId) return players;
@@ -59,7 +54,7 @@ function applyResult(players: Player[], result: MatchResult, clubs: Club[], cont
   });
 }
 
-export function applyMatchPlayerStats(players: Player[], results: MatchResult[], clubs: Club[], context?: MatchParticipantContext): Player[] {
+export function applyMatchPlayerStats(players: Player[], results: MatchResult[], clubs: Club[], context?: EffectiveXIMap): Player[] {
   return results.reduce((current, result) => applyResult(current, result, clubs, context), players);
 }
 

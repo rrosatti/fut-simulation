@@ -29,6 +29,10 @@ export const GROUP_LABELS: Record<PositionGroup, string> = {
 
 export const POSITION_GROUPS_ORDER: PositionGroup[] = ['GK', 'DEF', 'MID', 'ATT'];
 
+export const AI_FORMATION: Formation = '4-4-2';
+
+export type EffectiveXIMap = Record<string, string[]>;
+
 export function getPlayerGroup(player: Player): PositionGroup {
   return POSITION_GROUPS[player.position];
 }
@@ -80,4 +84,31 @@ export function rebuildStartingXI(players: Player[], clubId: string, formation: 
 
 export function autoPickStartingXI(players: Player[], clubId: string, formation: Formation): string[] {
   return rebuildStartingXI(players, clubId, formation, []);
+}
+
+export function resolveEffectiveXI(players: Player[], clubId: string, formation: Formation, selectedXI?: string[]): string[] {
+  const requirement = FORMATION_REQUIREMENTS[formation];
+  const squad = players.filter((player) => player.clubId === clubId);
+  const available = squad.filter((player) => !player.injured && player.suspensionWeeks === 0);
+  const effective: string[] = [];
+
+  POSITION_GROUPS_ORDER.forEach((group) => {
+    squad
+      .filter((player) => (selectedXI?.includes(player.id) ?? false) && getPlayerGroup(player) === group)
+      .sort((first, second) => playerRating(second) - playerRating(first))
+      .slice(0, requirement[group])
+      .filter((player) => available.some((candidate) => candidate.id === player.id))
+      .forEach((player) => effective.push(player.id));
+  });
+
+  const effectiveCount = (group: PositionGroup): number => available.filter((player) => effective.includes(player.id) && getPlayerGroup(player) === group).length;
+  POSITION_GROUPS_ORDER.forEach((group) => {
+    available
+      .filter((player) => !effective.includes(player.id) && getPlayerGroup(player) === group)
+      .sort((first, second) => playerRating(second) - playerRating(first))
+      .slice(0, requirement[group] - effectiveCount(group))
+      .forEach((player) => effective.push(player.id));
+  });
+
+  return effective;
 }

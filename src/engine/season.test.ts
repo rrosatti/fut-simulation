@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { advanceMatchday, resetPlayersForNewSeason } from './season';
+import { resolveEffectiveXI } from './formations';
 import { createCareer } from '../data/saves';
 import { clubs } from '../data/clubs';
 import { seedLeagueTable } from '../data/league';
@@ -70,5 +71,20 @@ describe('advanceMatchday season rollover', () => {
     expect(advanced.save.seasonAwards[0].season).toBe('2025/26');
     expect(advanced.save.seasonAwards[0].goldenBootPlayerId).toBe(withStats[0].id);
     expect(advanced.save.youthAcademy).toHaveLength(save.youthAcademy.length + 3);
+  });
+});
+
+describe('advanceMatchday', () => {
+  it('credits appearances to each club’s effective XI and advances the matchday', () => {
+    const save = createTestCareer();
+    const advanced = advanceMatchday(save, clubs);
+    expect(advanced.results).toHaveLength(3);
+    expect(advanced.save.currentMatchday).toBe(2);
+    expect(advanced.save.economy.budget).not.toBe(save.economy.budget);
+    const effective = resolveEffectiveXI(save.players, save.clubId, '4-3-3', save.startingXI);
+    const participants = advanced.save.players.filter((player) => player.clubId === save.clubId && effective.includes(player.id));
+    const reserves = advanced.save.players.filter((player) => player.clubId === save.clubId && !effective.includes(player.id));
+    expect(participants.every((player) => player.appearances > 0)).toBe(true);
+    expect(reserves.every((player) => player.appearances === 0)).toBe(true);
   });
 });

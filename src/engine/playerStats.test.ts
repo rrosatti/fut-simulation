@@ -49,9 +49,9 @@ describe('applyMatchPlayerStats', () => {
     expect(updated.find((candidate) => candidate.id === 'away-fw')?.goals).toBe(1);
   });
 
-  it('credits appearances and minutes to the managed starting XI only', () => {
+  it('credits appearances and minutes to the effective XI only', () => {
     const players = [player('xi-fw', 'home', 'FW', 90), player('bench-fw', 'home', 'FW', 85)];
-    const updated = applyMatchPlayerStats(players, [result(1, 0)], clubs, { managedClubId: 'home', startingXI: ['xi-fw'] });
+    const updated = applyMatchPlayerStats(players, [result(1, 0)], clubs, { home: ['xi-fw'] });
     expect(updated.find((candidate) => candidate.id === 'xi-fw')).toMatchObject({ appearances: 1, minutesPlayed: 90, goals: 1 });
     expect(updated.find((candidate) => candidate.id === 'bench-fw')).toMatchObject({ appearances: 0, minutesPlayed: 0, goals: 0 });
   });
@@ -65,28 +65,26 @@ describe('applyMatchPlayerStats', () => {
     expect(updated.find((candidate) => candidate.id === 'home-50')?.appearances).toBe(0);
   });
 
-  it('skips injured and suspended XI members', () => {
+  it('uses the provided effective XI map for participants', () => {
     const players = [
       player('fit', 'home', 'MD', 80),
-      player('injured', 'home', 'MD', 80, { injured: true }),
-      player('suspended', 'home', 'MD', 80, { suspensionWeeks: 2 }),
+      player('reserve', 'home', 'MD', 80)
     ];
-    const updated = applyMatchPlayerStats(players, [result(0, 0)], clubs, { managedClubId: 'home', startingXI: ['fit', 'injured', 'suspended'] });
+    const updated = applyMatchPlayerStats(players, [result(0, 0)], clubs, { home: ['fit'] });
     expect(updated.find((candidate) => candidate.id === 'fit')?.appearances).toBe(1);
-    expect(updated.find((candidate) => candidate.id === 'injured')?.appearances).toBe(0);
-    expect(updated.find((candidate) => candidate.id === 'suspended')?.appearances).toBe(0);
+    expect(updated.find((candidate) => candidate.id === 'reserve')?.appearances).toBe(0);
   });
 
   it('gives goalkeeper stats to the highest-rated participating keeper only', () => {
     const players = [player('gk-70', 'home', 'GK', 70), player('gk-85', 'home', 'GK', 85)];
-    const updated = applyMatchPlayerStats(players, [result(0, 2)], clubs, { managedClubId: 'home', startingXI: ['gk-70', 'gk-85'] });
+    const updated = applyMatchPlayerStats(players, [result(0, 2)], clubs, { home: ['gk-70', 'gk-85'] });
     expect(updated.find((candidate) => candidate.id === 'gk-70')).toMatchObject({ appearances: 1, goalsConceded: 0, cleanSheets: 0 });
     expect(updated.find((candidate) => candidate.id === 'gk-85')).toMatchObject({ appearances: 1, goalsConceded: 2, cleanSheets: 0 });
   });
 
   it('does not credit bench players with goals', () => {
     const players = [player('xi-fw', 'home', 'FW', 70), player('bench-fw', 'home', 'FW', 99)];
-    const updated = applyMatchPlayerStats(players, [result(2, 0)], clubs, { managedClubId: 'home', startingXI: ['xi-fw'] });
+    const updated = applyMatchPlayerStats(players, [result(2, 0)], clubs, { home: ['xi-fw'] });
     expect(updated.find((candidate) => candidate.id === 'xi-fw')?.goals).toBe(2);
     expect(updated.find((candidate) => candidate.id === 'bench-fw')?.goals).toBe(0);
   });
