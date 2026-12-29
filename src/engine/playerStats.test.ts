@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyMatchCondition, applyMatchPlayerStats } from './playerStats';
-import type { Club, MatchResult, Player } from '../types';
+import { applyMatchCondition, applyMatchDiscipline, applyMatchPlayerStats } from './playerStats';
+import type { Club, MatchEvent, MatchResult, Player } from '../types';
 import { createTestPlayer } from '../testing/factories';
 
 const clubs: Club[] = [
@@ -19,6 +19,19 @@ const createResult = (homeGoals: number, awayGoals: number): MatchResult => ({
   homeShots: 0,
   awayShots: 0,
   possession: [50, 50],
+});
+
+const createEvent = (id: string, type: MatchEvent['type'], playerId: string, minute = 10, assistPlayerId?: string): MatchEvent => ({
+  id,
+  minute,
+  type,
+  side: 'home',
+  clubId: 'home',
+  clubName: 'Home FC',
+  playerId,
+  assistPlayerId,
+  homeScore: 0,
+  awayScore: 0
 });
 
 describe('applyMatchPlayerStats', () => {
@@ -133,6 +146,61 @@ describe('applyMatchPlayerStats', () => {
     const updated = applyMatchPlayerStats(players, [result], clubs, { home: ['starter-gk'] });
     expect(updated.find((candidate) => candidate.id === 'starter-gk')).toMatchObject({ appearances: 1, minutesPlayed: 60, goalsConceded: 1, cleanSheets: 0 });
     expect(updated.find((candidate) => candidate.id === 'sub-gk')).toMatchObject({ appearances: 1, minutesPlayed: 30, goalsConceded: 2, cleanSheets: 0 });
+  });
+
+  it('uses match events for exact goal and assist attribution', () => {
+    const players = [
+      player('event-scorer', 'home', 'FW', 70),
+      player('higher-rated-forward', 'home', 'FW', 99),
+      player('event-assister', 'home', 'WG', 68)
+    ];
+    const result: MatchResult = {
+      ...createResult(2, 0),
+      events: [
+        createEvent('goal-1', 'goal', 'event-scorer', 20, 'event-assister'),
+        createEvent('goal-2', 'goal', 'event-scorer', 50, 'event-assister')
+      ]
+    };
+    const updated = applyMatchPlayerStats(players, [result], clubs, { home: ['event-scorer', 'event-assister', 'higher-rated-forward'] });
+    expect(updated.find((candidate) => candidate.id === 'event-scorer')?.goals).toBe(2);
+    expect(updated.find((candidate) => candidate.id === 'event-assister')?.assists).toBe(2);
+    expect(updated.find((candidate) => candidate.id === 'higher-rated-forward')).toMatchObject({ goals: 0, assists: 0 });
+  });
+
+  it('ends a dismissed player’s participation at the red-card minute', () => {
+    const players = [player('dismissed', 'home', 'CB', 80)];
+    const result: MatchResult = {
+      ...createResult(0, 0),
+      events: [createEvent('red-1', 'red-card', 'dismissed', 60)]
+    };
+    const updated = applyMatchPlayerStats(players, [result], clubs, { home: ['dismissed'] });
+    expect(updated.find((candidate) => candidate.id === 'dismissed')).toMatchObject({ appearances: 1, minutesPlayed: 60 });
+  });
+});
+
+describe('applyMatchDiscipline', () => {
+  it('applies card events to the players who received them', () => {
+    const players = [
+      player('booked-forward', 'home', 'FW', 80),
+      player('highest-rated-defender', 'home', 'CB', 99)
+    ];
+    const result: MatchResult = {
+      ...createResult(0, 0),
+      events: [createEvent('yellow-1', 'yellow-card', 'booked-forward', 20)]
+    };
+    const updated = applyMatchDiscipline(players, [result], clubs);
+    expect(updated.find((candidate) => candidate.id === 'booked-forward')).toMatchObject({ yellowCards: 1, redCards: 0 });
+    expect(updated.find((candidate) => candidate.id === 'highest-rated-defender')).toMatchObject({ yellowCards: 0, redCards: 0 });
+  });
+
+  it('suspends the player dismissed in the match event', () => {
+    const players = [player('dismissed', 'home', 'CB', 80)];
+    const result: MatchResult = {
+      ...createResult(0, 0),
+      events: [createEvent('red-1', 'red-card', 'dismissed', 60)]
+    };
+    const updated = applyMatchDiscipline(players, [result], clubs);
+    expect(updated.find((candidate) => candidate.id === 'dismissed')).toMatchObject({ yellowCards: 0, redCards: 1, suspensionWeeks: 2 });
   });
 });
 

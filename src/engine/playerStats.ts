@@ -1,4 +1,4 @@
-import type { Club, MatchResult, MatchSegment, MatchSubstitution, Player } from '../types';
+import type { Club, MatchEvent, MatchResult, MatchSegment, MatchSubstitution, Player } from '../types';
 import type { EffectiveXIMap } from './formations';
 
 function isAvailable(player: Player): boolean {
@@ -15,7 +15,7 @@ function selectParticipantIds(players: Player[], clubId: string, context?: Effec
     .map((player) => player.id);
 }
 
-function activeLineup(startingXI: string[], substitutions: MatchSubstitution[], clubId: string, minute: number): string[] {
+function activeLineup(startingXI: string[], substitutions: MatchSubstitution[], clubId: string, minute: number, events: MatchEvent[] = []): string[] {
   let lineup = [...startingXI];
   substitutions
     .filter((substitution) => substitution.clubId === clubId && substitution.minute <= minute)
@@ -25,10 +25,15 @@ function activeLineup(startingXI: string[], substitutions: MatchSubstitution[], 
       if (outgoingIndex === -1 || lineup.includes(substitution.incomingPlayerId)) return;
       lineup[outgoingIndex] = substitution.incomingPlayerId;
     });
+  events
+    .filter((event) => event.type === 'red-card' && event.clubId === clubId && event.minute <= minute && event.playerId)
+    .forEach((event) => {
+      lineup = lineup.filter((playerId) => playerId !== event.playerId);
+    });
   return lineup;
 }
 
-function participationMinutes(startingXI: string[], substitutions: MatchSubstitution[], clubId: string): Map<string, number> {
+function participationMinutes(startingXI: string[], substitutions: MatchSubstitution[], clubId: string, events: MatchEvent[] = []): Map<string, number> {
   const spans = new Map<string, { start: number; end: number }>();
   startingXI.forEach((playerId) => spans.set(playerId, { start: 0, end: 90 }));
   substitutions
@@ -40,6 +45,12 @@ function participationMinutes(startingXI: string[], substitutions: MatchSubstitu
       spans.set(substitution.outgoingPlayerId, { ...outgoing, end: substitution.minute });
       spans.set(substitution.incomingPlayerId, { start: substitution.minute, end: 90 });
     });
+  events
+    .filter((event) => event.type === 'red-card' && event.clubId === clubId && event.playerId)
+    .forEach((event) => {
+      const span = spans.get(event.playerId!);
+      if (span && span.end > event.minute) spans.set(event.playerId!, { ...span, end: event.minute });
+    });
 
   const minutes = new Map<string, number>();
   spans.forEach((span, playerId) => {
@@ -47,6 +58,28 @@ function participationMinutes(startingXI: string[], substitutions: MatchSubstitu
     if (played > 0) minutes.set(playerId, played);
   });
   return minutes;
+}
+
+function addEventGoals(players: Player[], events: MatchEvent[]): Player[] {
+  const goalCounts = new Map<string, number>();
+  const assistCounts = new Map<string, number>();
+  events
+    .filter((event) => event.type === 'goal')
+    .forEach((event) => {
+      if (event.playerId) goalCounts.set(event.playerId, (goalCounts.get(event.playerId) || 0) + 1);
+      if (event.assistPlayerId) assistCounts.set(event.assistPlayerId, (assistCounts.get(event.assistPlayerId) || 0) + 1);
+    });
+
+  return players.map((player) => {
+    const goals = goalCounts.get(player.id) || 0;
+    const assists = assistCounts.get(player.id) || 0;
+    if (!goals && !assists) return player;
+    return {
+      ...player,
+      goals: player.goals + (player.position === 'GK' ? 0 : goals),
+      assists: player.assists + (player.position === 'GK' ? 0 : assists)
+    };
+  });
 }
 
 function addTeamStats(players: Player[], participants: Player[], goals: number): Player[] {
@@ -101,8 +134,9 @@ function applyResult(players: Player[], result: MatchResult, clubs: Club[], cont
   const substitutions = result.substitutions || [];
   const homeStartingXI = selectParticipantIds(players, homeId, context);
   const awayStartingXI = selectParticipantIds(players, awayId, context);
-  const homeMinutes = participationMinutes(homeStartingXI, substitutions, homeId);
-  const awayMinutes = participationMinutes(awayStartingXI, substitutions, awayId);
+  const events = result.events || [];
+  const homeMinutes = participationMinutes(homeStartingXI, substitutions, homeId, events);
+  const awayMinutes = participationMinutes(awayStartingXI, substitutions, awayId, events);
   const playedMinutes = new Map([...homeMinutes, ...awayMinutes]);
   const withAppearances = players.map((player) => playedMinutes.has(player.id)
     ? { ...player, appearances: (player.appearances || 0) + 1, minutesPlayed: (player.minutesPlayed || 0) + (playedMinutes.get(player.id) || 0) }
@@ -110,7 +144,9 @@ function applyResult(players: Player[], result: MatchResult, clubs: Club[], cont
   );
 
   const segments = result.segments || [];
-  const withGoals = segments.length
+  const withGoals = events.length
+    ? addEventGoals(withAppearances, events)
+    : segments.length
     ? addSegmentGoals(withAppearances, segments, homeId, awayId, homeStartingXI, awayStartingXI, substitutions)
     : addTeamStats(
       addTeamStats(withAppearances, players.filter((player) => homeMinutes.has(player.id)), result.homeGoals),
@@ -119,8 +155,8 @@ function applyResult(players: Player[], result: MatchResult, clubs: Club[], cont
     );
 
   const withKeeperConceded = segments.reduce((current, segment) => {
-    const homeLineup = activeLineup(homeStartingXI, substitutions, homeId, segment.startMinute);
-    const awayLineup = activeLineup(awayStartingXI, substitutions, awayId, segment.startMinute);
+    const homeLineup = activeLineup(homeStartingXI, substitutions, homeId, segment.startMinute, events);
+    const awayLineup = activeLineup(awayStartingXI, substitutions, awayId, segment.startMinute, events);
     const homeKeeper = segmentGoalkeeper(players, homeLineup);
     const awayKeeper = segmentGoalkeeper(players, awayLineup);
     return addGoalkeeperGoalsConceded(
@@ -174,8 +210,8 @@ export function applyMatchCondition(players: Player[], results: MatchResult[], c
     const homeStartingXI = selectParticipantIds(players, homeId, context);
     const awayStartingXI = selectParticipantIds(players, awayId, context);
     new Map([
-      ...participationMinutes(homeStartingXI, substitutions, homeId),
-      ...participationMinutes(awayStartingXI, substitutions, awayId)
+      ...participationMinutes(homeStartingXI, substitutions, homeId, result.events || []),
+      ...participationMinutes(awayStartingXI, substitutions, awayId, result.events || [])
     ]).forEach((minutes, playerId) => playedMinutes.set(playerId, minutes));
   });
 
@@ -208,6 +244,28 @@ export function applyMatchDiscipline(players: Player[], results: MatchResult[], 
   return results.reduce((current, result) => {
     const homeId = clubs.find((club) => club.name === result.homeClub)?.id;
     const awayId = clubs.find((club) => club.name === result.awayClub)?.id;
+    if (result.events?.length) {
+      const yellowCards = new Map<string, number>();
+      const redCards = new Map<string, number>();
+      result.events
+        .filter((event) => event.playerId)
+        .forEach((event) => {
+          const playerId = event.playerId!;
+          if (event.type === 'yellow-card') yellowCards.set(playerId, (yellowCards.get(playerId) || 0) + 1);
+          if (event.type === 'red-card') redCards.set(playerId, (redCards.get(playerId) || 0) + 1);
+        });
+      return current.map((player) => {
+        const yellows = yellowCards.get(player.id) || 0;
+        const reds = redCards.get(player.id) || 0;
+        if (!yellows && !reds) return player;
+        return {
+          ...player,
+          yellowCards: player.yellowCards + yellows,
+          redCards: player.redCards + reds,
+          suspensionWeeks: reds > 0 ? Math.max(player.suspensionWeeks, 2) : player.suspensionWeeks
+        };
+      });
+    }
     const updateTeam = (roster: Player[], clubId: string | undefined, yellows: number, reds: number): Player[] => {
       if (!clubId) return roster;
       const defenders = roster.filter((player) => player.clubId === clubId && ['CB', 'DM', 'LB', 'RB'].includes(player.position)).sort((first, second) => second.level - first.level);
