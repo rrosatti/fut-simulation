@@ -49,6 +49,11 @@ export interface CareerSave {
 }
 
 export interface SeasonSummary {
+  levelBefore?: number;
+  levelAfter?: number;
+  objectivesMet?: number;
+  objectivesTotal?: number;
+  youngsters?: string[];
   season: string;
   champion: string;
   promoted: string[];

@@ -64,6 +64,13 @@ it('pays saved sponsor contracts once per league day and clears them on rollover
     save = advanceMatchday(JSON.parse(JSON.stringify(save)), clubs).save;
   }
   expect(save.season).toBe('2026/27');
+  expect(save.lastSeasonSummary).toMatchObject({
+    season: career.season,
+    levelBefore: career.clubLevels[career.clubId],
+    levelAfter: save.clubLevels[career.clubId],
+    objectivesTotal: career.boardObjectives.length
+  });
+  expect(save.lastSeasonSummary?.youngsters).toHaveLength(3);
   expect(save.economy.sponsors).toEqual([]);
   for (const offer of offers) {
     const payments = save.transactions.filter((entry) => entry.description.startsWith(offer.company));

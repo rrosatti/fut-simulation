@@ -173,6 +173,21 @@ export function advanceMatchday(save: CareerSave, clubs: Club[], manualResult?: 
     const awards = computeSeasonAwards(save.players, save.season);
     const trophies = collectSeasonTrophies(evaluatedSave, clubs, resolution.summary.champion);
     const nextManagedLevel = resolution.clubLevels[managedClub.id] || managedClub.level;
+    resolution.summary = {
+      ...resolution.summary,
+      levelBefore: save.clubLevels[save.clubId] ?? managedClub.level,
+      levelAfter: nextManagedLevel,
+      objectivesMet: evaluatedSave.boardObjectives.filter((objective) => objective.completed).length,
+      objectivesTotal: evaluatedSave.boardObjectives.length,
+      youngsters: save.players
+        .filter((player) => player.age <= 21 && player.appearances > 0)
+        .sort((first, second) => second.level - first.level || second.minutesPlayed - first.minutesPlayed)
+        .slice(0, 3)
+        .map((player) => {
+          const team = clubs.find((club) => club.id === player.clubId);
+          return `${player.name} · ${team?.name ?? player.clubId} · Age ${player.age} · ${player.position} · Level ${player.level}`;
+        })
+    };
     const renewals = renewExpiringContracts(resetPlayersForNewSeason(save.players, save.season), save.clubId, save.economy.budget);
     const renewalFinance = applyTransactions(save.transactions, save.economy.budget, save.season, nextDate, renewals.financeEntries);
     return { save: { ...evaluatedSave, season: nextSeasonLabel(save.season), currentMatchday: 1, currentDate: nextDate, transferWindow: isTransferWindowOpen(nextDate) ? 'open' : 'closed', clubDivisions: resolution.divisions, clubLevels: resolution.clubLevels, lastSeasonSummary: resolution.summary, trophyHistory: [...(evaluatedSave.trophyHistory || []), ...trophies], leagueTable: resetTable, cupMatches: createCupBracket(clubs), fixtures: generateLeagueFixtures(clubs), economy: { ...save.economy, sponsors: [], budget: renewalFinance.balance }, transactions: renewalFinance.transactions, players: processLoanReturns(rollContractYears(renewals.players), nextDate), seasonAwards: [...(save.seasonAwards || []), awards], boardObjectives: createBoardObjectives(nextManagedLevel), youthAcademy: [...save.youthAcademy, ...createYouthAcademy(managedClub, nextDate)] }, results: [], seasonEnded: true };
