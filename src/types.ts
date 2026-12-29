@@ -92,7 +92,7 @@ export interface SeasonAwards {
   playerOfTheSeasonPlayerId?: string;
 }
 
-export type FinanceCategory = 'tickets' | 'advertising' | 'wages' | 'transfer' | 'loan' | 'coach' | 'stadium' | 'renewal' | 'other';
+export type FinanceCategory = 'tickets' | 'advertising' | 'wages' | 'transfer' | 'loan' | 'coach' | 'scout' | 'stadium' | 'renewal' | 'other';
 
 export interface FinanceTransaction {
   id: string;
@@ -127,6 +127,7 @@ export interface Scout {
   name: string;
   level: 1 | 2 | 3 | 4 | 5;
   assignedLeague: string;
+  salary: number;
 }
 
 export interface Coach {

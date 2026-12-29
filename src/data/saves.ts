@@ -30,7 +30,7 @@ export function listSaves(): CareerSave[] {
         stadiumCapacity: clubs.find((club) => club.id === save.clubId)?.capacity || 0,
         ticketPrice: 32
       },
-      scouts: save.scouts || seedScouts,
+      scouts: (save.scouts || seedScouts).map((scout) => ({ ...scout, salary: scout.salary ?? scout.level * 0.06 })),
       coach: save.coach || seedCoaches[0],
       trainingIntensity: save.trainingIntensity || 'Balanced',
       tacticalStyle: save.tacticalStyle || 'Balanced',

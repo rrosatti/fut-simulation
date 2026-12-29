@@ -11,7 +11,7 @@ export interface FinanceResult {
   balance: number;
 }
 
-type MatchdayFinanceInput = Pick<CareerSave, 'economy' | 'players' | 'coach' | 'season' | 'currentDate' | 'transactions'>;
+type MatchdayFinanceInput = Pick<CareerSave, 'economy' | 'players' | 'coach' | 'scouts' | 'season' | 'currentDate' | 'transactions'>;
 type MatchdayFinanceResult = Pick<CareerSave, 'economy' | 'transactions'>;
 
 export function applyTransactions(
@@ -50,11 +50,11 @@ export function applyMatchdayFinance(save: MatchdayFinanceInput, hasManagedMatch
   const attendance = save.economy.stadiumCapacity * 0.78;
   const ticketIncome = attendance * save.economy.ticketPrice / 1000000;
   const advertisingIncome = save.economy.advertisingRevenue || 0.8;
-  const wageCost = (save.players.reduce((total, player) => total + player.salary, 0) + save.coach.salary) / 52;
+  const wageCost = (save.players.reduce((total, player) => total + player.salary, 0) + save.coach.salary + save.scouts.reduce((total, scout) => total + scout.salary, 0)) / 52;
   const financeEntries: FinanceEntry[] = [
     ...(hasManagedMatch ? [{ description: 'Matchday ticket income', category: 'tickets' as const, amount: Math.round(ticketIncome * 100) / 100 }] : []),
     { description: 'Advertising and sponsorship income', category: 'advertising' as const, amount: Math.round(advertisingIncome * 100) / 100 },
-    { description: 'Weekly player and coach wages', category: 'wages' as const, amount: -Math.round(wageCost * 100) / 100 }
+    { description: 'Weekly player, coach, and scout wages', category: 'wages' as const, amount: -Math.round(wageCost * 100) / 100 }
   ];
   const finance = applyTransactions(save.transactions, save.economy.budget, save.season, save.currentDate, financeEntries);
   return { economy: { ...save.economy, budget: finance.balance }, transactions: finance.transactions };

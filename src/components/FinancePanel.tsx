@@ -1,5 +1,5 @@
 import { CircleDollarSign, History, Landmark, Megaphone, Ticket, TrendingUp } from 'lucide-react';
-import type { BoardObjective, Club, ClubEconomy, FinanceTransaction, Player, SeasonSummary } from '../types';
+import type { BoardObjective, Club, ClubEconomy, Coach, FinanceTransaction, Player, Scout, SeasonSummary } from '../types';
 import { formatMoneyMillions } from '../format';
 import { BoardPanel } from './BoardPanel';
 import '../finance.css';
@@ -7,6 +7,8 @@ import '../finance.css';
 interface FinancePanelProps {
   club: Club;
   players: Player[];
+  coach: Coach;
+  scouts: Scout[];
   economy: ClubEconomy;
   boardConfidence: number;
   boardObjectives: BoardObjective[];
@@ -16,12 +18,15 @@ interface FinancePanelProps {
   onUpgradeStadium: () => void;
 }
 
-export function FinancePanel({ club, players, economy, boardConfidence, boardObjectives, lastSeasonSummary, transactions = [], onTicketPriceChange, onUpgradeStadium }: FinancePanelProps): JSX.Element {
-  const wages = players.reduce((total, player) => total + player.salary, 0);
+export function FinancePanel({ club, players, coach, scouts, economy, boardConfidence, boardObjectives, lastSeasonSummary, transactions = [], onTicketPriceChange, onUpgradeStadium }: FinancePanelProps): JSX.Element {
+  const playerWages = players.reduce((total, player) => total + player.salary, 0);
+  const coachWages = coach.salary;
+  const scoutWages = scouts.reduce((total, scout) => total + scout.salary, 0);
+  const weeklyWages = (playerWages + coachWages + scoutWages) / 52;
   const attendance = Math.round(economy.stadiumCapacity * 0.78);
   const ticketRevenue = attendance * economy.ticketPrice / 1000000;
   const upgradeCost = economy.stadiumCapacity * 0.15 / 1000;
-  const projectedBalance = economy.budget + ticketRevenue * 19 + economy.advertisingRevenue * 19 - wages;
+  const projectedBalance = economy.budget + ticketRevenue * 19 + economy.advertisingRevenue * 19 - weeklyWages * 19;
   const transactionHistory = [...transactions].reverse().slice(0, 20);
 
   return (
@@ -40,8 +45,8 @@ export function FinancePanel({ club, players, economy, boardConfidence, boardObj
       <div className="finance-grid">
         <div className="finance-card">
           <CircleDollarSign size={18} /><span>Weekly wage bill</span>
-          <strong>{formatMoneyMillions(wages)}</strong>
-          <small>Based on {players.length} first-team players</small>
+          <strong>{formatMoneyMillions(weeklyWages)}</strong>
+          <small>Players {formatMoneyMillions(playerWages / 52)} · Coach {formatMoneyMillions(coachWages / 52)} · Scouts {formatMoneyMillions(scoutWages / 52)}</small>
         </div>
         <div className="finance-card">
           <Ticket size={18} /><span>Ticket price</span>
@@ -77,7 +82,7 @@ export function FinancePanel({ club, players, economy, boardConfidence, boardObj
         <div className="finance-lines">
           <div><span>Matchday ticket income</span><b className="positive">+{formatMoneyMillions(ticketRevenue * 19)}</b></div>
           <div><span>Advertising income</span><b className="positive">+{formatMoneyMillions(economy.advertisingRevenue * 19)}</b></div>
-          <div><span>Player wages</span><b className="negative">-{formatMoneyMillions(wages)}</b></div>
+          <div><span>Player, coach, and scout wages</span><b className="negative">-{formatMoneyMillions(weeklyWages * 19)}</b></div>
           <div><span>Projected operating balance</span><b>{formatMoneyMillions(projectedBalance)}</b></div>
         </div>
       </div>

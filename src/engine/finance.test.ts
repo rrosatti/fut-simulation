@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyMatchdayFinance, applyTransactions } from './finance';
 import { seedCoaches } from '../data/coaches';
+import { seedScouts } from '../data/scouts';
 import { seedPlayers } from '../data/players';
 
 describe('applyTransactions', () => {
@@ -36,6 +37,7 @@ describe('applyMatchdayFinance', () => {
       economy: { budget: 10, stadiumCapacity: 1000, ticketPrice: 32, advertisingRevenue: 0.8 },
       players: seedPlayers,
       coach: seedCoaches[0],
+      scouts: seedScouts,
       season: '2025/26',
       currentDate: '2025-08-16',
       transactions: []
@@ -48,5 +50,19 @@ describe('applyMatchdayFinance', () => {
     expect(first.economy.budget).toBe(first.transactions[2].balanceAfter);
     expect(second.economy).toEqual(first.economy);
     expect(second.transactions).toEqual(first.transactions);
+  });
+
+  it('includes scout salaries in the weekly wage cost', () => {
+    const result = applyMatchdayFinance({
+      economy: { budget: 10, stadiumCapacity: 1000, ticketPrice: 32, advertisingRevenue: 0.8 },
+      players: [],
+      coach: { ...seedCoaches[0], salary: 1.04 },
+      scouts: [{ id: 'scout', name: 'Test Scout', level: 3, assignedLeague: 'England', salary: 0.52 }],
+      season: '2025/26',
+      currentDate: '2025-08-16',
+      transactions: []
+    }, false);
+
+    expect(result.transactions.find((transaction) => transaction.category === 'wages')).toMatchObject({ amount: -0.03 });
   });
 });

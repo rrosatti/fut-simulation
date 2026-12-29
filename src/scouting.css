@@ -4,3 +4,11 @@
 .scout-card { background: #fff; border: 1px solid #dde1db; border-radius: 7px; padding: 15px; display: grid; grid-template-columns: 35px 1fr 120px; gap: 10px; align-items: center; } .scout-avatar { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 50%; background: #d54c5c; color: #fff; font: 600 11px 'Space Grotesk'; } .scout-card strong, .scout-card span { display: block; } .scout-card strong { font-size: 13px; } .scout-card span { color: #7d867e; font-size: 11px; margin-top: 3px; } .scout-card select { margin: 0; padding: 8px; font-size: 11px; }
 .scout-report { overflow: hidden; } .scout-target { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; padding: 13px 20px; border-top: 1px solid #f0f2ef; font-size: 12px; } .scout-target strong, .scout-target span { display: block; } .scout-target strong { color: #252a26; } .scout-target span { color: #7d867e; margin-top: 3px; font-size: 11px; } .scout-target b { color: #252a26; }
 @media(max-width:620px) { .scout-grid { grid-template-columns: 1fr; } .scout-card { grid-template-columns: 35px 1fr; } .scout-card select { grid-column: 1 / -1; } }
+.scout-card { grid-template-columns: 35px 1fr; align-items: start; }
+.scout-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; grid-column: 1 / -1; }
+.scout-controls select { flex: 1; margin: 0; padding: 8px; font-size: 11px; }
+.scout-controls button { border: 0; border-radius: 5px; padding: 7px 10px; background: #d54c5c; color: #fff; font: 600 11px 'Space Grotesk'; cursor: pointer; }
+.scout-controls button:disabled { background: #dde1db; color: #7d867e; cursor: not-allowed; }
+.scout-controls small { color: #7d867e; font-size: 10px; }
+.candidate-grid { padding: 0 20px 15px; background: #fafbfa; }
+.scout-empty { margin: 0; padding: 18px 20px; color: #7d867e; font-size: 12px; }
