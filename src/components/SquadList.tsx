@@ -16,6 +16,12 @@ interface SquadListProps {
 export function SquadList({ players, onRenew, startingXI, onToggleStarter, formation, onFormationChange, onPlayerSelect }: SquadListProps): JSX.Element {
   const requirement = FORMATION_REQUIREMENTS[formation];
   const selectedCounts = countXIByGroup(players, startingXI);
+  const cardStatus = (player: Player): string => {
+    if (player.suspensionWeeks > 0) return `Suspended ${player.suspensionWeeks}w`;
+    if (player.redCards > 0) return `${player.redCards} red card${player.redCards === 1 ? '' : 's'}`;
+    if (player.yellowCards > 0) return `${player.yellowCards} yellow card${player.yellowCards === 1 ? '' : 's'}`;
+    return 'No cards';
+  };
   return (
     <div className="dash-card squad-panel">
       <div className="card-head">
@@ -63,7 +69,9 @@ export function SquadList({ players, onRenew, startingXI, onToggleStarter, forma
               </td>
               <td className={player.condition < 70 ? "injured" : "available"}>{player.condition}%</td>
               <td className={player.morale < 50 ? "injured" : player.morale >= 80 ? "available" : "morale-neutral"}>{player.morale}%</td>
-              <td>{player.yellowCards}Y / {player.redCards}R{player.suspensionWeeks > 0 && ' · Susp.'}</td>
+              <td className={player.suspensionWeeks > 0 ? 'injured' : player.redCards > 0 || player.yellowCards > 0 ? 'morale-neutral' : ''}>
+                {player.yellowCards}Y / {player.redCards}R · {cardStatus(player)}
+              </td>
               <td>{player.goals}</td>
               <td>{player.assists}</td>
               <td>£{player.marketValue}m</td>
@@ -73,8 +81,8 @@ export function SquadList({ players, onRenew, startingXI, onToggleStarter, forma
                 </span>
                 {player.contractYearsRemaining <= 1 && <button className="renew-button" onClick={() => onRenew(player)}>Renew</button>}
               </td>
-              <td className={player.injured ? "injured" : player.contractYearsRemaining === 0 ? "injured" : "available"}>
-                {player.injured ? "Injured" : player.contractYearsRemaining === 0 ? "Contract expired" : "Available"}
+              <td className={player.injured || player.suspensionWeeks > 0 ? "injured" : player.contractYearsRemaining === 0 ? "injured" : "available"}>
+                {player.injured ? "Injured" : player.suspensionWeeks > 0 ? `Suspended (${player.suspensionWeeks}w)` : player.contractYearsRemaining === 0 ? "Contract expired" : "Available"}
               </td>
             </tr>
           ))}
