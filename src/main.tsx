@@ -20,6 +20,7 @@ import { applyMatchDiscipline, applyMatchMorale, applyMatchPlayerStats } from '.
 import { isTransferWindowOpen } from './engine/transferWindow';
 import { refreshBoard } from './engine/board';
 import { createBoardObjectives } from './engine/board';
+import { GROUP_LABELS, canAddPlayerToStartingXI, getPlayerGroup, rebuildStartingXI } from './engine/formations';
 
 function App(): JSX.Element {
   const [saves, setSaves] = useState<CareerSave[]>(listSaves);
@@ -112,16 +113,17 @@ function App(): JSX.Element {
     const save = saves.find((item) => item.id === saveId);
     if (!save) return;
     const selected = save.startingXI.includes(player.id);
-    if (!selected && save.startingXI.length >= 11) return notify('Select up to 11 starters.');
+    if (!selected && !canAddPlayerToStartingXI(save.players, save.formation, save.startingXI, player)) return notify(`The ${save.formation} formation already has a full ${GROUP_LABELS[getPlayerGroup(player)]} line.`);
     const startingXI = selected ? save.startingXI.filter((id) => id !== player.id) : [...save.startingXI, player.id];
     const next = saves.map((item) => item.id === saveId ? { ...item, startingXI } : item);
     setSaves(next);
     saveCareers(next);
   };
   const updateFormation = (saveId: string, formation: Formation): void => {
-    const next = saves.map((item) => item.id === saveId ? { ...item, formation } : item);
+    const next = saves.map((item) => item.id === saveId ? { ...item, formation, startingXI: rebuildStartingXI(item.players, item.clubId, formation, item.startingXI) } : item);
     setSaves(next);
     saveCareers(next);
+    notify(`${formation} selected — starting XI rebuilt.`);
   };
   const promoteYouth = (saveId: string, youth: YouthPlayer): void => {
     const save = saves.find((item) => item.id === saveId);

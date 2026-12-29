@@ -9,6 +9,7 @@ import { seedPlayers } from './players';
 import { isTransferWindowOpen } from '../engine/transferWindow';
 import { createBoardObjectives } from '../engine/board';
 import { createYouthAcademy } from '../engine/youth';
+import { autoPickStartingXI } from '../engine/formations';
 
 const STORAGE_KEY = 'fut-simulator-saves';
 
@@ -47,7 +48,7 @@ export function createCareer({ name, manager, clubId, leagueTable, cupMatches, e
     trainingIntensity: 'Balanced',
     tacticalStyle: 'Balanced',
     formation: '4-3-3',
-    startingXI: players.filter((player) => player.clubId === clubId).slice(0, 11).map((player) => player.id),
+    startingXI: autoPickStartingXI(players, clubId, '4-3-3'),
     transferWindow: 'open',
     boardConfidence: 65,
     boardObjectives: createBoardObjectives(),

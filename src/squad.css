@@ -17,3 +17,14 @@
 .contract-warning { color: #b1832f; font-weight: 600; }
 .renew-button { display: block; margin: 5px 0 0 auto; border: 1px solid #d7c38d; background: #fffaf0; color: #9a7425; border-radius: 3px; padding: 4px 7px; font-size: 10px; cursor: pointer; }
 .renew-button:hover { background: #b1832f; color: #fff; }
+.formation-slots {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.55);
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
