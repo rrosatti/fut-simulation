@@ -72,7 +72,7 @@ function applyAcceptedOffer(save: CareerSave, offer: TransferOffer, clubs: Club[
     loanedFromClubId: offer.type === 'loan' ? offer.toClubId : undefined,
     loanUntil
   } : item);
-  const startingXI = !incoming
+  const startingXI = offer.toClubId === save.clubId
     ? rebuildStartingXI(updatedPlayers, save.clubId, save.formation, save.startingXI)
     : save.startingXI;
   return {
