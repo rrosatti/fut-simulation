@@ -10,7 +10,7 @@ const clubs: Club[] = [
 
 const player = createTestPlayer;
 
-const result = (homeGoals: number, awayGoals: number): MatchResult => ({
+const createResult = (homeGoals: number, awayGoals: number): MatchResult => ({
   homeClub: 'Home FC',
   awayClub: 'Away FC',
   homeGoals,
@@ -23,14 +23,14 @@ const result = (homeGoals: number, awayGoals: number): MatchResult => ({
 describe('applyMatchPlayerStats', () => {
   it('credits the goalkeeper with appearances, minutes, clean sheets, and goals conceded', () => {
     const players = [player('home-gk', 'home', 'GK', 80), player('away-gk', 'away', 'GK', 80)];
-    const updated = applyMatchPlayerStats(players, [result(0, 2)], clubs);
+    const updated = applyMatchPlayerStats(players, [createResult(0, 2)], clubs);
     expect(updated.find((candidate) => candidate.id === 'home-gk')).toMatchObject({ appearances: 1, minutesPlayed: 90, cleanSheets: 0, goalsConceded: 2 });
     expect(updated.find((candidate) => candidate.id === 'away-gk')).toMatchObject({ appearances: 1, minutesPlayed: 90, cleanSheets: 1, goalsConceded: 0 });
   });
 
   it('never gives goalkeepers goals or assists', () => {
     const players = [player('home-gk', 'home', 'GK', 80), player('home-fw', 'home', 'FW', 90)];
-    const updated = applyMatchPlayerStats(players, [result(3, 0)], clubs);
+    const updated = applyMatchPlayerStats(players, [createResult(3, 0)], clubs);
     const goalkeeper = updated.find((candidate) => candidate.id === 'home-gk')!;
     expect(goalkeeper.goals).toBe(0);
     expect(goalkeeper.assists).toBe(0);
@@ -42,7 +42,7 @@ describe('applyMatchPlayerStats', () => {
       player('home-wg', 'home', 'WG', 85),
       player('away-fw', 'away', 'FW', 90),
     ];
-    const updated = applyMatchPlayerStats(players, [result(2, 1)], clubs);
+    const updated = applyMatchPlayerStats(players, [createResult(2, 1)], clubs);
     expect(updated.find((candidate) => candidate.id === 'home-fw')?.goals).toBe(2);
     expect(updated.find((candidate) => candidate.id === 'home-fw')?.assists).toBe(0);
     expect(updated.find((candidate) => candidate.id === 'home-wg')?.assists).toBe(2);
@@ -51,14 +51,14 @@ describe('applyMatchPlayerStats', () => {
 
   it('credits appearances and minutes to the effective XI only', () => {
     const players = [player('xi-fw', 'home', 'FW', 90), player('bench-fw', 'home', 'FW', 85)];
-    const updated = applyMatchPlayerStats(players, [result(1, 0)], clubs, { home: ['xi-fw'] });
+    const updated = applyMatchPlayerStats(players, [createResult(1, 0)], clubs, { home: ['xi-fw'] });
     expect(updated.find((candidate) => candidate.id === 'xi-fw')).toMatchObject({ appearances: 1, minutesPlayed: 90, goals: 1 });
     expect(updated.find((candidate) => candidate.id === 'bench-fw')).toMatchObject({ appearances: 0, minutesPlayed: 0, goals: 0 });
   });
 
   it('auto-picks the best eleven available players for AI clubs', () => {
     const roster = Array.from({ length: 13 }, (_, index): Player => player(`home-${50 + index}`, 'home', 'MD', 50 + index));
-    const updated = applyMatchPlayerStats(roster, [result(1, 0)], clubs);
+    const updated = applyMatchPlayerStats(roster, [createResult(1, 0)], clubs);
     expect(updated.find((candidate) => candidate.id === 'home-62')?.appearances).toBe(1);
     expect(updated.find((candidate) => candidate.id === 'home-52')?.appearances).toBe(1);
     expect(updated.find((candidate) => candidate.id === 'home-51')?.appearances).toBe(0);
@@ -70,22 +70,67 @@ describe('applyMatchPlayerStats', () => {
       player('fit', 'home', 'MD', 80),
       player('reserve', 'home', 'MD', 80)
     ];
-    const updated = applyMatchPlayerStats(players, [result(0, 0)], clubs, { home: ['fit'] });
+    const updated = applyMatchPlayerStats(players, [createResult(0, 0)], clubs, { home: ['fit'] });
     expect(updated.find((candidate) => candidate.id === 'fit')?.appearances).toBe(1);
     expect(updated.find((candidate) => candidate.id === 'reserve')?.appearances).toBe(0);
   });
 
   it('gives goalkeeper stats to the highest-rated participating keeper only', () => {
     const players = [player('gk-70', 'home', 'GK', 70), player('gk-85', 'home', 'GK', 85)];
-    const updated = applyMatchPlayerStats(players, [result(0, 2)], clubs, { home: ['gk-70', 'gk-85'] });
+    const updated = applyMatchPlayerStats(players, [createResult(0, 2)], clubs, { home: ['gk-70', 'gk-85'] });
     expect(updated.find((candidate) => candidate.id === 'gk-70')).toMatchObject({ appearances: 1, goalsConceded: 0, cleanSheets: 0 });
     expect(updated.find((candidate) => candidate.id === 'gk-85')).toMatchObject({ appearances: 1, goalsConceded: 2, cleanSheets: 0 });
   });
 
   it('does not credit bench players with goals', () => {
     const players = [player('xi-fw', 'home', 'FW', 70), player('bench-fw', 'home', 'FW', 99)];
-    const updated = applyMatchPlayerStats(players, [result(2, 0)], clubs, { home: ['xi-fw'] });
+    const updated = applyMatchPlayerStats(players, [createResult(2, 0)], clubs, { home: ['xi-fw'] });
     expect(updated.find((candidate) => candidate.id === 'xi-fw')?.goals).toBe(2);
     expect(updated.find((candidate) => candidate.id === 'bench-fw')?.goals).toBe(0);
+  });
+
+  it('splits appearance minutes when a substitute replaces a starter', () => {
+    const players = [player('starter-fw', 'home', 'FW', 80), player('sub-fw', 'home', 'FW', 75)];
+    const result: MatchResult = {
+      ...createResult(0, 0),
+      substitutions: [{ clubId: 'home', outgoingPlayerId: 'starter-fw', incomingPlayerId: 'sub-fw', minute: 60 }],
+      segments: [
+        { homeClub: 'Home FC', awayClub: 'Away FC', startMinute: 0, endMinute: 60, homeGoals: 0, awayGoals: 0, homeShots: 0, awayShots: 0, homePossession: 50, homeYellowCards: 0, awayYellowCards: 0, homeRedCards: 0, awayRedCards: 0 },
+        { homeClub: 'Home FC', awayClub: 'Away FC', startMinute: 60, endMinute: 90, homeGoals: 0, awayGoals: 0, homeShots: 0, awayShots: 0, homePossession: 50, homeYellowCards: 0, awayYellowCards: 0, homeRedCards: 0, awayRedCards: 0 }
+      ]
+    };
+    const updated = applyMatchPlayerStats(players, [result], clubs, { home: ['starter-fw'] });
+    expect(updated.find((candidate) => candidate.id === 'starter-fw')).toMatchObject({ appearances: 1, minutesPlayed: 60 });
+    expect(updated.find((candidate) => candidate.id === 'sub-fw')).toMatchObject({ appearances: 1, minutesPlayed: 30 });
+  });
+
+  it('credits goals from each segment to the players on the pitch', () => {
+    const players = [player('starter-fw', 'home', 'FW', 80), player('sub-fw', 'home', 'FW', 99)];
+    const result: MatchResult = {
+      ...createResult(2, 0),
+      substitutions: [{ clubId: 'home', outgoingPlayerId: 'starter-fw', incomingPlayerId: 'sub-fw', minute: 60 }],
+      segments: [
+        { homeClub: 'Home FC', awayClub: 'Away FC', startMinute: 0, endMinute: 60, homeGoals: 1, awayGoals: 0, homeShots: 0, awayShots: 0, homePossession: 50, homeYellowCards: 0, awayYellowCards: 0, homeRedCards: 0, awayRedCards: 0 },
+        { homeClub: 'Home FC', awayClub: 'Away FC', startMinute: 60, endMinute: 90, homeGoals: 1, awayGoals: 0, homeShots: 0, awayShots: 0, homePossession: 50, homeYellowCards: 0, awayYellowCards: 0, homeRedCards: 0, awayRedCards: 0 }
+      ]
+    };
+    const updated = applyMatchPlayerStats(players, [result], clubs, { home: ['starter-fw'] });
+    expect(updated.find((candidate) => candidate.id === 'starter-fw')?.goals).toBe(1);
+    expect(updated.find((candidate) => candidate.id === 'sub-fw')?.goals).toBe(1);
+  });
+
+  it('gives goalkeeper substitution minutes and goals conceded by segment', () => {
+    const players = [player('starter-gk', 'home', 'GK', 80), player('sub-gk', 'home', 'GK', 75)];
+    const result: MatchResult = {
+      ...createResult(0, 3),
+      substitutions: [{ clubId: 'home', outgoingPlayerId: 'starter-gk', incomingPlayerId: 'sub-gk', minute: 60 }],
+      segments: [
+        { homeClub: 'Home FC', awayClub: 'Away FC', startMinute: 0, endMinute: 60, homeGoals: 0, awayGoals: 1, homeShots: 0, awayShots: 0, homePossession: 50, homeYellowCards: 0, awayYellowCards: 0, homeRedCards: 0, awayRedCards: 0 },
+        { homeClub: 'Home FC', awayClub: 'Away FC', startMinute: 60, endMinute: 90, homeGoals: 0, awayGoals: 2, homeShots: 0, awayShots: 0, homePossession: 50, homeYellowCards: 0, awayYellowCards: 0, homeRedCards: 0, awayRedCards: 0 }
+      ]
+    };
+    const updated = applyMatchPlayerStats(players, [result], clubs, { home: ['starter-gk'] });
+    expect(updated.find((candidate) => candidate.id === 'starter-gk')).toMatchObject({ appearances: 1, minutesPlayed: 60, goalsConceded: 1, cleanSheets: 0 });
+    expect(updated.find((candidate) => candidate.id === 'sub-gk')).toMatchObject({ appearances: 1, minutesPlayed: 30, goalsConceded: 2, cleanSheets: 0 });
   });
 });

@@ -1,17 +1,52 @@
-import type { Club, MatchResult, Player } from '../types';
+import type { Club, MatchResult, MatchSegment, MatchSubstitution, Player } from '../types';
 import type { EffectiveXIMap } from './formations';
 
 function isAvailable(player: Player): boolean {
   return !player.injured && player.suspensionWeeks === 0;
 }
 
-function selectParticipants(players: Player[], clubId: string, context?: EffectiveXIMap): Player[] {
+function selectParticipantIds(players: Player[], clubId: string, context?: EffectiveXIMap): string[] {
   const effectiveXI = context?.[clubId];
-  if (effectiveXI) return players.filter((player) => effectiveXI.includes(player.id));
+  if (effectiveXI) return effectiveXI;
   const roster = players.filter((player) => player.clubId === clubId && isAvailable(player));
   return [...roster]
     .sort((first, second) => second.level * (second.condition / 100) - first.level * (first.condition / 100))
-    .slice(0, 11);
+    .slice(0, 11)
+    .map((player) => player.id);
+}
+
+function activeLineup(startingXI: string[], substitutions: MatchSubstitution[], clubId: string, minute: number): string[] {
+  let lineup = [...startingXI];
+  substitutions
+    .filter((substitution) => substitution.clubId === clubId && substitution.minute <= minute)
+    .sort((first, second) => first.minute - second.minute)
+    .forEach((substitution) => {
+      const outgoingIndex = lineup.indexOf(substitution.outgoingPlayerId);
+      if (outgoingIndex === -1 || lineup.includes(substitution.incomingPlayerId)) return;
+      lineup[outgoingIndex] = substitution.incomingPlayerId;
+    });
+  return lineup;
+}
+
+function participationMinutes(startingXI: string[], substitutions: MatchSubstitution[], clubId: string): Map<string, number> {
+  const spans = new Map<string, { start: number; end: number }>();
+  startingXI.forEach((playerId) => spans.set(playerId, { start: 0, end: 90 }));
+  substitutions
+    .filter((substitution) => substitution.clubId === clubId)
+    .sort((first, second) => first.minute - second.minute)
+    .forEach((substitution) => {
+      const outgoing = spans.get(substitution.outgoingPlayerId);
+      if (!outgoing || spans.has(substitution.incomingPlayerId)) return;
+      spans.set(substitution.outgoingPlayerId, { ...outgoing, end: substitution.minute });
+      spans.set(substitution.incomingPlayerId, { start: substitution.minute, end: 90 });
+    });
+
+  const minutes = new Map<string, number>();
+  spans.forEach((span, playerId) => {
+    const played = Math.max(0, span.end - span.start);
+    if (played > 0) minutes.set(playerId, played);
+  });
+  return minutes;
 }
 
 function addTeamStats(players: Player[], participants: Player[], goals: number): Player[] {
@@ -27,31 +62,97 @@ function addTeamStats(players: Player[], participants: Player[], goals: number):
   });
 }
 
+function addGoalkeeperGoalsConceded(players: Player[], goalkeeperId: string | undefined, conceded: number): Player[] {
+  if (!goalkeeperId || conceded === 0) return players;
+  return players.map((player) => player.id === goalkeeperId
+    ? { ...player, goalsConceded: (player.goalsConceded || 0) + conceded }
+    : player
+  );
+}
+
+function segmentGoalkeeper(players: Player[], lineup: string[]): Player | undefined {
+  return players
+    .filter((player) => lineup.includes(player.id) && player.position === 'GK')
+    .sort((first, second) => second.level - first.level)[0];
+}
+
+function addCleanSheets(players: Player[], eligibleGoalkeeperIds: Set<string>): Player[] {
+  return players.map((player) => eligibleGoalkeeperIds.has(player.id)
+    ? { ...player, cleanSheets: (player.cleanSheets || 0) + 1 }
+    : player
+  );
+}
+
+function addSegmentGoals(players: Player[], segments: MatchSegment[], homeId: string, awayId: string, homeStartingXI: string[], awayStartingXI: string[], substitutions: MatchSubstitution[]): Player[] {
+  return segments.reduce((current, segment) => {
+    const homeLineup = activeLineup(homeStartingXI, substitutions, homeId, segment.startMinute);
+    const awayLineup = activeLineup(awayStartingXI, substitutions, awayId, segment.startMinute);
+    const homePlayers = players.filter((player) => homeLineup.includes(player.id));
+    const awayPlayers = players.filter((player) => awayLineup.includes(player.id));
+    return addTeamStats(addTeamStats(current, homePlayers, segment.homeGoals), awayPlayers, segment.awayGoals);
+  }, players);
+}
+
 function applyResult(players: Player[], result: MatchResult, clubs: Club[], context?: EffectiveXIMap): Player[] {
   const homeId = clubs.find((club) => club.name === result.homeClub)?.id;
   const awayId = clubs.find((club) => club.name === result.awayClub)?.id;
   if (!homeId || !awayId) return players;
 
-  const homeParticipants = selectParticipants(players, homeId, context);
-  const awayParticipants = selectParticipants(players, awayId, context);
-  const playedIds = new Set([...homeParticipants, ...awayParticipants].map((participant) => participant.id));
-  const withAppearances = players.map((player) => playedIds.has(player.id)
-    ? { ...player, appearances: (player.appearances || 0) + 1, minutesPlayed: (player.minutesPlayed || 0) + 90 }
+  const substitutions = result.substitutions || [];
+  const homeStartingXI = selectParticipantIds(players, homeId, context);
+  const awayStartingXI = selectParticipantIds(players, awayId, context);
+  const homeMinutes = participationMinutes(homeStartingXI, substitutions, homeId);
+  const awayMinutes = participationMinutes(awayStartingXI, substitutions, awayId);
+  const playedMinutes = new Map([...homeMinutes, ...awayMinutes]);
+  const withAppearances = players.map((player) => playedMinutes.has(player.id)
+    ? { ...player, appearances: (player.appearances || 0) + 1, minutesPlayed: (player.minutesPlayed || 0) + (playedMinutes.get(player.id) || 0) }
     : player
   );
 
-  const withHomeGoals = addTeamStats(withAppearances, homeParticipants, result.homeGoals);
-  const withGoals = addTeamStats(withHomeGoals, awayParticipants, result.awayGoals);
+  const segments = result.segments || [];
+  const withGoals = segments.length
+    ? addSegmentGoals(withAppearances, segments, homeId, awayId, homeStartingXI, awayStartingXI, substitutions)
+    : addTeamStats(
+      addTeamStats(withAppearances, players.filter((player) => homeMinutes.has(player.id)), result.homeGoals),
+      players.filter((player) => awayMinutes.has(player.id)),
+      result.awayGoals
+    );
 
-  const homeKeeper = homeParticipants.filter((participant) => participant.position === 'GK').sort((first, second) => second.level - first.level)[0];
-  const awayKeeper = awayParticipants.filter((participant) => participant.position === 'GK').sort((first, second) => second.level - first.level)[0];
-  return withGoals.map((player) => {
-    const isHomeKeeper = player.id === homeKeeper?.id;
-    const isAwayKeeper = player.id === awayKeeper?.id;
-    if (!isHomeKeeper && !isAwayKeeper) return player;
-    const conceded = isHomeKeeper ? result.awayGoals : result.homeGoals;
-    return { ...player, goalsConceded: (player.goalsConceded || 0) + conceded, cleanSheets: (player.cleanSheets || 0) + (conceded === 0 ? 1 : 0) };
+  const withKeeperConceded = segments.reduce((current, segment) => {
+    const homeLineup = activeLineup(homeStartingXI, substitutions, homeId, segment.startMinute);
+    const awayLineup = activeLineup(awayStartingXI, substitutions, awayId, segment.startMinute);
+    const homeKeeper = segmentGoalkeeper(players, homeLineup);
+    const awayKeeper = segmentGoalkeeper(players, awayLineup);
+    return addGoalkeeperGoalsConceded(
+      addGoalkeeperGoalsConceded(current, homeKeeper?.id, segment.awayGoals),
+      awayKeeper?.id,
+      segment.homeGoals
+    );
+  }, withGoals);
+
+  if (!segments.length) {
+    const homeKeeper = players.filter((player) => homeMinutes.has(player.id) && player.position === 'GK').sort((first, second) => second.level - first.level)[0];
+    const awayKeeper = players.filter((player) => awayMinutes.has(player.id) && player.position === 'GK').sort((first, second) => second.level - first.level)[0];
+    const withConceded = addGoalkeeperGoalsConceded(
+      addGoalkeeperGoalsConceded(withKeeperConceded, homeKeeper?.id, result.awayGoals),
+      awayKeeper?.id,
+      result.homeGoals
+    );
+    const cleanSheetIds = new Set<string>();
+    if (homeKeeper && result.awayGoals === 0) cleanSheetIds.add(homeKeeper.id);
+    if (awayKeeper && result.homeGoals === 0) cleanSheetIds.add(awayKeeper.id);
+    return addCleanSheets(withConceded, cleanSheetIds);
+  }
+
+  const cleanSheetIds = new Set<string>();
+  withKeeperConceded.forEach((player) => {
+    const isHomePlayer = player.clubId === homeId;
+    const isAwayPlayer = player.clubId === awayId;
+    if (!isHomePlayer && !isAwayPlayer) return;
+    const conceded = isHomePlayer ? result.awayGoals : result.homeGoals;
+    if (player.position === 'GK' && (playedMinutes.get(player.id) || 0) === 90 && conceded === 0) cleanSheetIds.add(player.id);
   });
+  return addCleanSheets(withKeeperConceded, cleanSheetIds);
 }
 
 export function applyMatchPlayerStats(players: Player[], results: MatchResult[], clubs: Club[], context?: EffectiveXIMap): Player[] {
