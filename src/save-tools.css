@@ -1,3 +1,6 @@
 .save-tools { display: flex; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #ffffff0d; }
 .save-tools button, .save-tools label { border: 1px solid #ffffff1a; background: #151816; color: #aab1ab; border-radius: 4px; padding: 8px 9px; font: 10px 'DM Mono'; text-transform: none; cursor: pointer; }
 .save-tools input { display: none; }
+.save-open { flex: 1; display: flex; align-items: center; gap: 11px; border: 0; background: none; color: #f5f3ee; text-align: left; cursor: pointer; }
+.delete-save { border: 1px solid #ffffff1a; background: #151816; color: #aab1ab; border-radius: 4px; padding: 8px 9px; cursor: pointer; }
+.delete-save:hover { color: #d54c5c; border-color: #d54c5c55; }

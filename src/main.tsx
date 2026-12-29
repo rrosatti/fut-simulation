@@ -59,6 +59,14 @@ function App(): JSX.Element {
     navigate(`/career/${item.id}`);
   };
   const openSave = (item: CareerSave): void => { setSelectedClubId(item.clubId); navigate(`/career/${item.id}`); };
+  const deleteSave = (saveId: string): void => {
+    const save = saves.find((item) => item.id === saveId);
+    if (!save || !window.confirm(`Delete "${save.name}"? This cannot be undone.`)) return;
+    const next = saves.filter((item) => item.id !== saveId);
+    setSaves(next);
+    saveCareers(next);
+    notify('Career save deleted.');
+  };
   const recordMatch = (saveId: string, result: MatchResult): void => {
     const save = saves.find((item) => item.id === saveId);
     if (!save) return;
@@ -257,7 +265,7 @@ function App(): JSX.Element {
   };
 
   return <><Routes>
-    <Route path="/" element={<HomePage clubs={clubs} saves={saves} manager={manager} saveName={saveName} selectedClubId={selectedClubId} onManagerChange={setManager} onSaveNameChange={setSaveName} onClubChange={setSelectedClubId} onCreateCareer={createSave} onOpenSave={openSave} onExportSaves={exportSaves} onImportSaves={importSaves} />} />
+    <Route path="/" element={<HomePage clubs={clubs} saves={saves} manager={manager} saveName={saveName} selectedClubId={selectedClubId} onManagerChange={setManager} onSaveNameChange={setSaveName} onClubChange={setSelectedClubId} onCreateCareer={createSave} onOpenSave={openSave} onDeleteSave={deleteSave} onExportSaves={exportSaves} onImportSaves={importSaves} />} />
     <Route path="/career/:saveId" element={<CareerRoute saves={saves} clubs={clubs} table={clubTable} onHome={() => navigate('/')} onToast={notify} onMatchPlayed={recordMatch} onApproach={submitOffer} onLoan={submitLoan} onRenew={renewContract} onTrainingChange={updateTraining} onTacticChange={updateTactic} onHireCoach={hireCoach} onToggleStarter={updateStartingXI} onFormationChange={updateFormation} onPromoteYouth={promoteYouth} onRespond={respondToOffer} onAdvance={advanceDay} onCupAdvance={advanceCup} onEconomyChange={updateEconomy} onUpgradeStadium={upgradeStadium} onAssignScout={assignScout} />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>{toast && <div className="toast">{toast}</div>}</>;
