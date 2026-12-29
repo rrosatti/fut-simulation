@@ -156,7 +156,7 @@ function resolveSeason(save: CareerSave, clubs: Club[]): { divisions: Record<str
   return { divisions, clubLevels, summary: { season: save.season, champion: ranked[0]?.club || 'Unknown', promoted: promotedClub ? [promotedClub] : [], relegated: relegatedClub ? [relegatedClub] : [], managedClubPosition: managedRow?.pos || 0, managedClubPoints: managedRow?.points || 0 } };
 }
 
-export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchdayResult {
+export function advanceMatchday(save: CareerSave, clubs: Club[], manualResult?: MatchResult): AdvanceMatchdayResult {
   const fixtures = save.fixtures.filter((fixture) => fixture.matchday === save.currentMatchday && !fixture.played);
   if (fixtures.length === 0) {
     const resetTable = save.leagueTable.map((row, index) => ({ ...row, pos: index + 1, played: 0, won: 0, drawn: 0, lost: 0, points: 0, gd: 0 }));
@@ -181,9 +181,21 @@ export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchda
   });
   const matchPlayers = save.players.filter((player) => Object.values(effectiveXIs).some((startingXI) => startingXI.includes(player.id)));
 
+  const manualFixture = manualResult
+    ? fixtures.find((fixture) => {
+      const home = clubs.find((club) => club.id === fixture.homeClubId)?.name;
+      const away = clubs.find((club) => club.id === fixture.awayClubId)?.name;
+      return home === manualResult.homeClub && away === manualResult.awayClub;
+    })
+    : undefined;
+  if (manualResult && !manualFixture) throw new Error('The completed match is not part of the current matchday.');
+
   const results = fixtures.map((fixture): MatchResult => {
     const home = clubs.find((club) => club.id === fixture.homeClubId)!;
     const away = clubs.find((club) => club.id === fixture.awayClubId)!;
+    if (manualFixture && manualResult && fixture.id === manualFixture.id) {
+      return { ...manualResult, matchday: save.currentMatchday, competition: manualResult.competition || 'League' };
+    }
     return { ...simulateMatch(home, away, matchPlayers, home.id === save.clubId ? save.tacticalStyle : 'Balanced', away.id === save.clubId ? save.tacticalStyle : 'Balanced'), matchday: save.currentMatchday, competition: 'League' };
   });
   const leagueTable = results.reduce((table, result) => applyMatchToTable(table, result), save.leagueTable);

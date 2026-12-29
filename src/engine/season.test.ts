@@ -165,4 +165,30 @@ describe('advanceMatchday', () => {
     expect(participants.every((player) => player.appearances > 0)).toBe(true);
     expect(reserves.every((player) => player.appearances === 0)).toBe(true);
   });
+
+  it('uses a manually played result while simulating the rest of the matchday', () => {
+    const save = createTestCareer();
+    const fixture = save.fixtures.find((item) => item.matchday === save.currentMatchday && (item.homeClubId === save.clubId || item.awayClubId === save.clubId));
+    const home = clubs.find((club) => club.id === fixture?.homeClubId)!;
+    const away = clubs.find((club) => club.id === fixture?.awayClubId)!;
+    const manualResult = {
+      homeClub: home.name,
+      awayClub: away.name,
+      homeGoals: 4,
+      awayGoals: 0,
+      homeShots: 9,
+      awayShots: 1,
+      possession: [70, 30] as [number, number],
+      substitutions: []
+    };
+
+    const advanced = advanceMatchday(save, clubs, manualResult);
+    const savedFixture = advanced.save.fixtures.find((item) => item.id === fixture?.id);
+
+    expect(advanced.results).toContainEqual(expect.objectContaining({ homeClub: home.name, awayClub: away.name, homeGoals: 4, awayGoals: 0, matchday: save.currentMatchday }));
+    expect(savedFixture?.played).toBe(true);
+    expect(savedFixture?.result).toMatchObject({ homeGoals: 4, awayGoals: 0 });
+    expect(advanced.save.currentMatchday).toBe(save.currentMatchday + 1);
+    expect(advanced.save.matchHistory).toHaveLength(advanced.results.length);
+  });
 });

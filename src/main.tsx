@@ -5,7 +5,6 @@ import './styles.css';
 import { clubs } from './data/clubs';
 import { seedLeagueTable } from './data/league';
 import { createCareer, listSaves, saveCareers } from './data/saves';
-import { applyMatchToTable } from './engine/leagueTable';
 import { advanceMatchday } from './engine/season';
 import { createCupBracket } from './engine/cup';
 import { simulateCupRound } from './engine/cupSimulation';
@@ -20,7 +19,7 @@ import { isTransferWindowOpen } from './engine/transferWindow';
 import { refreshBoard } from './engine/board';
 import { createBoardObjectives } from './engine/board';
 import { AI_FORMATION, EffectiveXIMap, GROUP_LABELS, canAddPlayerToStartingXI, getPlayerGroup, rebuildStartingXI, resolveEffectiveXI } from './engine/formations';
-import { applyMatchdayFinance, applyTransactions } from './engine/finance';
+import { applyTransactions } from './engine/finance';
 import type { CareerSave, Club, ClubEconomy, FinanceCategory, Formation, LeagueRow, MatchResult, Player, Scout, TacticalStyle, TrainingIntensity, TransferOffer, YouthPlayer } from './types';
 
 function buildEffectiveXIs(save: CareerSave, clubNames: string[]): EffectiveXIMap {
@@ -70,30 +69,6 @@ function App(): JSX.Element {
     setSaves(next);
     saveCareers(next);
     notify('Career save deleted.');
-  };
-  const recordMatch = (saveId: string, result: MatchResult): void => {
-    const save = saves.find((item) => item.id === saveId);
-    if (!save) return;
-    const recorded = { ...result, matchday: result.matchday || save.currentMatchday, competition: result.competition || 'League' };
-    const alreadyPlayed = save.fixtures.some((fixture) => fixture.result?.homeClub === recorded.homeClub && fixture.result?.awayClub === recorded.awayClub);
-    if (alreadyPlayed) return notify('That fixture has already been recorded.');
-    const careerClubs = getCareerClubs(save);
-    const fixtures = save.fixtures.map((fixture) => fixture.result ? fixture : fixture.homeClubId === careerClubs.find((club) => club.name === recorded.homeClub)?.id && fixture.awayClubId === careerClubs.find((club) => club.name === recorded.awayClub)?.id && fixture.matchday === recorded.matchday ? { ...fixture, played: true, result: recorded } : fixture);
-    const managedClub = careerClubs.find((club) => club.id === save.clubId) || careerClubs[0];
-    const hasManagedMatch = recorded.homeClub === managedClub.name || recorded.awayClub === managedClub.name;
-    const finance = applyMatchdayFinance(save, hasManagedMatch);
-    const effectiveXIs = buildEffectiveXIs(save, [recorded.homeClub, recorded.awayClub]);
-    const next = saves.map((item) => item.id === saveId ? refreshBoard({
-      ...item,
-      matchHistory: [...item.matchHistory, recorded],
-      leagueTable: applyMatchToTable(item.leagueTable, recorded),
-      fixtures,
-      players: applyMatchMorale(applyMatchDiscipline(applyMatchPlayerStats(applyMatchCondition(item.players, [recorded], careerClubs, effectiveXIs), [recorded], careerClubs, effectiveXIs), [recorded], careerClubs), [recorded], careerClubs),
-      economy: finance.economy,
-      transactions: finance.transactions
-    }, managedClub) : item);
-    setSaves(next);
-    saveCareers(next);
   };
   const submitOffer = (saveId: string, player: Player): void => {
     const save = saves.find((item) => item.id === saveId);
@@ -203,11 +178,11 @@ function App(): JSX.Element {
     if (!player || !buyer || save.offers.some((offer) => offer.playerId === player.id && offer.status === 'pending')) return null;
     return { id: `${save.id}-${player.id}-incoming-${Date.now()}`, playerId: player.id, fromClubId: buyer.id, toClubId: save.clubId, amount: Math.round(player.marketValue * 1.1 * 10) / 10, status: 'pending', createdAt: new Date().toISOString(), type: 'transfer', direction: 'incoming' };
   };
-  const advanceDay = (saveId: string): void => {
+  const advanceDay = (saveId: string, manualResult?: MatchResult): void => {
     const save = saves.find((item) => item.id === saveId);
     if (!save) return;
     const careerClubs = getCareerClubs(save);
-    const advanced = advanceMatchday(save, careerClubs);
+    const advanced = advanceMatchday(save, careerClubs, manualResult);
     const managedClub = careerClubs.find((club) => club.id === save.clubId) || careerClubs[0];
     const refreshed = refreshBoard(advanced.save, managedClub);
     const nextManagedLevel = refreshed.clubLevels?.[managedClub.id] ?? managedClub.level;
@@ -311,19 +286,19 @@ function App(): JSX.Element {
 
   return <><Routes>
     <Route path="/" element={<HomePage clubs={clubs} saves={saves} manager={manager} saveName={saveName} selectedClubId={selectedClubId} onManagerChange={setManager} onSaveNameChange={setSaveName} onClubChange={setSelectedClubId} onCreateCareer={createSave} onOpenSave={openSave} onDeleteSave={deleteSave} onExportSaves={exportSaves} onImportSaves={importSaves} />} />
-    <Route path="/career/:saveId" element={<CareerRoute saves={saves} clubs={clubs} table={clubTable} onHome={() => navigate('/')} onToast={notify} onMatchPlayed={recordMatch} onApproach={submitOffer} onLoan={submitLoan} onRenew={renewContract} onTrainingChange={updateTraining} onTacticChange={updateTactic} onHireCoach={hireCoach} onToggleStarter={updateStartingXI} onFormationChange={updateFormation} onPromoteYouth={promoteYouth} onRespond={respondToOffer} onAdvance={advanceDay} onCupAdvance={advanceCup} onEconomyChange={updateEconomy} onUpgradeStadium={upgradeStadium} onAssignScout={assignScout} onHireScout={hireScout} onFireScout={fireScout} onIgnoreScoutTarget={ignoreScoutTarget} />} />
+    <Route path="/career/:saveId" element={<CareerRoute saves={saves} clubs={clubs} table={clubTable} onHome={() => navigate('/')} onToast={notify} onApproach={submitOffer} onLoan={submitLoan} onRenew={renewContract} onTrainingChange={updateTraining} onTacticChange={updateTactic} onHireCoach={hireCoach} onToggleStarter={updateStartingXI} onFormationChange={updateFormation} onPromoteYouth={promoteYouth} onRespond={respondToOffer} onAdvance={advanceDay} onCupAdvance={advanceCup} onEconomyChange={updateEconomy} onUpgradeStadium={upgradeStadium} onAssignScout={assignScout} onHireScout={hireScout} onFireScout={fireScout} onIgnoreScoutTarget={ignoreScoutTarget} />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>{toast && <div className="toast">{toast}</div>}</>;
 }
 
-interface CareerRouteProps { saves: CareerSave[]; clubs: typeof clubs; table: LeagueRow[]; onHome: () => void; onToast: (message: string) => void; onMatchPlayed: (saveId: string, result: MatchResult) => void; onApproach: (saveId: string, player: Player) => void; onLoan: (saveId: string, player: Player) => void; onRenew: (saveId: string, player: Player) => void; onTrainingChange: (saveId: string, intensity: TrainingIntensity) => void; onTacticChange: (saveId: string, tactic: TacticalStyle) => void; onHireCoach: (saveId: string, coach: import('./types').Coach) => void; onToggleStarter: (saveId: string, player: Player) => void; onFormationChange: (saveId: string, formation: Formation) => void; onPromoteYouth: (saveId: string, player: YouthPlayer) => void; onRespond: (saveId: string, offer: TransferOffer, status: TransferOffer['status']) => void; onAdvance: (saveId: string) => void; onCupAdvance: (saveId: string) => void; onEconomyChange: (saveId: string, economy: ClubEconomy) => void; onUpgradeStadium: (saveId: string) => void; onAssignScout: (saveId: string, scoutId: string, league: string) => void; onHireScout: (saveId: string, scout: Scout) => void; onFireScout: (saveId: string, scoutId: string) => void; onIgnoreScoutTarget: (saveId: string, player: Player) => void }
-function CareerRoute({ saves, clubs: availableClubs, table, onHome, onToast, onMatchPlayed, onApproach, onLoan, onRenew, onTrainingChange, onTacticChange, onHireCoach, onToggleStarter, onFormationChange, onPromoteYouth, onRespond, onAdvance, onCupAdvance, onEconomyChange, onUpgradeStadium, onAssignScout, onHireScout, onFireScout, onIgnoreScoutTarget }: CareerRouteProps): JSX.Element {
+interface CareerRouteProps { saves: CareerSave[]; clubs: typeof clubs; table: LeagueRow[]; onHome: () => void; onToast: (message: string) => void; onApproach: (saveId: string, player: Player) => void; onLoan: (saveId: string, player: Player) => void; onRenew: (saveId: string, player: Player) => void; onTrainingChange: (saveId: string, intensity: TrainingIntensity) => void; onTacticChange: (saveId: string, tactic: TacticalStyle) => void; onHireCoach: (saveId: string, coach: import('./types').Coach) => void; onToggleStarter: (saveId: string, player: Player) => void; onFormationChange: (saveId: string, formation: Formation) => void; onPromoteYouth: (saveId: string, player: YouthPlayer) => void; onRespond: (saveId: string, offer: TransferOffer, status: TransferOffer['status']) => void; onAdvance: (saveId: string, result?: MatchResult) => void; onCupAdvance: (saveId: string) => void; onEconomyChange: (saveId: string, economy: ClubEconomy) => void; onUpgradeStadium: (saveId: string) => void; onAssignScout: (saveId: string, scoutId: string, league: string) => void; onHireScout: (saveId: string, scout: Scout) => void; onFireScout: (saveId: string, scoutId: string) => void; onIgnoreScoutTarget: (saveId: string, player: Player) => void }
+function CareerRoute({ saves, clubs: availableClubs, table, onHome, onToast, onApproach, onLoan, onRenew, onTrainingChange, onTacticChange, onHireCoach, onToggleStarter, onFormationChange, onPromoteYouth, onRespond, onAdvance, onCupAdvance, onEconomyChange, onUpgradeStadium, onAssignScout, onHireScout, onFireScout, onIgnoreScoutTarget }: CareerRouteProps): JSX.Element {
   const { saveId } = useParams<{ saveId: string }>();
   const save = saves.find((item) => item.id === saveId) || null;
   if (!save) return <Navigate to="/" replace />;
   const careerClubs = availableClubs.map((item) => ({ ...item, level: save.clubLevels?.[item.id] ?? item.level }));
   const club = careerClubs.find((item) => item.id === save.clubId) || careerClubs[0];
-  return <DashboardPage club={club} manager={save.manager} save={save} table={save.leagueTable || table} clubs={careerClubs} onHome={onHome} onToast={onToast} onMatchPlayed={(result) => onMatchPlayed(save.id, result)} onApproach={(player) => onApproach(save.id, player)} onLoan={(player) => onLoan(save.id, player)} onRenew={(player) => onRenew(save.id, player)} onTrainingChange={(intensity) => onTrainingChange(save.id, intensity)} onTacticChange={(tactic) => onTacticChange(save.id, tactic)} onHireCoach={(coach) => onHireCoach(save.id, coach)} onToggleStarter={(player) => onToggleStarter(save.id, player)} onFormationChange={(formation) => onFormationChange(save.id, formation)} onPromoteYouth={(player) => onPromoteYouth(save.id, player)} onRespond={(offer, status) => onRespond(save.id, offer, status)} onAdvance={() => onAdvance(save.id)} onCupAdvance={() => onCupAdvance(save.id)} onEconomyChange={(economy) => onEconomyChange(save.id, economy)} onUpgradeStadium={() => onUpgradeStadium(save.id)} onAssignScout={(scoutId, league) => onAssignScout(save.id, scoutId, league)} onHireScout={(scout) => onHireScout(save.id, scout)} onFireScout={(scoutId) => onFireScout(save.id, scoutId)} onIgnoreScoutTarget={(player) => onIgnoreScoutTarget(save.id, player)} />;
+  return <DashboardPage club={club} manager={save.manager} save={save} table={save.leagueTable || table} clubs={careerClubs} onHome={onHome} onToast={onToast} onApproach={(player) => onApproach(save.id, player)} onLoan={(player) => onLoan(save.id, player)} onRenew={(player) => onRenew(save.id, player)} onTrainingChange={(intensity) => onTrainingChange(save.id, intensity)} onTacticChange={(tactic) => onTacticChange(save.id, tactic)} onHireCoach={(coach) => onHireCoach(save.id, coach)} onToggleStarter={(player) => onToggleStarter(save.id, player)} onFormationChange={(formation) => onFormationChange(save.id, formation)} onPromoteYouth={(player) => onPromoteYouth(save.id, player)} onRespond={(offer, status) => onRespond(save.id, offer, status)} onAdvance={(result) => onAdvance(save.id, result)} onCupAdvance={() => onCupAdvance(save.id)} onEconomyChange={(economy) => onEconomyChange(save.id, economy)} onUpgradeStadium={() => onUpgradeStadium(save.id)} onAssignScout={(scoutId, league) => onAssignScout(save.id, scoutId, league)} onHireScout={(scout) => onHireScout(save.id, scout)} onFireScout={(scoutId) => onFireScout(save.id, scoutId)} onIgnoreScoutTarget={(player) => onIgnoreScoutTarget(save.id, player)} />;
 }
 
 createRoot(document.getElementById('root')!).render(<BrowserRouter><App /></BrowserRouter>);
