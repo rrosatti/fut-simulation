@@ -41,6 +41,7 @@ export interface CareerSave {
   players: Player[];
   youthAcademy: YouthPlayer[];
   seasonAwards: SeasonAwards[];
+  transactions: FinanceTransaction[];
 }
 
 export interface SeasonSummary {
@@ -79,6 +80,18 @@ export interface SeasonAwards {
   goldenBootPlayerId?: string;
   goldenGlovePlayerId?: string;
   playerOfTheSeasonPlayerId?: string;
+}
+
+export type FinanceCategory = 'tickets' | 'advertising' | 'wages' | 'transfer' | 'loan' | 'coach' | 'stadium' | 'renewal' | 'other';
+
+export interface FinanceTransaction {
+  id: string;
+  season: string;
+  date: string;
+  description: string;
+  category: FinanceCategory;
+  amount: number;
+  balanceAfter: number;
 }
 
 export interface ClubEconomy {

@@ -7,6 +7,7 @@ import { isTransferWindowOpen } from './transferWindow';
 import { createYouthAcademy } from './youth';
 import { computeSeasonAwards } from './awards';
 import { AI_FORMATION, EffectiveXIMap, resolveEffectiveXI } from './formations';
+import { applyTransactions, FinanceEntry } from './finance';
 import type { CareerSave, Club, MatchResult, SeasonSummary } from '../types';
 
 export interface AdvanceMatchdayResult {
@@ -131,10 +132,16 @@ export function advanceMatchday(save: CareerSave, clubs: Club[]): AdvanceMatchda
   const ticketIncome = attendance * save.economy.ticketPrice / 1000000;
   const advertisingIncome = save.economy.advertisingRevenue || 0.8;
   const wageCost = (save.players.filter((player) => player.clubId === save.clubId).reduce((total, player) => total + player.salary, 0) + save.coach.salary) / 52;
-  const economy = { ...save.economy, budget: Math.round((save.economy.budget + (managedResult ? ticketIncome : 0) + advertisingIncome - wageCost) * 100) / 100 };
+  const financeEntries: FinanceEntry[] = [
+    ...(managedResult ? [{ description: 'Matchday ticket income', category: 'tickets' as const, amount: Math.round(ticketIncome * 100) / 100 }] : []),
+    { description: 'Advertising and sponsorship income', category: 'advertising' as const, amount: Math.round(advertisingIncome * 100) / 100 },
+    { description: 'Weekly player and coach wages', category: 'wages' as const, amount: -Math.round(wageCost * 100) / 100 }
+  ];
+  const finance = applyTransactions(save.transactions, save.economy.budget, save.season, save.currentDate, financeEntries);
+  const economy = { ...save.economy, budget: finance.balance };
 
   return {
-    save: { ...save, currentMatchday: save.currentMatchday + 1, currentDate: nextDate, transferWindow: isTransferWindowOpen(nextDate) ? 'open' : 'closed', economy, leagueTable, fixtures: playedFixtures, players: processLoanReturns(playerStats, nextDate), matchHistory: [...save.matchHistory, ...results] },
+    save: { ...save, currentMatchday: save.currentMatchday + 1, currentDate: nextDate, transferWindow: isTransferWindowOpen(nextDate) ? 'open' : 'closed', economy, transactions: finance.transactions, leagueTable, fixtures: playedFixtures, players: processLoanReturns(playerStats, nextDate), matchHistory: [...save.matchHistory, ...results] },
     results
   };
 }

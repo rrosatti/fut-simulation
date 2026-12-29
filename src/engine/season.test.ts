@@ -81,6 +81,9 @@ describe('advanceMatchday', () => {
     expect(advanced.results).toHaveLength(3);
     expect(advanced.save.currentMatchday).toBe(2);
     expect(advanced.save.economy.budget).not.toBe(save.economy.budget);
+    expect(advanced.save.transactions.map((transaction) => transaction.category)).toEqual(['tickets', 'advertising', 'wages']);
+    expect(advanced.save.transactions[0].date).toBe(save.currentDate);
+    expect(advanced.save.transactions[advanced.save.transactions.length - 1].balanceAfter).toBe(advanced.save.economy.budget);
     const effective = resolveEffectiveXI(save.players, save.clubId, '4-3-3', save.startingXI);
     const participants = advanced.save.players.filter((player) => player.clubId === save.clubId && effective.includes(player.id));
     const reserves = advanced.save.players.filter((player) => player.clubId === save.clubId && !effective.includes(player.id));
