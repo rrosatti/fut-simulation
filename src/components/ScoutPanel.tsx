@@ -10,13 +10,17 @@ interface ScoutPanelProps {
   players: Player[];
   clubs: Club[];
   currentClub: Club;
+  ignoredPlayerIds: string[];
+  onPlayerSelect: (player: Player) => void;
   onAssign: (scoutId: string, league: string) => void;
   onHire: (scout: Scout) => void;
   onFire: (scoutId: string) => void;
 }
 
-export function ScoutPanel({ scouts, candidates, players, clubs, currentClub, onAssign, onHire, onFire }: ScoutPanelProps): JSX.Element {
-  const recommendations = players.filter((player) => player.clubId !== currentClub.id && player.level >= currentClub.level - 4).slice(0, 6);
+export function ScoutPanel({ scouts, candidates, players, clubs, currentClub, ignoredPlayerIds, onPlayerSelect, onAssign, onHire, onFire }: ScoutPanelProps): JSX.Element {
+  const recommendations = players
+    .filter((player) => player.clubId !== currentClub.id && player.level >= currentClub.level - 4 && !ignoredPlayerIds.includes(player.id))
+    .slice(0, 6);
   const availableCandidates = candidates.filter((candidate) => !scouts.some((scout) => scout.id === candidate.id));
   const scoutingFull = scouts.length >= 5;
   return <div className="scouting-stack">
@@ -72,8 +76,16 @@ export function ScoutPanel({ scouts, candidates, players, clubs, currentClub, on
       </div>
       {recommendations.map((player) => {
         const club = clubs.find((item) => item.id === player.clubId);
-        return <div className="scout-target" key={player.id}><ClubBadge club={club} small /><div><strong>{player.name}</strong><span>{player.position} · {player.age} years · Level {player.level}</span></div><b>{formatMoneyMillions(player.marketValue)}</b></div>;
+        return <div className="scout-target" key={player.id}>
+          <ClubBadge club={club} small />
+          <button className="scout-target-details" onClick={() => onPlayerSelect(player)}>
+            <strong>{player.name}</strong>
+            <span>{player.position} · {player.age} years · Level {player.level}</span>
+          </button>
+          <b>{formatMoneyMillions(player.marketValue)}</b>
+        </div>;
       })}
+      {recommendations.length === 0 && <p className="scout-empty">No unignored targets match your current scouting criteria.</p>}
     </div>
   </div>;
 }

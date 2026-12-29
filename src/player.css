@@ -2,6 +2,11 @@
 .profile-season { margin: 6px 0 0; color: #89918b; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
 .profile-accolades { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .profile-accolades span { display: inline-flex; align-items: center; gap: 5px; background: #f5edd7; color: #8a6d1f; font-size: 10px; font-weight: 700; padding: 5px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; }
+.profile-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.profile-actions button { border: 0; border-radius: 5px; padding: 8px 12px; background: #252a26; color: #fff; font: 600 11px 'Space Grotesk'; cursor: pointer; }
+.profile-actions button.loan { background: #606960; }
+.profile-actions button.ignore { background: #f0f2ef; color: #606960; }
+.profile-actions button:disabled { background: #dde1db; color: #7d867e; cursor: not-allowed; }
 .career-history { margin-top: 20px; border-top: 1px solid #e8ebe6; padding-top: 16px; }
 .history-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .history-head h2 { margin: 4px 0 0; font: 600 16px 'Space Grotesk'; color: #252a26; }

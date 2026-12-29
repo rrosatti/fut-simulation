@@ -12,3 +12,6 @@
 .scout-controls small { color: #7d867e; font-size: 10px; }
 .candidate-grid { padding: 0 20px 15px; background: #fafbfa; }
 .scout-empty { margin: 0; padding: 18px 20px; color: #7d867e; font-size: 12px; }
+.scout-target-details { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; }
+.scout-target-details strong { color: #252a26; font-size: 12px; }
+.scout-target-details span { color: #7d867e; display: block; font-size: 11px; margin-top: 3px; }

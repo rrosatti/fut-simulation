@@ -48,6 +48,7 @@ export function listSaves(): CareerSave[] {
       fixtures: save.fixtures || generateLeagueFixtures(clubs),
       seasonAwards: save.seasonAwards || [],
       transactions: save.transactions || [],
+      ignoredScoutTargetIds: save.ignoredScoutTargetIds || [],
       players: (save.players || seedPlayers).map((player) => ({
         ...player,
         condition: player.condition || 100,
@@ -102,6 +103,7 @@ export function createCareer({ name, manager, clubId, leagueTable, cupMatches, e
     fixtures,
     seasonAwards: [],
     transactions: [],
+    ignoredScoutTargetIds: [],
     players
   };
 }

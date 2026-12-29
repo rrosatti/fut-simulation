@@ -44,6 +44,7 @@ export interface CareerSave {
   youthAcademy: YouthPlayer[];
   seasonAwards: SeasonAwards[];
   transactions: FinanceTransaction[];
+  ignoredScoutTargetIds: string[];
 }
 
 export interface SeasonSummary {
