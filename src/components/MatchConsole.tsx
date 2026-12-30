@@ -316,6 +316,17 @@ export function MatchConsole({
     onComplete(mergeMatchSegments(home, away, segments, substitutions));
   };
 
+  const requestClose = (): void => {
+    if (
+      segments.length > 0 &&
+      !window.confirm(
+        "Abandon this match? The result so far will be discarded and the matchday will not advance.",
+      )
+    )
+      return;
+    onClose();
+  };
+
   return (
     <div className="match-console-overlay">
       <div className="match-console" ref={panel}>
@@ -336,7 +347,7 @@ export function MatchConsole({
           </div>
           <button
             className="console-close"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Close match console"
           >
             <X size={16} />

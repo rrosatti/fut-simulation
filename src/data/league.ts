@@ -1,4 +1,5 @@
 import type { LeagueRow } from "../types";
+import { clubs } from "./clubs";
 
 const clubOrder = [
   "Northbridge FC",
@@ -13,6 +14,7 @@ export const seedLeagueTable: LeagueRow[] = clubOrder.map(
   (club, index): LeagueRow => ({
     pos: index + 1,
     club,
+    clubId: clubs.find((entry) => entry.name === club)?.id,
     played: 0,
     won: 0,
     drawn: 0,

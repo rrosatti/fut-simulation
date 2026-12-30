@@ -16,8 +16,16 @@ export function applyMatchToTable(
   result: MatchResult,
 ): LeagueRow[] {
   const updated = table.map((row) => ({ ...row }));
-  const home = updated.find((row) => row.club === result.homeClub);
-  const away = updated.find((row) => row.club === result.awayClub);
+  const home = updated.find(
+    (row) =>
+      (result.homeClubId && row.clubId === result.homeClubId) ||
+      row.club === result.homeClub,
+  );
+  const away = updated.find(
+    (row) =>
+      (result.awayClubId && row.clubId === result.awayClubId) ||
+      row.club === result.awayClub,
+  );
   if (!home || !away) return table;
 
   home.played += 1;

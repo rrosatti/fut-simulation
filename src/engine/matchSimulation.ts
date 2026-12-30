@@ -485,6 +485,8 @@ export function mergeMatchSegments(
   return {
     homeClub: home.name,
     awayClub: away.name,
+    homeClubId: home.id,
+    awayClubId: away.id,
     homeGoals: totals.homeGoals,
     awayGoals: totals.awayGoals,
     homeShots: totals.homeShots,

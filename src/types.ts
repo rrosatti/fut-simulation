@@ -174,6 +174,7 @@ export interface Coach {
 export interface LeagueRow {
   pos: number;
   club: string;
+  clubId?: string;
   played: number;
   won: number;
   drawn: number;
@@ -286,6 +287,8 @@ export interface TransferOffer {
 export interface MatchResult {
   homeClub: string;
   awayClub: string;
+  homeClubId?: string;
+  awayClubId?: string;
   homeGoals: number;
   awayGoals: number;
   homeShots: number;
