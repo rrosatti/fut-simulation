@@ -1,5 +1,6 @@
 import type { Club, CupMatch, LeagueRow } from "../types";
 import { settlePenaltyShootout } from "./cupSimulation";
+import { compareLeagueRows } from "./leagueTable";
 
 type PlayMatch = (home: Club, away: Club) => { homeGoals: number; awayGoals: number };
 
@@ -12,9 +13,7 @@ export function createClubWorldCup(
   leagueTable: LeagueRow[],
   clubs: Club[],
 ): CupMatch[] {
-  const ranked = [...leagueTable].sort(
-    (first, second) => second.points - first.points || second.gd - first.gd,
-  );
+  const ranked = [...leagueTable].sort(compareLeagueRows);
   const top4Names = ranked.slice(0, 4).map((row) => row.club);
   const top4Clubs = top4Names
     .map((name) => clubs.find((club) => club.name === name))

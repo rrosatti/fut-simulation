@@ -708,6 +708,7 @@ function CareerRoute({
   if (!save) return <Navigate to="/" replace />;
   const careerClubs = availableClubs.map((item) => ({
     ...item,
+    division: save.clubDivisions?.[item.id] ?? item.division,
     level: save.clubLevels?.[item.id] ?? item.level,
   }));
   const club =

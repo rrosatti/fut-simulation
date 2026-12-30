@@ -180,6 +180,7 @@ export interface LeagueRow {
   lost: number;
   points: number;
   gd: number;
+  gf?: number;
 }
 
 export type DashboardTab =

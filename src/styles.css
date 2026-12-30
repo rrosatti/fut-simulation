@@ -639,6 +639,15 @@ select {
     border-radius: 3px
 }
 
+.table-cup-note {
+    margin: 0;
+    padding: 9px 20px;
+    background: #fbf7ee;
+    border-top: 1px solid #efe6d4;
+    color: #8c6a2d;
+    font: 10px 'DM Mono';
+}
+
 .table-card table {
     width: 100%;
     border-collapse: collapse;

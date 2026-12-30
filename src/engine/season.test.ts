@@ -433,6 +433,20 @@ describe("advanceMatchday", () => {
     expect(savedFixture?.result).toMatchObject({ homeGoals: 4, awayGoals: 0 });
     expect(advanced.save.currentMatchday).toBe(save.currentMatchday + 1);
     expect(advanced.save.matchHistory).toHaveLength(advanced.results.length);
+    const homeRow = advanced.save.leagueTable.find(
+      (row) => row.club === home.name,
+    )!;
+    const awayRow = advanced.save.leagueTable.find(
+      (row) => row.club === away.name,
+    )!;
+    expect(homeRow).toMatchObject({
+      played: 1,
+      won: 1,
+      points: 3,
+      gd: 4,
+      gf: 4,
+    });
+    expect(awayRow).toMatchObject({ played: 1, lost: 1, points: 0, gd: -4 });
   });
 
   it("keeps a new yellow-card suspension active for the next matchday", () => {

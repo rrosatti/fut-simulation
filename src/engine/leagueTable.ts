@@ -1,5 +1,16 @@
 import type { LeagueRow, MatchResult } from "../types";
 
+export function compareLeagueRows(
+  first: LeagueRow,
+  second: LeagueRow,
+): number {
+  return (
+    second.points - first.points ||
+    second.gd - first.gd ||
+    (second.gf ?? 0) - (first.gf ?? 0)
+  );
+}
+
 export function applyMatchToTable(
   table: LeagueRow[],
   result: MatchResult,
@@ -11,6 +22,8 @@ export function applyMatchToTable(
 
   home.played += 1;
   away.played += 1;
+  home.gf = (home.gf ?? 0) + result.homeGoals;
+  away.gf = (away.gf ?? 0) + result.awayGoals;
   home.gd += result.homeGoals - result.awayGoals;
   away.gd += result.awayGoals - result.homeGoals;
   if (result.homeGoals > result.awayGoals) {
@@ -29,8 +42,6 @@ export function applyMatchToTable(
   }
 
   return updated
-    .sort(
-      (first, second) => second.points - first.points || second.gd - first.gd,
-    )
+    .sort(compareLeagueRows)
     .map((row, index) => ({ ...row, pos: index + 1 }));
 }

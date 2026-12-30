@@ -7,18 +7,20 @@ interface FixtureListProps {
   fixtures: Fixture[];
   clubs: Club[];
   currentMatchday?: number;
+  season?: string;
 }
 
 export function FixtureList({
   fixtures,
   clubs,
   currentMatchday,
+  season = "2025/26",
 }: FixtureListProps): JSX.Element {
   return (
     <div className="dash-card fixtures-panel">
       <div className="card-head">
         <div>
-          <p className="eyebrow">Division 1 · 2025/26</p>
+          <p className="eyebrow">League · {season}</p>
           <h2>League fixtures</h2>
         </div>
         <span className="competition">HOME &amp; AWAY</span>

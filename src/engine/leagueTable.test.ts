@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyMatchToTable } from "./leagueTable";
+import { applyMatchToTable, compareLeagueRows } from "./leagueTable";
 import type { LeagueRow, MatchResult } from "../types";
 
 const seedTable: LeagueRow[] = [
@@ -80,5 +80,51 @@ describe("applyMatchToTable", () => {
     const table = applyMatchToTable(seedTable, result(5, 0));
     expect(table[0].club).toBe("Northbridge FC");
     expect(table[1].club).toBe("Lakeside Athletic");
+  });
+
+  it("breaks points and goal-difference ties on goals scored", () => {
+    const tied: LeagueRow[] = [
+      {
+        pos: 1,
+        club: "Northbridge FC",
+        played: 2,
+        won: 1,
+        drawn: 0,
+        lost: 1,
+        points: 3,
+        gd: 0,
+        gf: 1,
+      },
+      {
+        pos: 2,
+        club: "Lakeside Athletic",
+        played: 2,
+        won: 1,
+        drawn: 0,
+        lost: 1,
+        points: 3,
+        gd: 0,
+        gf: 3,
+      },
+    ];
+    expect([...tied].sort(compareLeagueRows)[0].club).toBe(
+      "Lakeside Athletic",
+    );
+  });
+
+  it("keeps existing order for fully tied rows", () => {
+    const tied: LeagueRow[] = [
+      { ...seedTable[0], points: 3, gd: 0, gf: 2 },
+      { ...seedTable[1], points: 3, gd: 0, gf: 2 },
+    ];
+    const ranked = [...tied].sort(compareLeagueRows);
+    expect(ranked[0].club).toBe("Northbridge FC");
+    expect(ranked[1].club).toBe("Lakeside Athletic");
+  });
+
+  it("tracks goals scored alongside goal difference", () => {
+    const table = applyMatchToTable(seedTable, result(3, 1));
+    expect(table.find((row) => row.club === "Northbridge FC")!.gf).toBe(3);
+    expect(table.find((row) => row.club === "Lakeside Athletic")!.gf).toBe(1);
   });
 });

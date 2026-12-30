@@ -4,7 +4,7 @@ import {
   propagateCupWinners,
   simulateCupRound,
 } from "./cupSimulation";
-import { applyMatchToTable } from "./leagueTable";
+import { applyMatchToTable, compareLeagueRows } from "./leagueTable";
 import { simulateMatch } from "./matchSimulation";
 import { generateLeagueFixtures } from "./fixtureGenerator";
 import { createCupBracket } from "./cup";
@@ -236,9 +236,7 @@ function resolveSeason(
   clubLevels: Record<string, number>;
   summary: SeasonSummary;
 } {
-  const ranked = [...save.leagueTable].sort(
-    (first, second) => second.points - first.points || second.gd - first.gd,
-  );
+  const ranked = [...save.leagueTable].sort(compareLeagueRows);
   const currentLevels =
     save.clubLevels ||
     Object.fromEntries(clubs.map((club) => [club.id, club.level]));
@@ -307,7 +305,7 @@ function resolveSeason(
       champion: ranked[0]?.club || "Unknown",
       promoted: promotedClub ? [promotedClub] : [],
       relegated: relegatedClub ? [relegatedClub] : [],
-      managedClubPosition: managedRow?.pos || 0,
+      managedClubPosition: ranked.indexOf(managedRow) + 1,
       managedClubPoints: managedRow?.points || 0,
     },
   };
@@ -354,6 +352,7 @@ export function advanceMatchday(
       lost: 0,
       points: 0,
       gd: 0,
+      gf: 0,
     }));
     const nextYear = Number(save.currentDate.slice(0, 4)) + 1;
     const nextDate = `${nextYear}-08-16`;
@@ -474,6 +473,11 @@ export function advanceMatchday(
       save.formation,
       save.startingXI,
     );
+    const nextSeasonClubs = clubs.map((club) => ({
+      ...club,
+      division: resolution.divisions[club.id] ?? club.division,
+      level: resolution.clubLevels[club.id] ?? club.level,
+    }));
     return {
       save: {
         ...evaluatedSave,
@@ -487,9 +491,9 @@ export function advanceMatchday(
         lastSeasonSummary: resolution.summary,
         trophyHistory: [...(evaluatedSave.trophyHistory || []), ...trophies],
         leagueTable: resetTable,
-        cupMatches: createCupBracket(clubs),
+        cupMatches: createCupBracket(nextSeasonClubs),
         clubWorldCupMatches: cwcMatches,
-        fixtures: generateLeagueFixtures(clubs),
+        fixtures: generateLeagueFixtures(nextSeasonClubs),
         economy: {
           ...save.economy,
           sponsors: [],

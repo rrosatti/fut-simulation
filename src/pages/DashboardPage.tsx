@@ -194,7 +194,6 @@ export function DashboardPage({
   const transferWindowOpen = isTransferWindowOpen(
     save?.currentDate || "2025-08-16",
   );
-  const division = save?.clubDivisions?.[club.id] || club.division;
   const effectiveXI = (target: Club): string[] => {
     const isManagedClub = target.id === (save?.clubId ?? club.id);
     return resolveEffectiveXI(
@@ -404,7 +403,7 @@ export function DashboardPage({
                 <div className="card-head">
                   <div>
                     <p className="eyebrow">
-                      Division 1 · {save?.season || "2025/26"}
+                      {save?.season || "2025/26"} · All divisions
                     </p>
                     <h2>League table</h2>
                   </div>
@@ -414,6 +413,11 @@ export function DashboardPage({
                     View all <ArrowRight size={15} />
                   </button>
                 </div>
+                {cup && (
+                  <p className="table-cup-note">
+                    {cup} in progress · league standings resume after this round
+                  </p>
+                )}
                 <table>
                   <thead>
                     <tr>
@@ -504,6 +508,7 @@ export function DashboardPage({
               fixtures={fixtures}
               clubs={clubs}
               currentMatchday={currentMatchday}
+              season={save?.season}
             />
           ) : tab === "Squad" ? (
             <>

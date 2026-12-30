@@ -19,5 +19,6 @@ export const seedLeagueTable: LeagueRow[] = clubOrder.map(
     lost: 0,
     points: 0,
     gd: 0,
+    gf: 0,
   }),
 );
