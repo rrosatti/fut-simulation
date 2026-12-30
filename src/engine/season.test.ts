@@ -125,6 +125,60 @@ it("pays saved sponsor contracts once per league day and clears them on rollover
   }
 });
 
+describe("transfer window cleanup", () => {
+  it("expires active proposals once the transfer window closes", () => {
+    const career = createTestCareer();
+    const save = {
+      ...career,
+      currentDate: "2025-09-28",
+      offers: [
+        {
+          ...career.offers[0],
+          id: "offer-1",
+          playerId: career.players[0].id,
+          fromClubId: career.clubId,
+          toClubId: clubs[1].id,
+          amount: 5,
+          status: "pending" as const,
+          createdAt: "2025-09-01T00:00:00.000Z",
+          type: "transfer" as const,
+          direction: "outgoing" as const,
+        },
+      ],
+    };
+
+    const advanced = advanceMatchday(save, clubs);
+
+    expect(advanced.save.offers[0].status).toBe("expired");
+  });
+
+  it("keeps proposals active while the window stays open", () => {
+    const career = createTestCareer();
+    const save = {
+      ...career,
+      currentDate: "2025-08-16",
+      offers: [
+        {
+          ...career.offers[0],
+          id: "offer-2",
+          playerId: career.players[0].id,
+          fromClubId: career.clubId,
+          toClubId: clubs[1].id,
+          amount: 5,
+          status: "pending" as const,
+          createdAt: "2025-08-16T00:00:00.000Z",
+          type: "transfer" as const,
+          direction: "outgoing" as const,
+        },
+      ],
+    };
+
+    const advanced = advanceMatchday(save, clubs);
+
+    expect(advanced.save.offers[0].status).toBe("pending");
+  });
+});
+
 describe("player development", () => {
   it("grows young players with training intensity and ages veterans down", () => {
     const save = createTestCareer();

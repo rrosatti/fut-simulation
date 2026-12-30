@@ -78,6 +78,7 @@ interface DashboardPageProps {
   onHireCoach: (coach: Coach) => void;
   onToggleStarter: (player: Player) => void;
   onFormationChange: (formation: Formation) => void;
+  onSuggestXI: () => void;
   onPromoteYouth: (player: YouthPlayer) => void;
   onRespond: (
     offer: TransferOffer,
@@ -120,6 +121,7 @@ export function DashboardPage({
   onHireCoach,
   onToggleStarter,
   onFormationChange,
+  onSuggestXI,
   onPromoteYouth,
   onRespond,
   onAdvance,
@@ -523,6 +525,7 @@ export function DashboardPage({
                 onRenew={onRenew}
                 onToggleStarter={onToggleStarter}
                 onPlayerSelect={setSelectedPlayer}
+                onSuggestXI={onSuggestXI}
               />
               {selectedPlayerRecord && (
                 <PlayerProfile

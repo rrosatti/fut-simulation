@@ -300,6 +300,7 @@ describe("UI smoke render", () => {
       onHireCoach: noop,
       onToggleStarter: noop,
       onFormationChange: noop,
+      onSuggestXI: noop,
       onPromoteYouth: noop,
       onRespond: noop,
       onAdvance: noop,

@@ -29,6 +29,7 @@ import { refreshBoard } from "./engine/board";
 import { createBoardObjectives } from "./engine/board";
 import { normalizeScoutLeague } from "./engine/scouting";
 import {
+  autoPickStartingXI,
   canAddPlayerToStartingXI,
   rebuildStartingXI,
 } from "./engine/formations";
@@ -298,6 +299,21 @@ function App(): JSX.Element {
     );
     setSaves(next);
     saveCareers(next);
+  };
+  const suggestXI = (saveId: string): void => {
+    const save = saves.find((item) => item.id === saveId);
+    if (!save) return;
+    const startingXI = autoPickStartingXI(
+      save.players,
+      save.clubId,
+      save.formation,
+    );
+    const next = saves.map((item) =>
+      item.id === saveId ? { ...item, startingXI } : item,
+    );
+    setSaves(next);
+    saveCareers(next);
+    notify("Best available XI selected.");
   };
   const updateFormation = (saveId: string, formation: Formation): void => {
     const next = saves.map((item) =>
@@ -646,6 +662,7 @@ function App(): JSX.Element {
               onHireCoach={hireCoach}
               onToggleStarter={updateStartingXI}
               onFormationChange={updateFormation}
+              onSuggestXI={suggestXI}
               onPromoteYouth={promoteYouth}
               onRespond={respondToOffer}
               onAdvance={advanceDay}
@@ -681,6 +698,7 @@ interface CareerRouteProps {
   onHireCoach: (saveId: string, coach: import("./types").Coach) => void;
   onToggleStarter: (saveId: string, player: Player) => void;
   onFormationChange: (saveId: string, formation: Formation) => void;
+  onSuggestXI: (saveId: string) => void;
   onPromoteYouth: (saveId: string, player: YouthPlayer) => void;
   onRespond: (
     saveId: string,
@@ -712,6 +730,7 @@ function CareerRoute({
   onHireCoach,
   onToggleStarter,
   onFormationChange,
+  onSuggestXI,
   onPromoteYouth,
   onRespond,
   onAdvance,
@@ -751,6 +770,7 @@ function CareerRoute({
       onHireCoach={(coach) => onHireCoach(save.id, coach)}
       onToggleStarter={(player) => onToggleStarter(save.id, player)}
       onFormationChange={(formation) => onFormationChange(save.id, formation)}
+      onSuggestXI={() => onSuggestXI(save.id)}
       onPromoteYouth={(player) => onPromoteYouth(save.id, player)}
       onRespond={(offer, status, counterAmount) =>
         onRespond(save.id, offer, status, counterAmount)

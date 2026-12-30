@@ -17,6 +17,7 @@ interface SquadListProps {
   formation: Formation;
   onFormationChange: (formation: Formation) => void;
   onPlayerSelect: (player: Player) => void;
+  onSuggestXI?: () => void;
 }
 
 export function SquadList({
@@ -27,6 +28,7 @@ export function SquadList({
   formation,
   onFormationChange,
   onPlayerSelect,
+  onSuggestXI,
 }: SquadListProps): JSX.Element {
   const assignments = resolveStartingSlots(players, formation, startingXI);
   const assignedPositions = new Map(
@@ -56,20 +58,27 @@ export function SquadList({
           <p className="eyebrow">First team · {players.length} players</p>
           <h2>Squad overview</h2>
         </div>
-        <label className="formation-control">
-          Formation{" "}
-          <select
-            value={formation}
-            onChange={(event) =>
-              onFormationChange(event.target.value as Formation)
-            }
-          >
-            <option>4-3-3</option>
-            <option>4-4-2</option>
-            <option>3-5-2</option>
-            <option>4-2-3-1</option>
-          </select>
-        </label>
+        <div className="squad-head-actions">
+          {onSuggestXI && (
+            <button className="advance-button" onClick={onSuggestXI}>
+              Suggest best XI
+            </button>
+          )}
+          <label className="formation-control">
+            Formation{" "}
+            <select
+              value={formation}
+              onChange={(event) =>
+                onFormationChange(event.target.value as Formation)
+              }
+            >
+              <option>4-3-3</option>
+              <option>4-4-2</option>
+              <option>3-5-2</option>
+              <option>4-2-3-1</option>
+            </select>
+          </label>
+        </div>
       </div>
       <p className="formation-slots">
         {FORMATION_SLOTS[formation].map((slot) => slot.position).join(" · ")}

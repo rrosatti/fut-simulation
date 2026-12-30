@@ -20,6 +20,15 @@ import { computeSeasonAwards } from "./awards";
 import { selectRetiringPlayers, processRetirements } from "./retirements";
 import { difficultyOpponentDelta } from "./difficulty";
 import { createClubWorldCup, simulateClubWorldCup } from "./clubWorldCup";
+import { isActiveOffer } from "./transfers";
+
+function expireWindowOffers(
+  offers: CareerSave["offers"],
+): CareerSave["offers"] {
+  return offers.map((offer) =>
+    isActiveOffer(offer) ? { ...offer, status: "expired" as const } : offer,
+  );
+}
 import {
   AI_FORMATION,
   EffectiveXIMap,
@@ -522,6 +531,7 @@ export function advanceMatchday(
         clubLevels: resolution.clubLevels,
         lastSeasonSummary: resolution.summary,
         trophyHistory: [...(evaluatedSave.trophyHistory || []), ...trophies],
+        offers: expireWindowOffers(evaluatedSave.offers),
         leagueTable: resetTable,
         cupMatches: createCupBracket(nextSeasonClubs),
         clubWorldCupMatches: cwcMatches,
@@ -690,6 +700,9 @@ export function advanceMatchday(
       currentMatchday: save.currentMatchday + (pendingCupRound ? 0 : 1),
       currentDate: nextDate,
       transferWindow: isTransferWindowOpen(nextDate) ? "open" : "closed",
+      offers: isTransferWindowOpen(nextDate)
+        ? effectiveSave.offers
+        : expireWindowOffers(effectiveSave.offers),
       economy,
       transactions: finance.transactions,
       leagueTable,

@@ -35,6 +35,12 @@
   margin-right: 7px;
 }
 
+.squad-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
 .superstar {
   color: #b1832f;
   font: 9px 'DM Mono';

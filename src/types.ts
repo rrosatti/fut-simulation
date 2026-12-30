@@ -269,7 +269,8 @@ export type TransferOfferStatus =
   | "pending"
   | "accepted"
   | "rejected"
-  | "countered";
+  | "countered"
+  | "expired";
 
 export interface TransferOffer {
   id: string;

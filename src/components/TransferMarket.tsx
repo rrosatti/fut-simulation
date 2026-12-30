@@ -51,6 +51,11 @@ export function TransferMarket({
                   {player.position} · Level {player.level}{" "}
                   {player.superstar && "· Superstar"}
                 </span>
+                <span>
+                  {player.position === "GK"
+                    ? `${player.appearances} apps · ${player.cleanSheets || 0} clean sheets`
+                    : `${player.appearances} apps · ${player.goals}G · ${player.assists}A`}
+                </span>
               </div>
               <div className="transfer-club">
                 <ClubBadge club={club} small />

@@ -176,6 +176,10 @@
     color: #d04c5b;
 }
 
+.offer-status.expired {
+    color: #89918b;
+}
+
 .offer-actions {
     display: flex;
     gap: 5px;
