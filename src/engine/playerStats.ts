@@ -450,7 +450,7 @@ export function applyMatchCondition(
 
     const minutes = playedMinutes.get(player.id) || 0;
     const fatigue = Math.round((minutes / 90) * 8);
-    const recovery = activeClubIds.has(player.clubId) ? 4 : 2;
+    const recovery = activeClubIds.has(player.clubId) ? 6 : 3;
     const condition = Math.max(
       45,
       Math.min(

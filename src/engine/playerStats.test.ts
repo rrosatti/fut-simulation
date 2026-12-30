@@ -563,10 +563,10 @@ describe("applyMatchCondition", () => {
     ).toMatchObject({ condition: 82, injured: false, injuryWeeks: 0 });
     expect(
       updated.find((candidate) => candidate.id === "reserve"),
-    ).toMatchObject({ condition: 84, injured: false, injuryWeeks: 0 });
+    ).toMatchObject({ condition: 86, injured: false, injuryWeeks: 0 });
     expect(
       updated.find((candidate) => candidate.id === "resting"),
-    ).toMatchObject({ condition: 72, injured: false, injuryWeeks: 0 });
+    ).toMatchObject({ condition: 73, injured: false, injuryWeeks: 0 });
   });
 
   it("recovers injured players week by week", () => {

@@ -370,4 +370,33 @@ describe("simulateMatch", () => {
       endMinute: 90,
     });
   });
+
+  it("spreads goals across attackers and never attributes events to goalkeepers", () => {
+    const squad = [
+      createTestPlayer("home-gk", "home", "GK", 99),
+      createTestPlayer("home-fw", "home", "FW", 88),
+      createTestPlayer("home-wg", "home", "WG", 86),
+      createTestPlayer("home-md", "home", "MD", 80),
+      createTestPlayer("away-gk", "away", "GK", 99),
+      createTestPlayer("away-fw", "away", "FW", 88),
+      createTestPlayer("away-wg", "away", "WG", 86),
+    ];
+    const scorers = new Set<string>();
+    let goals = 0;
+    for (let attempt = 0; attempt < 60; attempt += 1) {
+      const result = simulateMatch(home, away, squad);
+      for (const event of result.events || []) {
+        expect(event.playerId).not.toBe("home-gk");
+        expect(event.playerId).not.toBe("away-gk");
+        expect(event.assistPlayerId).not.toBe("home-gk");
+        expect(event.assistPlayerId).not.toBe("away-gk");
+        if (event.type === "goal" && event.playerId) {
+          goals += 1;
+          scorers.add(event.playerId);
+        }
+      }
+    }
+    expect(goals).toBeGreaterThan(10);
+    expect(scorers.size).toBeGreaterThan(1);
+  });
 });

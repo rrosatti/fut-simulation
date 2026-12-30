@@ -200,27 +200,47 @@ const buildMatchEvents = (
         onPitch.length > 0
           ? onPitch
           : players.filter((player) => player.clubId === club.id);
+      const outfield = candidates.filter(
+        (candidate) => candidate.position !== "GK",
+      );
+      const pickWeighted = (pool: Player[]): Player | undefined => {
+        if (pool.length === 0) return undefined;
+        const total = pool.reduce((sum, candidate) => sum + candidate.level, 0);
+        let roll = random() * total;
+        for (const candidate of pool) {
+          roll -= candidate.level;
+          if (roll <= 0) return candidate;
+        }
+        return pool[pool.length - 1];
+      };
+      const fromPositions = (positions: string[]): Player[] =>
+        outfield.filter((candidate) => positions.includes(candidate.position));
 
-      const preferredPositions =
-        pendingEvent.type === "goal" ? ["FW", "WG"] : ["CB", "DM", "LB", "RB"];
-      const preferred = candidates
-        .filter((player) => preferredPositions.includes(player.position))
-        .sort((first, second) => second.level - first.level);
-      const player =
-        pendingEvent.type === "foul"
-          ? candidates[Math.floor(random() * candidates.length)]
-          : preferred[0] || candidates[0];
+      let player: Player | undefined;
+      if (pendingEvent.type === "goal") {
+        player =
+          pickWeighted(fromPositions(["FW", "WG"])) ||
+          pickWeighted(outfield) ||
+          candidates[0];
+      } else {
+        player =
+          pickWeighted(fromPositions(["CB", "DM", "LB", "RB", "MD"])) ||
+          pickWeighted(outfield) ||
+          candidates[0];
+      }
 
-      const assistCandidates = candidates
-        .filter(
-          (candidate) =>
-            candidate.id !== player?.id && candidate.position === "WG",
-        )
-        .sort((first, second) => second.level - first.level);
       const assist =
-        pendingEvent.type === "goal"
-          ? assistCandidates[0] ||
-            candidates.find((candidate) => candidate.id !== player?.id)
+        pendingEvent.type === "goal" && player
+          ? pickWeighted(
+              outfield.filter(
+                (candidate) =>
+                  candidate.id !== player.id &&
+                  ["WG", "MD", "FW", "DM"].includes(candidate.position),
+              ),
+            ) ||
+            pickWeighted(
+              outfield.filter((candidate) => candidate.id !== player.id),
+            )
           : undefined;
 
       const ev: MatchEvent = {
