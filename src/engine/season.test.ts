@@ -269,6 +269,11 @@ describe("advanceMatchday season rollover", () => {
     expect(advanced.save.trophyHistory).toEqual([
       { season: "2025/26", competition: "League", clubId: clubs[0].id },
       { season: "2025/26", competition: "Domestic Cup", clubId: clubs[1].id },
+      {
+        season: "2025/26",
+        competition: "Club World Cup",
+        clubId: expect.any(String),
+      },
     ]);
   });
 
@@ -302,7 +307,7 @@ describe("advanceMatchday season rollover", () => {
         amount: -0.8,
       }),
     );
-    expect(advanced.save.economy.budget).toBe(42.2);
+    expect(advanced.save.economy.budget).toBe(62.2);
   });
 
   it("leaves final-year contracts to expire when the club cannot afford renewal", () => {
@@ -336,7 +341,7 @@ describe("advanceMatchday season rollover", () => {
         amount: 25,
       }),
     );
-    expect(advanced.save.economy.budget).toBe(33);
+    expect(advanced.save.economy.budget).toBe(53);
   });
 });
 

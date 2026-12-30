@@ -35,6 +35,7 @@ export function listSaves(): CareerSave[] {
           currentMatchday: save.currentMatchday || 1,
           currentDate: save.currentDate || "2025-08-16",
           cupMatches: save.cupMatches || createCupBracket(clubs),
+          clubWorldCupMatches: save.clubWorldCupMatches || [],
           economy: save.economy || {
             budget: clubs.find((club) => club.id === save.clubId)?.budget || 0,
             stadiumCapacity:
@@ -145,6 +146,7 @@ export function createCareer({
     currentMatchday: 1,
     currentDate: "2025-08-16",
     cupMatches,
+    clubWorldCupMatches: [],
     economy,
     scouts,
     coach,

@@ -90,7 +90,8 @@ export function HistoryPanel({ save, clubs }: HistoryPanelProps): JSX.Element {
             <div className="milestone">
               <strong>No major trophies yet</strong>
               <span>
-                League and domestic cup winners will be archived here.
+                League, domestic cup, and Club World Cup winners will be
+                archived here.
               </span>
             </div>
           ) : (

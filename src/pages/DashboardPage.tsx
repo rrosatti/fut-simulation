@@ -525,7 +525,19 @@ export function DashboardPage({
               />
             </>
           ) : tab === "Cup" ? (
-            <CupBracket matches={cupMatches} clubs={clubs} />
+            <>
+              <CupBracket matches={cupMatches} clubs={clubs} />
+              {!!save?.clubWorldCupMatches?.length && (
+                <CupBracket
+                  eyebrow="Club World Cup · top 4 league finishers"
+                  title="Club World Cup bracket"
+                  subtitle="Played after the final league matchday"
+                  rounds={["Semi-final", "Final"]}
+                  matches={save.clubWorldCupMatches}
+                  clubs={clubs}
+                />
+              )}
+            </>
           ) : tab === "Transfers" ? (
             <>
               <TransferMarket

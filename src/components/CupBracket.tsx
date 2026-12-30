@@ -1,14 +1,25 @@
 import { Trophy } from "lucide-react";
 import { ClubBadge } from "./ClubBadge";
-import type { Club, CupMatch } from "../types";
+import type { Club, CupMatch, CupRound } from "../types";
 import "../cup.css";
 
 interface CupBracketProps {
   matches: CupMatch[];
   clubs: Club[];
+  eyebrow?: string;
+  title?: string;
+  subtitle?: string;
+  rounds?: readonly CupRound[];
 }
 
-export function CupBracket({ matches, clubs }: CupBracketProps): JSX.Element {
+export function CupBracket({
+  matches,
+  clubs,
+  eyebrow = "Domestic cup · knockout draw",
+  title = "Cup bracket",
+  subtitle = "Midweek after league days 3, 6 and 9",
+  rounds = ["Quarter-final", "Semi-final", "Final"],
+}: CupBracketProps): JSX.Element {
   const label = (clubId?: string, fallback?: string): JSX.Element => {
     const club = clubs.find((item) => item.id === clubId);
     return club ? (
@@ -48,15 +59,15 @@ export function CupBracket({ matches, clubs }: CupBracketProps): JSX.Element {
     <div className="dash-card cup-panel">
       <div className="card-head">
         <div>
-          <p className="eyebrow">Domestic cup · knockout draw</p>
+          <p className="eyebrow">{eyebrow}</p>
           <h2>
-            <Trophy size={18} /> Cup bracket
+            <Trophy size={18} /> {title}
           </h2>
         </div>
-        <span>Midweek after league days 3, 6 and 9</span>
+        <span>{subtitle}</span>
       </div>
       <div className="cup-rounds">
-        {(["Quarter-final", "Semi-final", "Final"] as const).map((round) => (
+        {rounds.map((round) => (
           <div className="cup-round" key={round}>
             <p className="eyebrow">{round}</p>
             {matches

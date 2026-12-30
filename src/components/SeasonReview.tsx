@@ -29,6 +29,11 @@ export function SeasonReview({ save, clubs, showHistoryButton }: ReviewProps) {
     (record) =>
       record.season === summary.season && record.competition === "Domestic Cup",
   );
+  const clubWorldCup = save.trophyHistory.find(
+    (record) =>
+      record.season === summary.season &&
+      record.competition === "Club World Cup",
+  );
   const awards = save.seasonAwards.find(
     (record) => record.season === summary.season,
   );
@@ -76,6 +81,9 @@ export function SeasonReview({ save, clubs, showHistoryButton }: ReviewProps) {
         <h3>Honours and divisions</h3>
         <p>League champion · {summary.champion}</p>
         {cup && <p>Domestic Cup · {clubName(cup.clubId)}</p>}
+        {clubWorldCup && (
+          <p>Club World Cup · {clubName(clubWorldCup.clubId)}</p>
+        )}
         <p>Promoted · {summary.promoted.join(", ") || "None"}</p>
         <p>Relegated · {summary.relegated.join(", ") || "None"}</p>
         {awards && (

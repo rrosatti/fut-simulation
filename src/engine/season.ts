@@ -14,6 +14,7 @@ import { createYouthAcademy, processYouthDismissals } from "./youth";
 import { computeSeasonAwards } from "./awards";
 import { selectRetiringPlayers, processRetirements } from "./retirements";
 import { difficultyOpponentDelta } from "./difficulty";
+import { createClubWorldCup, simulateClubWorldCup } from "./clubWorldCup";
 import {
   AI_FORMATION,
   EffectiveXIMap,
@@ -29,6 +30,7 @@ import { createBoardObjectives, refreshBoard } from "./board";
 import type {
   CareerSave,
   Club,
+  CupMatch,
   MatchResult,
   SeasonSummary,
   TrophyRecord,
@@ -124,7 +126,7 @@ function collectSeasonTrophies(
   save: CareerSave,
   clubs: Club[],
   champion: string,
-): TrophyRecord[] {
+): { trophies: TrophyRecord[]; cwcWinnerId?: string; cwcMatches: CupMatch[] } {
   const trophies: TrophyRecord[] = [];
   const leagueWinnerId = clubs.find((club) => club.name === champion)?.id;
   if (leagueWinnerId)
@@ -144,7 +146,17 @@ function collectSeasonTrophies(
       clubId: cupWinnerId,
     });
 
-  return trophies;
+  const cwcMatches = createClubWorldCup(save.leagueTable, clubs);
+  const simulatedCWC = simulateClubWorldCup(cwcMatches, clubs);
+  const cwcWinnerId = simulatedCWC.winnerClubId;
+  if (cwcWinnerId)
+    trophies.push({
+      season: save.season,
+      competition: "Club World Cup",
+      clubId: cwcWinnerId,
+    });
+
+  return { trophies, cwcWinnerId, cwcMatches: simulatedCWC.matches };
 }
 
 export function resetPlayersForNewSeason(
@@ -338,7 +350,7 @@ export function advanceMatchday(
     const evaluatedSave = refreshBoard(save, managedClub);
     const resolution = resolveSeason(evaluatedSave, clubs);
     const awards = computeSeasonAwards(save.players, save.season);
-    const trophies = collectSeasonTrophies(
+    const { trophies, cwcWinnerId, cwcMatches } = collectSeasonTrophies(
       evaluatedSave,
       clubs,
       resolution.summary.champion,
@@ -385,6 +397,8 @@ export function advanceMatchday(
       (t) => t.competition === "Domestic Cup" && t.clubId === save.clubId,
     );
     const cupPrize = wonCup ? 15 : 0;
+    const wonCWC = cwcWinnerId === save.clubId;
+    const cwcPrize = wonCWC ? 20 : 0;
     const objectiveRewardSum = evaluatedSave.boardObjectives
       .filter((obj) => obj.completed)
       .reduce((sum, obj) => sum + obj.reward, 0);
@@ -401,6 +415,15 @@ export function advanceMatchday(
               description: "Domestic Cup winner prize money",
               category: "other" as const,
               amount: cupPrize,
+            },
+          ]
+        : []),
+      ...(cwcPrize > 0
+        ? [
+            {
+              description: "Club World Cup winner prize money",
+              category: "other" as const,
+              amount: cwcPrize,
             },
           ]
         : []),
@@ -440,6 +463,7 @@ export function advanceMatchday(
         trophyHistory: [...(evaluatedSave.trophyHistory || []), ...trophies],
         leagueTable: resetTable,
         cupMatches: createCupBracket(clubs),
+        clubWorldCupMatches: cwcMatches,
         fixtures: generateLeagueFixtures(clubs),
         economy: {
           ...save.economy,

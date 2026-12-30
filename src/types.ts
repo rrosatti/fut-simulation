@@ -29,6 +29,7 @@ export interface CareerSave {
   pendingCupRound?: CupRound;
   currentDate: string;
   cupMatches: CupMatch[];
+  clubWorldCupMatches?: CupMatch[];
   economy: ClubEconomy;
   scouts: Scout[];
   coach: Coach;
@@ -68,7 +69,7 @@ export interface SeasonSummary {
   managedClubPoints: number;
 }
 
-export type TrophyCompetition = "League" | "Domestic Cup";
+export type TrophyCompetition = "League" | "Domestic Cup" | "Club World Cup";
 
 export interface TrophyRecord {
   season: string;
