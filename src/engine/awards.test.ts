@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeSeasonAwards } from "./awards";
+import { ballonDorRanking, computeSeasonAwards } from "./awards";
 import { getPlayerAccolades } from "./awards";
 import type { SeasonAwards } from "../types";
 import { createTestPlayer } from "../testing/factories";
@@ -44,6 +44,25 @@ describe("computeSeasonAwards", () => {
     expect(
       computeSeasonAwards(players, "2025/26").playerOfTheSeasonPlayerId,
     ).toBe("wg");
+  });
+
+  it("orders the Ballon d'Or by performance before player level", () => {
+    const players = [
+      createTestPlayer("low-level-scorer", "away", "FW", 60, { goals: 10 }),
+      createTestPlayer("high-level-scorer", "home", "FW", 90, { goals: 5 }),
+      createTestPlayer("mid-scorer", "home", "WG", 70, { goals: 8 }),
+    ];
+    expect(
+      ballonDorRanking(players).map((player) => player.id),
+    ).toEqual(["low-level-scorer", "mid-scorer", "high-level-scorer"]);
+  });
+
+  it("breaks equal Ballon d'Or scores on player level", () => {
+    const players = [
+      createTestPlayer("a", "away", "FW", 70, { goals: 4 }),
+      createTestPlayer("b", "home", "FW", 85, { goals: 4 }),
+    ];
+    expect(ballonDorRanking(players)[0].id).toBe("b");
   });
 });
 

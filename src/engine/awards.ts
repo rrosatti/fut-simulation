@@ -1,5 +1,19 @@
 import type { Player, SeasonAwards } from "../types";
 
+export function ballonDorRanking(players: Player[]): Player[] {
+  return [...players]
+    .map((player) => ({
+      player,
+      score: player.goals * 4 + player.assists * 2,
+    }))
+    .sort((first, second) =>
+      first.score !== second.score
+        ? second.score - first.score
+        : second.player.level - first.player.level,
+    )
+    .map((entry) => entry.player);
+}
+
 export function computeSeasonAwards(
   players: Player[],
   season: string,
@@ -15,12 +29,7 @@ export function computeSeasonAwards(
         (second.cleanSheets || 0) - (first.cleanSheets || 0) ||
         (first.goalsConceded || 0) - (second.goalsConceded || 0),
     )[0];
-  const playerOfTheSeason = [...players]
-    .map((player) => ({
-      player,
-      score: player.goals * 4 + player.assists * 2 + player.level,
-    }))
-    .sort((first, second) => second.score - first.score)[0]?.player;
+  const playerOfTheSeason = ballonDorRanking(players)[0];
   return {
     season,
     goldenBootPlayerId: goldenBoot?.id,

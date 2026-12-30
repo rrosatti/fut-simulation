@@ -8,6 +8,14 @@ interface ReviewProps {
   showHistoryButton: boolean;
 }
 
+const ordinal = (position: number): string => {
+  const suffix =
+    position % 100 >= 11 && position % 100 <= 13
+      ? "th"
+      : ["th", "st", "nd", "rd"][position % 10] || "th";
+  return `${position}${suffix}`;
+};
+
 export function SeasonReview({ save, clubs, showHistoryButton }: ReviewProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const previousSeason = useRef(save.season);
@@ -84,8 +92,22 @@ export function SeasonReview({ save, clubs, showHistoryButton }: ReviewProps) {
         {clubWorldCup && (
           <p>Club World Cup · {clubName(clubWorldCup.clubId)}</p>
         )}
-        <p>Promoted · {summary.promoted.join(", ") || "None"}</p>
-        <p>Relegated · {summary.relegated.join(", ") || "None"}</p>
+        <p>
+          Promoted ·{" "}
+          {summary.promoted.length
+            ? `${summary.promoted[0]} (${ordinal(
+                summary.promotedPosition || 0,
+              )} overall, joins Division 1)`
+            : "None"}
+        </p>
+        <p>
+          Relegated ·{" "}
+          {summary.relegated.length
+            ? `${summary.relegated[0]} (${ordinal(
+                summary.relegatedPosition || 0,
+              )} overall, lowest Division 1 finisher)`
+            : "None"}
+        </p>
         {awards && (
           <>
             <h3>Season awards</h3>

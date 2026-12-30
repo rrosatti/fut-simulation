@@ -65,6 +65,8 @@ export interface SeasonSummary {
   champion: string;
   promoted: string[];
   relegated: string[];
+  relegatedPosition?: number;
+  promotedPosition?: number;
   managedClubPosition: number;
   managedClubPoints: number;
 }

@@ -39,8 +39,8 @@ export function RankingsPanel({
         <Trophy size={28} />
       </div>
 
-      <div className="awards-stack" style={{ display: "grid", gap: "20px", marginTop: "15px" }}>
-        <div className="dash-card" style={{ margin: 0 }}>
+      <div className="rankings-stack">
+        <div className="dash-card">
           <div className="card-head">
             <div>
               <p className="eyebrow">Clubs</p>
@@ -48,7 +48,7 @@ export function RankingsPanel({
             </div>
             <span className="competition">GLOBAL</span>
           </div>
-          <table>
+          <table className="rankings-table">
             <thead>
               <tr>
                 <th>#</th>
@@ -83,13 +83,13 @@ export function RankingsPanel({
           </table>
         </div>
 
-        <div className="dash-card" style={{ margin: 0 }}>
+        <div className="dash-card">
           <div className="card-head">
             <div>
               <p className="eyebrow">Players</p>
               <h2>Individual leaderboards</h2>
             </div>
-            <div className="offer-actions" style={{ display: "flex", gap: "6px" }}>
+            <div className="offer-actions">
               <button
                 className={metric === "goals" ? "primary" : ""}
                 onClick={() => setMetric("goals")}
@@ -110,7 +110,7 @@ export function RankingsPanel({
               </button>
             </div>
           </div>
-          <table>
+          <table className="rankings-table">
             <thead>
               <tr>
                 <th>#</th>

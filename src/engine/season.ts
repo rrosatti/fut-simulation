@@ -39,6 +39,7 @@ import type {
   CupMatch,
   MatchResult,
   SeasonSummary,
+  TrainingIntensity,
   TrophyRecord,
 } from "../types";
 
@@ -201,7 +202,7 @@ export function resetPlayersForNewSeason(
   }));
 }
 
-function applyTraining(
+export function applyTraining(
   save: CareerSave,
   players: CareerSave["players"],
 ): CareerSave["players"] {
@@ -211,21 +212,45 @@ function applyTraining(
       : save.trainingIntensity === "Intensive"
         ? -2
         : 1;
+  const growthTick = save.currentMatchday % 4 === 0;
+  const slowTick = save.currentMatchday % 8 === 0;
   return players.map((player) => {
-    if (player.clubId !== save.clubId) return player;
-    const levelUp =
-      save.trainingIntensity === "Intensive" &&
-      player.age < 25 &&
-      save.currentMatchday % 4 === 0;
+    if (player.clubId !== save.clubId)
+      return growthTick
+        ? { ...player, ...development(player, "Balanced", slowTick) }
+        : player;
+    const developmentChanges = growthTick
+      ? development(player, save.trainingIntensity, slowTick)
+      : {};
     return {
       ...player,
       condition: Math.max(45, Math.min(100, player.condition + conditionDelta)),
-      level: Math.min(99, player.level + (levelUp ? 1 : 0)),
-      marketValue: levelUp
-        ? Math.round(player.marketValue * 1.04 * 10) / 10
-        : player.marketValue,
+      ...developmentChanges,
     };
   });
+}
+
+function development(
+  player: CareerSave["players"][number],
+  intensity: TrainingIntensity,
+  slowTick: boolean,
+): Partial<CareerSave["players"][number]> {
+  let levelDelta = 0;
+  if (player.age <= 23)
+    levelDelta = intensity === "Intensive" || slowTick ? 1 : 0;
+  else if (player.age <= 27)
+    levelDelta = intensity === "Intensive" && slowTick ? 1 : 0;
+  else if (player.age >= 33) levelDelta = -1;
+  else if (player.age >= 30 && slowTick) levelDelta = -1;
+  if (levelDelta === 0) return {};
+  const level = Math.max(40, Math.min(99, player.level + levelDelta));
+  return {
+    level,
+    marketValue:
+      Math.round(
+        player.marketValue * (levelDelta > 0 ? 1.04 : 0.96) * 10,
+      ) / 10,
+  };
 }
 
 function resolveSeason(
@@ -297,14 +322,21 @@ function resolveSeason(
     ranked.find(
       (row) => row.club === clubs.find((club) => club.id === save.clubId)?.name,
     ) || save.leagueTable[0];
+  const champion = ranked.find((row) => divisionOne.includes(row.club));
   return {
     divisions,
     clubLevels,
     summary: {
       season: save.season,
-      champion: ranked[0]?.club || "Unknown",
+      champion: champion?.club || "Unknown",
       promoted: promotedClub ? [promotedClub] : [],
       relegated: relegatedClub ? [relegatedClub] : [],
+      relegatedPosition: relegatedClub
+        ? ranked.findIndex((row) => row.club === relegatedClub) + 1
+        : undefined,
+      promotedPosition: promotedClub
+        ? ranked.findIndex((row) => row.club === promotedClub) + 1
+        : undefined,
       managedClubPosition: ranked.indexOf(managedRow) + 1,
       managedClubPoints: managedRow?.points || 0,
     },

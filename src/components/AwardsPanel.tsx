@@ -1,5 +1,6 @@
 import { Crown, Medal, Trophy } from "lucide-react";
 import type { Club, Player, SeasonAwards } from "../types";
+import { ballonDorRanking } from "../engine/awards";
 import "../awards.css";
 
 interface AwardsPanelProps {
@@ -15,13 +16,7 @@ export function AwardsPanel({
   seasonAwards = [],
   season,
 }: AwardsPanelProps): JSX.Element {
-  const ranking = [...players]
-    .map((player) => ({
-      player,
-      score: player.goals * 4 + player.assists * 2 + player.level,
-    }))
-    .sort((first, second) => second.score - first.score)
-    .slice(0, 6);
+  const ranking = ballonDorRanking(players).slice(0, 6);
   const boot = [...players].sort(
     (first, second) =>
       second.goals - first.goals || second.assists - first.assists,
@@ -88,7 +83,7 @@ export function AwardsPanel({
             </div>
             <Medal size={20} />
           </div>
-          {ranking.map(({ player }, index) => (
+          {ranking.map((player, index) => (
             <div className="award-row" key={player.id}>
               <b>{index + 1}</b>
               <span>

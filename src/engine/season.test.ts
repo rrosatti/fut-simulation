@@ -1,6 +1,10 @@
 import { signSponsor, sponsorOffers } from "./finance";
 import { describe, expect, it } from "vitest";
-import { advanceMatchday, resetPlayersForNewSeason } from "./season";
+import {
+  advanceMatchday,
+  applyTraining,
+  resetPlayersForNewSeason,
+} from "./season";
 import { resolveEffectiveXI } from "./formations";
 import { createCareer } from "../data/saves";
 import { clubs } from "../data/clubs";
@@ -119,6 +123,53 @@ it("pays saved sponsor contracts once per league day and clears them on rollover
       true,
     );
   }
+});
+
+describe("player development", () => {
+  it("grows young players with training intensity and ages veterans down", () => {
+    const save = createTestCareer();
+    const developed = applyTraining(
+      {
+        ...save,
+        trainingIntensity: "Intensive",
+        currentMatchday: 4,
+      },
+      save.players,
+    );
+    const young = developed.find(
+      (player) => player.clubId === save.clubId && player.age <= 23,
+    )!;
+    const seedYoung = save.players.find(
+      (player) => player.id === young.id,
+    )!;
+    expect(young.level).toBe(seedYoung.level + 1);
+    expect(young.marketValue).toBeCloseTo(seedYoung.marketValue * 1.04, 1);
+
+    const balanced = applyTraining(
+      { ...save, trainingIntensity: "Balanced", currentMatchday: 8 },
+      save.players,
+    );
+    const aiYoung = balanced.find(
+      (player) => player.clubId !== save.clubId && player.age <= 23,
+    )!;
+    const seedAiYoung = save.players.find(
+      (player) => player.id === aiYoung.id,
+    )!;
+    expect(aiYoung.level).toBe(seedAiYoung.level + 1);
+
+    const veterans = save.players.filter((player) => player.age >= 33);
+    if (veterans.length > 0) {
+      const declined = applyTraining(
+        { ...save, trainingIntensity: "Balanced", currentMatchday: 4 },
+        save.players,
+      );
+      for (const veteran of veterans) {
+        expect(
+          declined.find((player) => player.id === veteran.id)!.level,
+        ).toBe(veteran.level - 1);
+      }
+    }
+  });
 });
 
 describe("resetPlayersForNewSeason", () => {

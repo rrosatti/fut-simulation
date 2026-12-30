@@ -371,20 +371,40 @@ function App(): JSX.Element {
   ): void => {
     const currentSave = saves.find((item) => item.id === saveId);
     if (!currentSave) return;
-    const result = resolveTransferResponse(
+    const careerClubs = getCareerClubs(currentSave);
+    const responded = resolveTransferResponse(
       currentSave,
       offer,
       status,
-      clubs,
+      careerClubs,
       counterAmount,
     );
-    if (result.error) return notify(result.error);
+    if (responded.error) return notify(responded.error);
+    const result = {
+      save:
+        status === "countered"
+          ? resolveOffers(responded.save, careerClubs, [offer.id])
+          : responded.save,
+    };
     const next = saves.map((item) => (item.id === saveId ? result.save : item));
     setSaves(next);
     saveCareers(next);
+    const player = result.save.players.find(
+      (item) => item.id === offer.playerId,
+    );
+    const resolvedOffer =
+      status === "countered"
+        ? result.save.offers.find((item) => item.id === offer.id)
+        : undefined;
     notify(
       status === "countered"
-        ? `Counter-offer of £${counterAmount}m sent.`
+        ? resolvedOffer?.status === "accepted"
+          ? `Counter-offer accepted. ${resolvedOffer.amount}m deal agreed.`
+          : resolvedOffer?.status === "countered"
+            ? `${player?.name || "The club"} counter-offers £${resolvedOffer.counterAmount}m.`
+            : resolvedOffer?.status === "rejected"
+              ? "Counter-offer rejected."
+              : `Counter-offer of £${counterAmount}m sent.`
         : status === "accepted"
           ? offer.direction === "incoming"
             ? "Sale agreed."
@@ -666,6 +686,7 @@ interface CareerRouteProps {
     saveId: string,
     offer: TransferOffer,
     status: TransferOffer["status"],
+    counterAmount?: number,
   ) => void;
   onAdvance: (saveId: string, result?: MatchResult) => void;
   onEconomyChange: (saveId: string, economy: ClubEconomy) => void;
@@ -731,7 +752,9 @@ function CareerRoute({
       onToggleStarter={(player) => onToggleStarter(save.id, player)}
       onFormationChange={(formation) => onFormationChange(save.id, formation)}
       onPromoteYouth={(player) => onPromoteYouth(save.id, player)}
-      onRespond={(offer, status) => onRespond(save.id, offer, status)}
+      onRespond={(offer, status, counterAmount) =>
+        onRespond(save.id, offer, status, counterAmount)
+      }
       onAdvance={(result) => onAdvance(save.id, result)}
       onEconomyChange={(economy) => onEconomyChange(save.id, economy)}
       onUpgradeStadium={() => onUpgradeStadium(save.id)}
