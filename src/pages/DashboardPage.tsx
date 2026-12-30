@@ -526,7 +526,12 @@ export function DashboardPage({
             </>
           ) : tab === "Cup" ? (
             <>
-              <CupBracket matches={cupMatches} clubs={clubs} />
+              <CupBracket
+                matches={cupMatches}
+                clubs={clubs}
+                onSimulateRound={cup ? () => onAdvance() : undefined}
+                simulateLabel={cup ? `Simulate ${cup}` : undefined}
+              />
               {!!save?.clubWorldCupMatches?.length && (
                 <CupBracket
                   eyebrow="Club World Cup · top 4 league finishers"

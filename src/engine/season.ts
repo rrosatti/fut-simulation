@@ -1,4 +1,9 @@
-import { cupAfterMatchday, simulateCupRound } from "./cupSimulation";
+import {
+  cupAfterMatchday,
+  isCupMatchReady,
+  propagateCupWinners,
+  simulateCupRound,
+} from "./cupSimulation";
 import { applyMatchToTable } from "./leagueTable";
 import { simulateMatch } from "./matchSimulation";
 import { generateLeagueFixtures } from "./fixtureGenerator";
@@ -313,17 +318,16 @@ export function advanceMatchday(
   manualResult?: MatchResult,
 ): AdvanceMatchdayResult {
   const cup = save.pendingCupRound;
+  const cupMatches = propagateCupWinners(save.cupMatches || []);
+  const effectiveSave: CareerSave = { ...save, cupMatches };
   const fixtures = cup
-    ? save.cupMatches.flatMap((match) =>
-        match.round === cup &&
-        match.status === "scheduled" &&
-        match.homeClubId &&
-        match.awayClubId
+    ? cupMatches.flatMap((match) =>
+        match.round === cup && isCupMatchReady(match, clubs)
           ? [
               {
                 id: match.id,
-                homeClubId: match.homeClubId,
-                awayClubId: match.awayClubId,
+                homeClubId: match.homeClubId!,
+                awayClubId: match.awayClubId!,
               },
             ]
           : [],
@@ -332,6 +336,13 @@ export function advanceMatchday(
         (fixture) =>
           fixture.matchday === save.currentMatchday && !fixture.played,
       );
+  if (fixtures.length === 0 && cup) {
+    return advanceMatchday(
+      { ...effectiveSave, pendingCupRound: undefined },
+      clubs,
+      manualResult,
+    );
+  }
   if (fixtures.length === 0) {
     const resetTable = save.leagueTable.map((row, index) => ({
       ...row,
@@ -347,7 +358,7 @@ export function advanceMatchday(
     const nextDate = `${nextYear}-08-16`;
     const managedClub =
       clubs.find((club) => club.id === save.clubId) || clubs[0];
-    const evaluatedSave = refreshBoard(save, managedClub);
+    const evaluatedSave = refreshBoard(effectiveSave, managedClub);
     const resolution = resolveSeason(evaluatedSave, clubs);
     const awards = computeSeasonAwards(save.players, save.season);
     const { trophies, cwcWinnerId, cwcMatches } = collectSeasonTrophies(
@@ -454,6 +465,7 @@ export function advanceMatchday(
       save: {
         ...evaluatedSave,
         season: nextSeasonLabel(save.season),
+        pendingCupRound: undefined,
         currentMatchday: 1,
         currentDate: nextDate,
         transferWindow: isTransferWindowOpen(nextDate) ? "open" : "closed",
@@ -547,20 +559,24 @@ export function advanceMatchday(
       competition: cup ? "Domestic Cup" : "League",
     };
   });
-  const cupMatches = cup
+  const resultByFixtureId = new Map(
+    fixtures.map((fixture, index) => [fixture.id, results[index]]),
+  );
+  const updatedCupMatches = cup
     ? simulateCupRound(
-        save.cupMatches,
+        cupMatches,
         clubs,
-        (home, away) =>
+        (home, away, match) =>
+          (match && resultByFixtureId.get(match.id)) ||
           results.find(
             (result) =>
               result.homeClub === home.name && result.awayClub === away.name,
           )!,
       )
-    : save.cupMatches;
+    : cupMatches;
   const pendingCupRound = cup
     ? undefined
-    : cupAfterMatchday(cupMatches, save.currentMatchday);
+    : cupAfterMatchday(updatedCupMatches, save.currentMatchday, clubs);
   const leagueTable = cup
     ? save.leagueTable
     : results.reduce(
@@ -623,8 +639,8 @@ export function advanceMatchday(
 
   return {
     save: {
-      ...save,
-      cupMatches,
+      ...effectiveSave,
+      cupMatches: updatedCupMatches,
       pendingCupRound,
       currentMatchday: save.currentMatchday + (pendingCupRound ? 0 : 1),
       currentDate: nextDate,

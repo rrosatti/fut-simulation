@@ -11,7 +11,12 @@ import {
 import "./styles.css";
 import { clubs } from "./data/clubs";
 import { seedLeagueTable } from "./data/league";
-import { createCareer, listSaves, saveCareers } from "./data/saves";
+import {
+  createCareer,
+  listSaves,
+  normalizeCareerSave,
+  saveCareers,
+} from "./data/saves";
 import { advanceMatchday } from "./engine/season";
 import { createCupBracket } from "./engine/cup";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -568,15 +573,11 @@ function App(): JSX.Element {
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const imported = JSON.parse(String(reader.result)) as CareerSave[];
+        const imported = JSON.parse(String(reader.result)) as Partial<CareerSave>[];
         if (!Array.isArray(imported)) throw new Error("Invalid save file");
-        setSaves(
-          imported.map((save) => ({
-            ...save,
-            ignoredScoutTargetIds: save.ignoredScoutTargetIds || [],
-          })),
-        );
-        saveCareers(imported);
+        const normalized = imported.map(normalizeCareerSave);
+        setSaves(normalized);
+        saveCareers(normalized);
         notify(`${imported.length} career saves imported.`);
       } catch {
         notify("That save file could not be imported.");

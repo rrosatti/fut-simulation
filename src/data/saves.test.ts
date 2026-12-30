@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { clubs } from "./clubs";
-import { createCareer, listSaves } from "./saves";
+import { createCareer, listSaves, normalizeCareerSave } from "./saves";
 import { seedPlayers } from "./players";
 import { seedLeagueTable } from "./league";
 import { createCupBracket } from "../engine/cup";
@@ -77,5 +77,46 @@ describe("career saves", () => {
     });
 
     expect(save.ignoredScoutTargetIds).toEqual([]);
+  });
+
+  it("rebuilds missing cup brackets and clears stale pending rounds", () => {
+    const save = normalizeCareerSave({
+      id: "broken-cup",
+      name: "Broken cup",
+      manager: "Tester",
+      clubId: clubs[0].id,
+      cupMatches: [],
+      pendingCupRound: "Final",
+    });
+
+    expect(save.cupMatches.length).toBeGreaterThan(0);
+    expect(save.pendingCupRound).toBeUndefined();
+  });
+
+  it("propagates played cup winners and preserves a valid pending round", () => {
+    const bracket = createCupBracket(clubs).map((match) =>
+      match.round === "Quarter-final"
+        ? {
+            ...match,
+            status: "played" as const,
+            homeGoals: 2,
+            awayGoals: 0,
+            winnerClubId: match.homeClubId,
+          }
+        : match,
+    );
+    const save = normalizeCareerSave({
+      id: "in-progress-cup",
+      name: "In progress",
+      manager: "Tester",
+      clubId: clubs[0].id,
+      cupMatches: bracket,
+      pendingCupRound: "Semi-final",
+    });
+
+    expect(save.pendingCupRound).toBe("Semi-final");
+    expect(save.cupMatches.find((match) => match.id === "cup-sf-1")?.awayClubId).toBe(
+      bracket[1].homeClubId,
+    );
   });
 });

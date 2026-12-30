@@ -1,7 +1,65 @@
 import { simulateMatch } from "./matchSimulation";
-import type { Club, CupMatch } from "../types";
+import type { Club, CupMatch, CupRound } from "../types";
 
 const rounds: CupMatch["round"][] = ["Quarter-final", "Semi-final", "Final"];
+
+export function propagateCupWinners(matches: CupMatch[]): CupMatch[] {
+  const next = matches.map((match) => ({ ...match }));
+  const winner = (id: string): string | undefined =>
+    next.find((match) => match.id === id)?.winnerClubId;
+  const qf1 = winner("cup-qf-1");
+  const qf2 = winner("cup-qf-2");
+  const sf1 = winner("cup-sf-1");
+  const sf2 = winner("cup-sf-2");
+
+  const semi1 = next.find((match) => match.id === "cup-sf-1");
+  if (semi1 && qf2) {
+    semi1.awayClubId = qf2;
+    delete semi1.awayLabel;
+  }
+  const semi2 = next.find((match) => match.id === "cup-sf-2");
+  if (semi2 && qf1) {
+    semi2.awayClubId = qf1;
+    delete semi2.awayLabel;
+  }
+  const final = next.find((match) => match.id === "cup-final");
+  if (final && sf1 && sf2) {
+    final.homeClubId = sf1;
+    final.awayClubId = sf2;
+    delete final.homeLabel;
+    delete final.awayLabel;
+  }
+  return next;
+}
+
+export function isCupMatchReady(
+  match: CupMatch,
+  clubs?: Club[],
+): boolean {
+  if (
+    match.status !== "scheduled" ||
+    !match.homeClubId ||
+    !match.awayClubId
+  ) {
+    return false;
+  }
+  if (!clubs) return true;
+  return (
+    clubs.some((club) => club.id === match.homeClubId) &&
+    clubs.some((club) => club.id === match.awayClubId)
+  );
+}
+
+export function findReadyCupRound(
+  matches: CupMatch[],
+  clubs?: Club[],
+): CupRound | undefined {
+  return rounds.find((candidate) =>
+    matches.some(
+      (match) => match.round === candidate && isCupMatchReady(match, clubs),
+    ),
+  );
+}
 
 export function settlePenaltyShootout(
   match: CupMatch,
@@ -22,47 +80,35 @@ export function settlePenaltyShootout(
   };
 }
 
-export function cupAfterMatchday(matches: CupMatch[], day: number) {
-  const round = rounds.find((candidate) =>
-    matches.some(
-      (match) =>
-        match.round === candidate &&
-        match.status === "scheduled" &&
-        match.homeClubId &&
-        match.awayClubId,
-    ),
-  );
+export function cupAfterMatchday(
+  matches: CupMatch[],
+  day: number,
+  clubs?: Club[],
+): CupRound | undefined {
+  const round = findReadyCupRound(matches, clubs);
   return round && day >= (rounds.indexOf(round) + 1) * 3 ? round : undefined;
 }
 
 export function simulateCupRound(
   matches: CupMatch[],
   clubs: Club[],
-  play = (home: Club, away: Club) => simulateMatch(home, away),
+  play = (
+    home: Club,
+    away: Club,
+    _match?: CupMatch,
+  ): { homeGoals: number; awayGoals: number } =>
+    simulateMatch(home, away),
 ): CupMatch[] {
-  const round = rounds.find((candidate) =>
-    matches.some(
-      (match) =>
-        match.round === candidate &&
-        match.status === "scheduled" &&
-        match.homeClubId &&
-        match.awayClubId,
-    ),
-  );
+  const round = findReadyCupRound(matches, clubs);
   if (!round) return matches;
-  const next = matches.map((match) => ({ ...match }));
+  const next = propagateCupWinners(matches);
   next
-    .filter(
-      (match) =>
-        match.round === round &&
-        match.status === "scheduled" &&
-        match.homeClubId &&
-        match.awayClubId,
-    )
+    .filter((match) => match.round === round && isCupMatchReady(match, clubs))
     .forEach((match) => {
-      const home = clubs.find((club) => club.id === match.homeClubId)!;
-      const away = clubs.find((club) => club.id === match.awayClubId)!;
-      const result = play(home, away);
+      const home = clubs.find((club) => club.id === match.homeClubId);
+      const away = clubs.find((club) => club.id === match.awayClubId);
+      if (!home || !away) return;
+      const result = play(home, away, match);
       const settled = settlePenaltyShootout(
         { ...match, homeGoals: result.homeGoals, awayGoals: result.awayGoals },
         home,
@@ -77,28 +123,5 @@ export function simulateCupRound(
         (result.homeGoals > result.awayGoals ? home.id : away.id);
       match.status = "played";
     });
-  const winner = (id: string): string | undefined =>
-    next.find((match) => match.id === id)?.winnerClubId;
-  if (round === "Quarter-final") {
-    const semi1 = next.find((match) => match.id === "cup-sf-1");
-    const semi2 = next.find((match) => match.id === "cup-sf-2");
-    if (semi1) {
-      semi1.awayClubId = winner("cup-qf-2");
-      delete semi1.awayLabel;
-    }
-    if (semi2) {
-      semi2.awayClubId = winner("cup-qf-1");
-      delete semi2.awayLabel;
-    }
-  }
-  if (round === "Semi-final") {
-    const final = next.find((match) => match.id === "cup-final");
-    if (final) {
-      final.homeClubId = winner("cup-sf-1");
-      final.awayClubId = winner("cup-sf-2");
-      delete final.homeLabel;
-      delete final.awayLabel;
-    }
-  }
-  return next;
+  return propagateCupWinners(next);
 }

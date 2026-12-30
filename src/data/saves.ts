@@ -1,6 +1,6 @@
 import type { CareerSave } from "../types";
 import { seedLeagueTable } from "./league";
-import { createCupBracket } from "../engine/cup";
+import { reconcileCupState } from "../engine/cup";
 import { clubs } from "./clubs";
 import { seedScouts } from "./scouts";
 import { seedCoaches } from "./coaches";
@@ -15,84 +15,96 @@ import { selectRetiringPlayers } from "../engine/retirements";
 
 const STORAGE_KEY = "fut-simulator-saves";
 
+export function normalizeCareerSave(save: Partial<CareerSave>): CareerSave {
+  const cupState = reconcileCupState(
+    {
+      cupMatches: save.cupMatches || [],
+      pendingCupRound: save.pendingCupRound,
+      clubLevels: save.clubLevels,
+      clubDivisions: save.clubDivisions,
+    },
+    clubs,
+  );
+  return {
+    ...save,
+    updatedAt: save.updatedAt || save.createdAt || new Date().toISOString(),
+    matchHistory: save.matchHistory || [],
+    leagueTable: save.leagueTable || seedLeagueTable,
+    offers: (save.offers || []).map((offer) => ({
+      ...offer,
+      type: offer.type || "transfer",
+    })),
+    currentMatchday: save.currentMatchday || 1,
+    currentDate: save.currentDate || "2025-08-16",
+    cupMatches: cupState.cupMatches,
+    pendingCupRound: cupState.pendingCupRound,
+    clubWorldCupMatches: save.clubWorldCupMatches || [],
+    economy: save.economy || {
+      budget: clubs.find((club) => club.id === save.clubId)?.budget || 0,
+      stadiumCapacity:
+        clubs.find((club) => club.id === save.clubId)?.capacity || 0,
+      ticketPrice: 32,
+    },
+    scouts: (save.scouts || seedScouts).map((scout) => ({
+      ...scout,
+      assignedLeague: normalizeScoutLeague(scout.assignedLeague, clubs),
+      salary: scout.salary ?? scout.level * 0.06,
+    })),
+    coach: save.coach || seedCoaches[0],
+    trainingIntensity: save.trainingIntensity || "Balanced",
+    tacticalStyle: save.tacticalStyle || "Balanced",
+    startingXI:
+      save.startingXI ||
+      (save.players || seedPlayers)
+        .filter((player) => player.clubId === save.clubId)
+        .slice(0, 11)
+        .map((player) => player.id),
+    transferWindow: isTransferWindowOpen(save.currentDate || "2025-08-16")
+      ? "open"
+      : "closed",
+    boardConfidence: save.boardConfidence ?? 65,
+    boardObjectives: save.boardObjectives || createBoardObjectives(),
+    clubDivisions:
+      save.clubDivisions ||
+      Object.fromEntries(clubs.map((club) => [club.id, club.division])),
+    clubLevels:
+      save.clubLevels ||
+      Object.fromEntries(clubs.map((club) => [club.id, club.level])),
+    trophyHistory: save.trophyHistory || [],
+    youthAcademy:
+      save.youthAcademy ||
+      createYouthAcademy(
+        clubs.find((club) => club.id === save.clubId) || clubs[0],
+      ),
+    fixtures: save.fixtures || generateLeagueFixtures(clubs),
+    seasonAwards: save.seasonAwards || [],
+    transactions: save.transactions || [],
+    ignoredScoutTargetIds: save.ignoredScoutTargetIds || [],
+    difficulty: save.difficulty || "Normal",
+    transferStrictness: save.transferStrictness || "Balanced",
+    retiringPlayerIds:
+      save.retiringPlayerIds ||
+      selectRetiringPlayers(save.players || seedPlayers, save.clubId),
+    players: (save.players || seedPlayers).map((player) => ({
+      ...player,
+      condition: player.condition || 100,
+      morale: player.morale ?? 75,
+      contractYearsRemaining: player.contractYearsRemaining ?? 2,
+      injuryWeeks: player.injuryWeeks || 0,
+      yellowCards: player.yellowCards || 0,
+      redCards: player.redCards || 0,
+      suspensionWeeks: player.suspensionWeeks || 0,
+      seasonHistory: player.seasonHistory || [],
+    })),
+  } as CareerSave;
+}
+
 export function listSaves(): CareerSave[] {
   try {
     const saves = JSON.parse(
       localStorage.getItem(STORAGE_KEY) || "[]",
     ) as Partial<CareerSave>[];
-    return saves.map(
-      (save): CareerSave =>
-        ({
-          ...save,
-          updatedAt:
-            save.updatedAt || save.createdAt || new Date().toISOString(),
-          matchHistory: save.matchHistory || [],
-          leagueTable: save.leagueTable || seedLeagueTable,
-          offers: (save.offers || []).map((offer) => ({
-            ...offer,
-            type: offer.type || "transfer",
-          })),
-          currentMatchday: save.currentMatchday || 1,
-          currentDate: save.currentDate || "2025-08-16",
-          cupMatches: save.cupMatches || createCupBracket(clubs),
-          clubWorldCupMatches: save.clubWorldCupMatches || [],
-          economy: save.economy || {
-            budget: clubs.find((club) => club.id === save.clubId)?.budget || 0,
-            stadiumCapacity:
-              clubs.find((club) => club.id === save.clubId)?.capacity || 0,
-            ticketPrice: 32,
-          },
-          scouts: (save.scouts || seedScouts).map((scout) => ({
-            ...scout,
-            assignedLeague: normalizeScoutLeague(scout.assignedLeague, clubs),
-            salary: scout.salary ?? scout.level * 0.06,
-          })),
-          coach: save.coach || seedCoaches[0],
-          trainingIntensity: save.trainingIntensity || "Balanced",
-          tacticalStyle: save.tacticalStyle || "Balanced",
-          startingXI:
-            save.startingXI ||
-            (save.players || seedPlayers)
-              .filter((player) => player.clubId === save.clubId)
-              .slice(0, 11)
-              .map((player) => player.id),
-          transferWindow: isTransferWindowOpen(save.currentDate || "2025-08-16")
-            ? "open"
-            : "closed",
-          boardConfidence: save.boardConfidence ?? 65,
-          boardObjectives: save.boardObjectives || createBoardObjectives(),
-          clubDivisions:
-            save.clubDivisions ||
-            Object.fromEntries(clubs.map((club) => [club.id, club.division])),
-          clubLevels:
-            save.clubLevels ||
-            Object.fromEntries(clubs.map((club) => [club.id, club.level])),
-          trophyHistory: save.trophyHistory || [],
-          youthAcademy:
-            save.youthAcademy ||
-            createYouthAcademy(
-              clubs.find((club) => club.id === save.clubId) || clubs[0],
-            ),
-          fixtures: save.fixtures || generateLeagueFixtures(clubs),
-          seasonAwards: save.seasonAwards || [],
-          transactions: save.transactions || [],
-          ignoredScoutTargetIds: save.ignoredScoutTargetIds || [],
-          difficulty: save.difficulty || "Normal",
-          transferStrictness: save.transferStrictness || "Balanced",
-          retiringPlayerIds: save.retiringPlayerIds || selectRetiringPlayers(save.players || seedPlayers, save.clubId),
-          players: (save.players || seedPlayers).map((player) => ({
-            ...player,
-            condition: player.condition || 100,
-            morale: player.morale ?? 75,
-            contractYearsRemaining: player.contractYearsRemaining ?? 2,
-            injuryWeeks: player.injuryWeeks || 0,
-            yellowCards: player.yellowCards || 0,
-            redCards: player.redCards || 0,
-            suspensionWeeks: player.suspensionWeeks || 0,
-            seasonHistory: player.seasonHistory || [],
-          })),
-        }) as CareerSave,
-    );
+    return saves.map(normalizeCareerSave);
   } catch {
     return [];
   }

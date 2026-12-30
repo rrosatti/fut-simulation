@@ -75,6 +75,23 @@ it("plays three midweek rounds without advancing league standings or duplicating
   });
 });
 
+it("recovers from a stale pending cup round without rolling over the season", () => {
+  const career = createTestCareer();
+  const save = {
+    ...career,
+    currentMatchday: 3,
+    pendingCupRound: "Final" as const,
+    cupMatches: createCupBracket(clubs),
+  };
+  const advanced = advanceMatchday(save, clubs);
+
+  expect(advanced.seasonEnded).toBeUndefined();
+  expect(advanced.save.season).toBe(save.season);
+  expect(advanced.save.pendingCupRound).toBe("Quarter-final");
+  expect(advanced.save.currentMatchday).toBe(3);
+  expect(advanced.save.leagueTable.some((row) => row.played > 0)).toBe(true);
+});
+
 it("pays saved sponsor contracts once per league day and clears them on rollover", () => {
   const career = createTestCareer();
   const offers = sponsorOffers(80);

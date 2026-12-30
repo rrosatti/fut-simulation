@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { settlePenaltyShootout, simulateCupRound } from "./cupSimulation";
+import {
+  cupAfterMatchday,
+  findReadyCupRound,
+  propagateCupWinners,
+  settlePenaltyShootout,
+  simulateCupRound,
+} from "./cupSimulation";
 import { createCupBracket } from "./cup";
 import { clubs } from "../data/clubs";
 import type { Club, CupMatch } from "../types";
@@ -44,6 +50,82 @@ it("advances every winner through the final exactly once", () => {
     }
   }
   expect(simulateCupRound(bracket, clubs)).toBe(bracket);
+});
+
+describe("cup scheduling and winner propagation", () => {
+  it("schedules the first ready round only once its minimum day is reached", () => {
+    const bracket = createCupBracket(clubs);
+    expect(cupAfterMatchday(bracket, 2, clubs)).toBeUndefined();
+    expect(cupAfterMatchday(bracket, 3, clubs)).toBe("Quarter-final");
+  });
+
+  it("keeps placeholders intact when winners are missing and fills them when known", () => {
+    const bracket = createCupBracket(clubs);
+    expect(propagateCupWinners(bracket)).toEqual(bracket);
+
+    const withQuarterFinalWinners = bracket.map((match) =>
+      match.round === "Quarter-final"
+        ? {
+            ...match,
+            status: "played" as const,
+            homeGoals: 2,
+            awayGoals: 0,
+            winnerClubId: match.homeClubId,
+          }
+        : match,
+    );
+    const next = propagateCupWinners(withQuarterFinalWinners);
+    expect(next.find((match) => match.id === "cup-sf-1")?.awayClubId).toBe(
+      withQuarterFinalWinners[1].homeClubId,
+    );
+    expect(next.find((match) => match.id === "cup-sf-1")?.awayLabel).toBeUndefined();
+    expect(findReadyCupRound(next, clubs)).toBe("Semi-final");
+    expect(cupAfterMatchday(next, 5, clubs)).toBeUndefined();
+    expect(cupAfterMatchday(next, 6, clubs)).toBe("Semi-final");
+    expect(next.find((match) => match.id === "cup-final")?.homeLabel).toBe(
+      "Winner SF 1",
+    );
+  });
+
+  it("ignores a broken round instead of deadlocking later rounds", () => {
+    const broken = createCupBracket(clubs)
+      .map((match) =>
+        match.round === "Quarter-final"
+          ? {
+              ...match,
+              status: "played" as const,
+              homeGoals: 1,
+              awayGoals: 0,
+              winnerClubId: match.homeClubId,
+            }
+          : match,
+      )
+      .map((match) =>
+        match.id === "cup-sf-1" ? { ...match, awayClubId: undefined } : match,
+      );
+    expect(findReadyCupRound(broken, clubs)).toBeUndefined();
+    expect(cupAfterMatchday(broken, 9, clubs)).toBeUndefined();
+    expect(simulateCupRound(broken, clubs)).toBe(broken);
+
+    const repaired = propagateCupWinners(broken);
+    expect(findReadyCupRound(repaired, clubs)).toBe("Semi-final");
+    expect(cupAfterMatchday(repaired, 9, clubs)).toBe("Semi-final");
+  });
+
+  it("uses an injected play callback and advances the bracket", () => {
+    let bracket = createCupBracket(clubs);
+    bracket = simulateCupRound(bracket, clubs, (home, _away, match) => {
+      expect(match?.round).toBe("Quarter-final");
+      expect(home).toBeDefined();
+      return { homeGoals: 2, awayGoals: 0 };
+    });
+    expect(
+      bracket
+        .filter((match) => match.round === "Quarter-final")
+        .every((match) => match.status === "played"),
+    ).toBe(true);
+    expect(findReadyCupRound(bracket, clubs)).toBe("Semi-final");
+  });
 });
 
 describe("settlePenaltyShootout", () => {

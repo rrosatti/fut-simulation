@@ -10,6 +10,8 @@ interface CupBracketProps {
   title?: string;
   subtitle?: string;
   rounds?: readonly CupRound[];
+  onSimulateRound?: () => void;
+  simulateLabel?: string;
 }
 
 export function CupBracket({
@@ -19,6 +21,8 @@ export function CupBracket({
   title = "Cup bracket",
   subtitle = "Midweek after league days 3, 6 and 9",
   rounds = ["Quarter-final", "Semi-final", "Final"],
+  onSimulateRound,
+  simulateLabel = "Simulate round",
 }: CupBracketProps): JSX.Element {
   const label = (clubId?: string, fallback?: string): JSX.Element => {
     const club = clubs.find((item) => item.id === clubId);
@@ -64,9 +68,16 @@ export function CupBracket({
             <Trophy size={18} /> {title}
           </h2>
         </div>
-        <span>{subtitle}</span>
+        <div className="cup-head-actions">
+          <span>{subtitle}</span>
+          {onSimulateRound && (
+            <button className="advance-button" onClick={onSimulateRound}>
+              {simulateLabel}
+            </button>
+          )}
+        </div>
       </div>
-      <div className="cup-rounds">
+      <div className={`cup-rounds${rounds.length === 2 ? " two-rounds" : ""}`}>
         {rounds.map((round) => (
           <div className="cup-round" key={round}>
             <p className="eyebrow">{round}</p>

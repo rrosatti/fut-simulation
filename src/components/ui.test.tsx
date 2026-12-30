@@ -270,6 +270,18 @@ describe("UI smoke render", () => {
     expect(html).toContain("Club counter-offer");
   });
 
+  it("renders an explicit simulate round action in the cup bracket", () => {
+    const html = renderToStaticMarkup(
+      <CupBracket
+        matches={createCupBracket(clubs)}
+        clubs={clubs}
+        onSimulateRound={noop}
+        simulateLabel="Simulate Quarter-final"
+      />,
+    );
+    expect(html).toContain("Simulate Quarter-final");
+  });
+
   it("renders the full dashboard shell and each navigation tab", () => {
     const save = { ...createFixtureSave(), offers };
     const props = {

@@ -12,12 +12,22 @@
     color: #d0a450;
 }
 
+.cup-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
 .cup-rounds {
     display: grid;
     grid-template-columns: 1.2fr 1fr .85fr;
     gap: 18px;
     padding: 22px 20px;
     border-top: 1px solid #edf0ec;
+}
+
+.cup-rounds.two-rounds {
+    grid-template-columns: 1fr 1fr;
 }
 
 .cup-round {
