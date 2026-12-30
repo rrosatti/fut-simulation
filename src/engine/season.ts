@@ -10,7 +10,7 @@ import {
   applyMatchPlayerStats,
 } from "./playerStats";
 import { isTransferWindowOpen } from "./transferWindow";
-import { createYouthAcademy } from "./youth";
+import { createYouthAcademy, processYouthDismissals } from "./youth";
 import { computeSeasonAwards } from "./awards";
 import { selectRetiringPlayers, processRetirements } from "./retirements";
 import { difficultyOpponentDelta } from "./difficulty";
@@ -366,6 +366,55 @@ export function advanceMatchday(
           return `${player.name} · ${team?.name ?? player.clubId} · Age ${player.age} · ${player.position} · Level ${player.level}`;
         }),
     };
+    const pos = resolution.summary.managedClubPosition;
+    const leaguePrize =
+      pos === 1
+        ? 25
+        : pos === 2
+          ? 18
+          : pos === 3
+            ? 12
+            : pos === 4
+              ? 8
+              : pos === 5
+                ? 5
+                : pos === 6
+                  ? 3
+                  : 1;
+    const wonCup = trophies.some(
+      (t) => t.competition === "Domestic Cup" && t.clubId === save.clubId,
+    );
+    const cupPrize = wonCup ? 15 : 0;
+    const objectiveRewardSum = evaluatedSave.boardObjectives
+      .filter((obj) => obj.completed)
+      .reduce((sum, obj) => sum + obj.reward, 0);
+
+    const rewardEntries: FinanceEntry[] = [
+      {
+        description: `League finish reward (Position ${pos})`,
+        category: "other" as const,
+        amount: leaguePrize,
+      },
+      ...(cupPrize > 0
+        ? [
+            {
+              description: "Domestic Cup winner prize money",
+              category: "other" as const,
+              amount: cupPrize,
+            },
+          ]
+        : []),
+      ...(objectiveRewardSum > 0
+        ? [
+            {
+              description: "Board objective completion bonuses",
+              category: "other" as const,
+              amount: objectiveRewardSum,
+            },
+          ]
+        : []),
+    ];
+
     const renewals = renewExpiringContracts(
       resetPlayersForNewSeason(save.players, save.season),
       save.clubId,
@@ -376,7 +425,7 @@ export function advanceMatchday(
       save.economy.budget,
       save.season,
       nextDate,
-      renewals.financeEntries,
+      [...rewardEntries, ...renewals.financeEntries],
     );
     return {
       save: {
@@ -408,7 +457,7 @@ export function advanceMatchday(
         seasonAwards: [...(save.seasonAwards || []), awards],
         boardObjectives: createBoardObjectives(nextManagedLevel),
         youthAcademy: [
-          ...save.youthAcademy,
+          ...processYouthDismissals(save.youthAcademy, nextDate),
           ...createYouthAcademy(managedClub, nextDate),
         ],
       },

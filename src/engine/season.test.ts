@@ -295,15 +295,14 @@ describe("advanceMatchday season rollover", () => {
     expect(managedPlayer.contractYearsRemaining).toBe(2);
     expect(managedPlayer.salary).toBe(1.1);
     expect(aiPlayer.contractYearsRemaining).toBe(2);
-    expect(advanced.save.transactions).toEqual([
+    expect(advanced.save.transactions).toContainEqual(
       expect.objectContaining({
         description: `Automatic contract renewal: ${managedPlayer.name}`,
         category: "renewal",
         amount: -0.8,
-        balanceAfter: 9.2,
       }),
-    ]);
-    expect(advanced.save.economy.budget).toBe(9.2);
+    );
+    expect(advanced.save.economy.budget).toBe(42.2);
   });
 
   it("leaves final-year contracts to expire when the club cannot afford renewal", () => {
@@ -330,8 +329,14 @@ describe("advanceMatchday season rollover", () => {
       contractYearsRemaining: 0,
       salary: 1,
     });
-    expect(advanced.save.transactions).toEqual([]);
-    expect(advanced.save.economy.budget).toBe(0);
+    expect(advanced.save.transactions).toContainEqual(
+      expect.objectContaining({
+        description: expect.stringContaining("League finish reward"),
+        category: "other",
+        amount: 25,
+      }),
+    );
+    expect(advanced.save.economy.budget).toBe(33);
   });
 });
 

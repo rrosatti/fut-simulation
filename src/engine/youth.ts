@@ -27,3 +27,15 @@ export function createYouthAcademy(
     }),
   );
 }
+
+export function processYouthDismissals(
+  academy: YouthPlayer[],
+  currentDate: string,
+): YouthPlayer[] {
+  const current = new Date(`${currentDate}T12:00:00Z`).getTime();
+  const twoYearsMs = 2 * 365 * 24 * 60 * 60 * 1000;
+  return academy.filter((player) => {
+    const joined = new Date(`${player.joinedAt}T12:00:00Z`).getTime();
+    return current - joined < twoYearsMs;
+  });
+}
