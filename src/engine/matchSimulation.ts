@@ -109,36 +109,58 @@ const pendingEvents = (
     minute: eventMinute(startMinute, endMinute, random),
   }));
 
-const eventPlayer = (
+function onPitchPlayers(
   players: Player[],
   clubId: string,
-  type: MatchEventType,
-): Player | undefined => {
-  const participants = players.filter((player) => player.clubId === clubId);
-  if (participants.length === 0) return undefined;
-  const preferredPositions =
-    type === "goal" ? ["FW", "WG"] : ["CB", "DM", "LB", "RB"];
-  const preferred = participants
-    .filter((player) => preferredPositions.includes(player.position))
-    .sort((first, second) => second.level - first.level);
-  return type === "goal" ? preferred[0] : preferred[0] || participants[0];
-};
+  startingXI?: string[],
+  substitutions: MatchSubstitution[] = [],
+  events: MatchEvent[] = [],
+  minute = 90,
+): Player[] {
+  const squad = players.filter((player) => player.clubId === clubId);
+  if (!startingXI || startingXI.length === 0) return squad;
 
-const assistPlayer = (
-  players: Player[],
-  clubId: string,
-  scorerId?: string,
-): Player | undefined => {
-  const candidates = players
-    .filter(
-      (player) =>
-        player.clubId === clubId &&
-        player.id !== scorerId &&
-        player.position === "WG",
-    )
-    .sort((first, second) => second.level - first.level);
-  return candidates[0];
-};
+  const redCardedIds = new Set(
+    events
+      .filter(
+        (event) =>
+          event.clubId === clubId &&
+          event.type === "red-card" &&
+          event.minute <= minute,
+      )
+      .map((event) => event.playerId)
+      .filter(Boolean) as string[],
+  );
+
+  const subOffIds = new Set(
+    substitutions
+      .filter(
+        (substitution) =>
+          substitution.clubId === clubId && substitution.minute <= minute,
+      )
+      .map((substitution) => substitution.outgoingPlayerId),
+  );
+
+  const subOnIds = new Set(
+    substitutions
+      .filter(
+        (substitution) =>
+          substitution.clubId === clubId && substitution.minute <= minute,
+      )
+      .map((substitution) => substitution.incomingPlayerId),
+  );
+
+  const onPitchIds = new Set(
+    [
+      ...startingXI.filter(
+        (id) => !redCardedIds.has(id) && !subOffIds.has(id),
+      ),
+      ...subOnIds,
+    ].filter((id) => !redCardedIds.has(id)),
+  );
+
+  return squad.filter((player) => onPitchIds.has(player.id));
+}
 
 const buildMatchEvents = (
   home: Club,
@@ -146,9 +168,12 @@ const buildMatchEvents = (
   players: Player[],
   pending: PendingMatchEvent[],
   random: RandomSource,
+  lineups?: Record<string, MatchLineup>,
+  substitutions: MatchSubstitution[] = [],
 ): MatchEvent[] => {
   let homeScore = 0;
   let awayScore = 0;
+  const eventsSoFar: MatchEvent[] = [];
   return pending
     .sort(
       (first, second) =>
@@ -162,18 +187,43 @@ const buildMatchEvents = (
       if (pendingEvent.type === "goal" && pendingEvent.side === "away")
         awayScore += 1;
       const club = pendingEvent.side === "home" ? home : away;
-      const participants = players.filter(
-        (candidate) => candidate.clubId === club.id,
+      const startingXI = lineups?.[club.id]?.playerIds;
+      const onPitch = onPitchPlayers(
+        players,
+        club.id,
+        startingXI,
+        substitutions,
+        eventsSoFar,
+        pendingEvent.minute,
       );
+      const candidates =
+        onPitch.length > 0
+          ? onPitch
+          : players.filter((player) => player.clubId === club.id);
+
+      const preferredPositions =
+        pendingEvent.type === "goal" ? ["FW", "WG"] : ["CB", "DM", "LB", "RB"];
+      const preferred = candidates
+        .filter((player) => preferredPositions.includes(player.position))
+        .sort((first, second) => second.level - first.level);
       const player =
         pendingEvent.type === "foul"
-          ? participants[Math.floor(random() * participants.length)]
-          : eventPlayer(players, club.id, pendingEvent.type);
+          ? candidates[Math.floor(random() * candidates.length)]
+          : preferred[0] || candidates[0];
+
+      const assistCandidates = candidates
+        .filter(
+          (candidate) =>
+            candidate.id !== player?.id && candidate.position === "WG",
+        )
+        .sort((first, second) => second.level - first.level);
       const assist =
         pendingEvent.type === "goal"
-          ? assistPlayer(players, club.id, player?.id)
+          ? assistCandidates[0] ||
+            candidates.find((candidate) => candidate.id !== player?.id)
           : undefined;
-      return {
+
+      const ev: MatchEvent = {
         id: `event-${pendingEvent.minute}-${pendingEvent.side}-${pendingEvent.type}-${index}`,
         minute: pendingEvent.minute,
         type: pendingEvent.type,
@@ -187,6 +237,8 @@ const buildMatchEvents = (
         homeScore,
         awayScore,
       };
+      eventsSoFar.push(ev);
+      return ev;
     });
 };
 
@@ -199,6 +251,7 @@ export function simulateMatch(
   lineups?: Record<string, MatchLineup>,
   managedClubId?: string,
   difficultyDelta = 0,
+  substitutions?: MatchSubstitution[],
 ): MatchResult {
   return mergeMatchSegments(home, away, [
     simulateMatchSegment(
@@ -214,6 +267,7 @@ export function simulateMatch(
       lineups,
       managedClubId,
       difficultyDelta,
+      substitutions,
     ),
   ]);
 }
@@ -231,6 +285,7 @@ export function simulateMatchSegment(
   lineups?: Record<string, MatchLineup>,
   managedClubId?: string,
   difficultyDelta = 0,
+  substitutions: MatchSubstitution[] = [],
 ): MatchSegment {
   const minutes = endMinute - startMinute;
   const fraction = minutes / 90;
@@ -329,7 +384,15 @@ export function simulateMatchSegment(
     firstRedCardIndex >= 0 ? pending.slice(0, firstRedCardIndex + 1) : pending;
   const actualEndMinute =
     firstRedCardIndex >= 0 ? pending[firstRedCardIndex].minute : endMinute;
-  const events = buildMatchEvents(home, away, players, visibleEvents, random);
+  const events = buildMatchEvents(
+    home,
+    away,
+    players,
+    visibleEvents,
+    random,
+    lineups,
+    substitutions,
+  );
   const actualFraction = (actualEndMinute - startMinute) / 90;
   const countEvents = (
     type: MatchEvent["type"],
