@@ -191,6 +191,7 @@ export type DashboardTab =
   | "Coaching"
   | "History"
   | "Awards"
+  | "Rankings"
   | "Finances"
   | "Settings";
 

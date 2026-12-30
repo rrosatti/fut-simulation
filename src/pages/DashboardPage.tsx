@@ -1,6 +1,7 @@
 import { SeasonReview } from "../components/SeasonReview";
 import { signSponsor } from "../engine/finance";
 import { SettingsPanel } from "../components/SettingsPanel";
+import { RankingsPanel } from "../components/RankingsPanel";
 import { formatMoneyMillions } from "../format";
 import { useEffect, useState } from "react";
 import {
@@ -8,6 +9,7 @@ import {
   ArrowLeftRight,
   CalendarDays,
   CircleDollarSign,
+  Globe,
   LayoutDashboard,
   Search,
   Shield,
@@ -148,6 +150,7 @@ export function DashboardPage({
     ["Coaching", Shield],
     ["History", CalendarDays],
     ["Awards", Trophy],
+    ["Rankings", Globe],
     ["Finances", CircleDollarSign],
     ["Settings", Sliders],
   ];
@@ -580,13 +583,21 @@ export function DashboardPage({
             />
           ) : tab === "History" ? (
             <HistoryPanel save={save!} clubs={clubs} />
-          ) : tab === "Awards" ? (
-            <AwardsPanel
-              players={seedPlayers}
-              clubs={clubs}
-              season={save?.season}
-              seasonAwards={save?.seasonAwards || []}
-            />
+           ) : tab === "Awards" ? (
+             <AwardsPanel
+               players={seedPlayers}
+               clubs={clubs}
+               season={save?.season}
+               seasonAwards={save?.seasonAwards || []}
+             />
+           ) : tab === "Rankings" ? (
+             <RankingsPanel
+               clubs={clubs}
+               players={seedPlayers}
+               leagueTable={table}
+               trophyHistory={save?.trophyHistory || []}
+               onPlayerSelect={setSelectedPlayer}
+             />
            ) : tab === "Settings" ? (
              <SettingsPanel
                difficulty={save?.difficulty || "Normal"}

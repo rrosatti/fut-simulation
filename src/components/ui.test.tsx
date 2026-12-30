@@ -19,6 +19,7 @@ import { FixtureList } from "./FixtureList";
 import { HistoryPanel } from "./HistoryPanel";
 import { MatchConsole } from "./MatchConsole";
 import { PlayerProfile } from "./PlayerProfile";
+import { RankingsPanel } from "./RankingsPanel";
 import { ScoutPanel } from "./ScoutPanel";
 import { SeasonReview } from "./SeasonReview";
 import { SquadList } from "./SquadList";
@@ -177,6 +178,14 @@ describe("UI smoke render", () => {
         clubs={clubs}
         season={save.season}
         onClose={noop}
+      />,
+      <RankingsPanel
+        key="rankings"
+        clubs={clubs}
+        players={save.players}
+        leagueTable={save.leagueTable}
+        trophyHistory={save.trophyHistory}
+        onPlayerSelect={noop}
       />,
       <ScoutPanel
         key="scouts"
