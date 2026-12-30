@@ -3,7 +3,8 @@ import { signSponsor } from "../engine/finance";
 import { SettingsPanel } from "../components/SettingsPanel";
 import { RankingsPanel } from "../components/RankingsPanel";
 import { formatMoneyMillions } from "../format";
-import { useEffect, useState } from "react";
+import { difficultyOpponentDelta } from "../engine/difficulty";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowLeftRight,
@@ -237,9 +238,16 @@ export function DashboardPage({
       </>
     ) : undefined;
   const runMatch = (): void => setMatchConsoleOpen(true);
+  const advanceKey = `${save?.id || ""}:${save?.currentDate || ""}:${save?.pendingCupRound || ""}`;
+  const advancedRef = useRef<string | null>(null);
+  const advanceOnce = (result?: MatchResult): void => {
+    if (advancedRef.current === advanceKey) return;
+    advancedRef.current = advanceKey;
+    onAdvance(result);
+  };
   const completeMatch = (result: MatchResult): void => {
     setMatchConsoleOpen(false);
-    onAdvance(result);
+    advanceOnce(result);
   };
 
   return (
@@ -290,7 +298,7 @@ export function DashboardPage({
             </div>
             <button
               className="advance-button"
-              onClick={() => (nextFixture ? runMatch() : onAdvance())}
+              onClick={() => (nextFixture ? runMatch() : advanceOnce())}
             >
               {cup ? `Advance cup ${cup}` : "Advance matchday"}{" "}
               <ArrowRight size={15} />
@@ -348,6 +356,7 @@ export function DashboardPage({
                 : "Balanced"
             }
             managedClubId={club.id}
+            difficultyDelta={difficultyOpponentDelta(save?.difficulty || "Normal")}
             onClose={() => setMatchConsoleOpen(false)}
             onComplete={completeMatch}
           />
@@ -529,7 +538,7 @@ export function DashboardPage({
               <CupBracket
                 matches={cupMatches}
                 clubs={clubs}
-                onSimulateRound={cup ? () => onAdvance() : undefined}
+                onSimulateRound={cup ? () => advanceOnce() : undefined}
                 simulateLabel={cup ? `Simulate ${cup}` : undefined}
               />
               {!!save?.clubWorldCupMatches?.length && (

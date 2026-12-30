@@ -34,6 +34,7 @@ interface MatchConsoleProps {
   homeTactic: TacticalStyle;
   awayTactic: TacticalStyle;
   managedClubId: string;
+  difficultyDelta?: number;
   onClose: () => void;
   onComplete: (result: MatchResult) => void;
 }
@@ -61,6 +62,7 @@ export function MatchConsole({
   homeTactic,
   awayTactic,
   managedClubId,
+  difficultyDelta = 0,
   onClose,
   onComplete,
 }: MatchConsoleProps): JSX.Element {
@@ -260,6 +262,8 @@ export function MatchConsole({
       true,
       Math.random,
       matchLineups,
+      managedClubId,
+      difficultyDelta,
     );
     const nextSegments = [...segments, segment];
     let nextLineups = lineups;

@@ -24,6 +24,7 @@ import {
   AI_FORMATION,
   EffectiveXIMap,
   MatchLineupMap,
+  rebuildStartingXI,
   resolveEffectiveXI,
 } from "./formations";
 import {
@@ -461,6 +462,18 @@ export function advanceMatchday(
       nextDate,
       [...rewardEntries, ...renewals.financeEntries],
     );
+    const finalPlayers = processLoanReturns(
+      rollContractYears(
+        processRetirements(renewals.players, save.retiringPlayerIds),
+      ),
+      nextDate,
+    );
+    const startingXI = rebuildStartingXI(
+      finalPlayers,
+      save.clubId,
+      save.formation,
+      save.startingXI,
+    );
     return {
       save: {
         ...evaluatedSave,
@@ -483,13 +496,9 @@ export function advanceMatchday(
           budget: renewalFinance.balance,
         },
         transactions: renewalFinance.transactions,
-        players: processLoanReturns(
-          rollContractYears(
-            processRetirements(renewals.players, save.retiringPlayerIds),
-          ),
-          nextDate,
-        ),
-        retiringPlayerIds: selectRetiringPlayers(renewals.players),
+        players: finalPlayers,
+        startingXI,
+        retiringPlayerIds: selectRetiringPlayers(finalPlayers),
         seasonAwards: [...(save.seasonAwards || []), awards],
         boardObjectives: createBoardObjectives(nextManagedLevel),
         youthAcademy: [
