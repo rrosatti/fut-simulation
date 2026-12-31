@@ -1,5 +1,5 @@
 import { BookOpen, CalendarDays, Trophy } from "lucide-react";
-import type { CareerSave, Club, MatchResult } from "../types";
+import type { CareerSave, Club, MatchResult, TransferHistoryRecord, CoachHistoryRecord } from "../types";
 import "../history.css";
 
 interface HistoryPanelProps {
@@ -134,27 +134,58 @@ export function HistoryPanel({ save, clubs }: HistoryPanelProps): JSX.Element {
             <p className="eyebrow">Negotiation archive</p>
             <h2>Transfer history</h2>
           </div>
-          <span className="competition">{save.offers.length} OFFERS</span>
+          <span className="competition">
+            {save.transferHistory.length} TRANSFERS
+          </span>
         </div>
-        {save.offers.length === 0 ? (
+        {save.transferHistory.length === 0 ? (
           <div className="history-empty">
-            No transfer proposals recorded yet.
+            No transfers recorded yet.
           </div>
         ) : (
-          save.offers
+          save.transferHistory
             .slice()
             .reverse()
-            .map((offer) => (
-              <div className="history-transfer" key={offer.id}>
+            .map((record) => (
+              <div className="history-transfer" key={`${record.date}-${record.playerId}`}>
                 <strong>
-                  {save.players.find((player) => player.id === offer.playerId)
-                    ?.name || "Unknown player"}
+                  {record.playerName}
                 </strong>
                 <span>
-                  {offer.type === "loan"
-                    ? `Loan · ${offer.durationMonths || 6} months`
+                  {record.type === "loan"
+                    ? "Loan"
                     : "Transfer"}{" "}
-                  · £{offer.counterAmount || offer.amount}m · {offer.status}
+                  · £{record.amount}m · {record.fromClubId} → {record.toClubId}
+                </span>
+              </div>
+            ))
+        )}
+      </div>
+      <div className="dash-card coach-history">
+        <div className="card-head">
+          <div>
+            <p className="eyebrow">Management archive</p>
+            <h2>Coach history</h2>
+          </div>
+          <span className="competition">
+            {save.coachHistory.length} APPOINTMENTS
+          </span>
+        </div>
+        {save.coachHistory.length === 0 ? (
+          <div className="history-empty">
+            No coaching appointments recorded yet.
+          </div>
+        ) : (
+          save.coachHistory
+            .slice()
+            .reverse()
+            .map((record) => (
+              <div className="history-coach" key={`${record.date}-${record.coachName}`}>
+                <strong>
+                  {record.coachName}
+                </strong>
+                <span>
+                  Appointed · £{record.fee}m · {record.season}
                 </span>
               </div>
             ))

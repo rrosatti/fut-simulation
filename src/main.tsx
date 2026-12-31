@@ -36,6 +36,7 @@ import {
   replaceStartingSlot,
 } from "./engine/formations";
 import { applyTransactions } from "./engine/finance";
+import { createLoan, applyLoanRepayment } from "./engine/loans";
 import {
   generateIncomingOffers,
   MAX_SQUAD_SIZE,
@@ -127,6 +128,7 @@ function App(): JSX.Element {
         stadiumCapacity: club.capacity,
         ticketPrice: 32,
         advertisingRevenue: 0.8,
+        loans: [],
       },
       scouts: seedScouts,
       coach: seedCoaches[0],
@@ -240,6 +242,13 @@ function App(): JSX.Element {
     const fee = Math.round(coach.salary * 0.75 * 10) / 10;
     if (save.economy.budget < fee)
       return notify("The club cannot afford this coaching appointment.");
+    const historyEntry: import("./types").CoachHistoryRecord = {
+      season: save.season,
+      date: save.currentDate,
+      coachName: coach.name,
+      action: "appointed",
+      fee,
+    };
     const next = saves.map((item) =>
       item.id === saveId
         ? {
@@ -250,6 +259,7 @@ function App(): JSX.Element {
               -fee,
             ),
             coach,
+            coachHistory: [...item.coachHistory, historyEntry],
           }
         : item,
     );
@@ -564,6 +574,44 @@ function App(): JSX.Element {
     setSaves(next);
     saveCareers(next);
   };
+
+  const requestLoan = (saveId: string, amount: number, termWeeks: number, interestRatePercent: number): void => {
+    const save = saves.find((item) => item.id === saveId);
+    if (!save) return;
+    const loan = createLoan(amount, termWeeks, interestRatePercent, save.currentDate);
+    const updated = recordClubTransaction(
+      { ...save, economy: { ...save.economy, loans: [...save.economy.loans, loan] } },
+      `Loan received · £${amount}m at ${interestRatePercent}% p.a.`,
+      "loan",
+      amount,
+    );
+    const next = saves.map((item) => (item.id === saveId ? updated : item));
+    setSaves(next);
+    saveCareers(next);
+    notify(`Loan of £${amount}m received over ${termWeeks} weeks.`);
+  };
+
+  const repayLoanHandler = (saveId: string, loanId: string, amount: number): void => {
+    const save = saves.find((item) => item.id === saveId);
+    if (!save || !save.economy.loans) return;
+    const loan = save.economy.loans.find((l) => l.id === loanId);
+    if (!loan) return;
+    const { loan: updatedLoan, repayment } = applyLoanRepayment(loan, amount);
+    const loans = updatedLoan
+      ? save.economy.loans.map((l) => (l.id === loanId ? updatedLoan : l))
+      : save.economy.loans.filter((l) => l.id !== loanId);
+    const updated = recordClubTransaction(
+      { ...save, economy: { ...save.economy, loans } },
+      `Loan repayment · £${repayment}m`,
+      "loan",
+      -repayment,
+    );
+    const next = saves.map((item) => (item.id === saveId ? updated : item));
+    setSaves(next);
+    saveCareers(next);
+    notify(`Loan repayment of £${repayment}m made.`);
+  };
+
   const upgradeStadium = (saveId: string): void => {
     const save = saves.find((item) => item.id === saveId);
     if (!save) return;
@@ -762,6 +810,8 @@ function App(): JSX.Element {
               onAdvance={advanceDay}
               onEconomyChange={updateEconomy}
               onUpgradeStadium={upgradeStadium}
+              onRequestLoan={requestLoan}
+              onRepayLoan={repayLoanHandler}
                onAssignScout={assignScout}
                onHireScout={hireScout}
                onFireScout={fireScout}
@@ -810,6 +860,8 @@ interface CareerRouteProps {
   onAdvance: (saveId: string, result?: MatchResult) => void;
   onEconomyChange: (saveId: string, economy: ClubEconomy) => void;
   onUpgradeStadium: (saveId: string) => void;
+  onRequestLoan: (saveId: string, amount: number, termWeeks: number, interestRatePercent: number) => void;
+  onRepayLoan: (saveId: string, loanId: string, amount: number) => void;
   onAssignScout: (saveId: string, scoutId: string, league: string) => void;
   onHireScout: (saveId: string, scout: Scout) => void;
   onFireScout: (saveId: string, scoutId: string) => void;
@@ -840,6 +892,8 @@ function CareerRoute({
   onAdvance,
   onEconomyChange,
   onUpgradeStadium,
+  onRequestLoan,
+  onRepayLoan,
   onAssignScout,
   onHireScout,
   onFireScout,
@@ -889,6 +943,12 @@ function CareerRoute({
       onAdvance={(result) => onAdvance(save.id, result)}
       onEconomyChange={(economy) => onEconomyChange(save.id, economy)}
       onUpgradeStadium={() => onUpgradeStadium(save.id)}
+      onRequestLoan={(amount, termWeeks, interestRatePercent) =>
+        onRequestLoan(save.id, amount, termWeeks, interestRatePercent)
+      }
+      onRepayLoan={(loanId, amount) =>
+        onRepayLoan(save.id, loanId, amount)
+      }
        onAssignScout={(scoutId, league) =>
          onAssignScout(save.id, scoutId, league)
        }

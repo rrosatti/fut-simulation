@@ -85,6 +85,8 @@ export function normalizeCareerSave(save: Partial<CareerSave>): CareerSave {
     retiringPlayerIds:
       save.retiringPlayerIds ||
       selectRetiringPlayers(save.players || seedPlayers, save.clubId),
+    transferHistory: save.transferHistory || [],
+    coachHistory: save.coachHistory || [],
     players: (save.players || seedPlayers).map((player) => ({
       ...player,
       condition: player.condition || 100,
@@ -179,6 +181,8 @@ export function createCareer({
     ),
     clubLevels: Object.fromEntries(clubs.map((club) => [club.id, club.level])),
     trophyHistory: [],
+    transferHistory: [],
+    coachHistory: [],
     fixtures,
     seasonAwards: [],
     transactions: [],

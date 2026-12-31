@@ -68,6 +68,7 @@ describe("applyMatchdayFinance", () => {
         stadiumCapacity: 1000,
         ticketPrice: 32,
         advertisingRevenue: 0.8,
+        loans: [],
       },
       players: seedPlayers,
       coach: seedCoaches[0],
@@ -100,6 +101,7 @@ describe("applyMatchdayFinance", () => {
           stadiumCapacity: 1000,
           ticketPrice: 32,
           advertisingRevenue: 0.8,
+        loans: [],
         },
         players: seedPlayers.filter(
           (player) => player.clubId !== seedPlayers[0].clubId,
@@ -136,6 +138,7 @@ describe("applyMatchdayFinance", () => {
         stadiumCapacity: 1000,
         ticketPrice: 32,
         advertisingRevenue: 0.8,
+        loans: [],
       },
       players: seedPlayers,
       coach: seedCoaches[0],

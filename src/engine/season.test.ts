@@ -28,6 +28,7 @@ const createTestCareer = (clubId = clubs[0].id) =>
       stadiumCapacity: 1000,
       ticketPrice: 32,
       advertisingRevenue: 0.8,
+      loans: [],
     },
     scouts: seedScouts,
     coach: seedCoaches[0],

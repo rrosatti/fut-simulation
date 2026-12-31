@@ -80,6 +80,7 @@ describe("full career regression", () => {
         stadiumCapacity: clubs[0].capacity,
         ticketPrice: 32,
         advertisingRevenue: 0.8,
+        loans: [],
       },
       scouts: seedScouts,
       coach: seedCoaches[0],

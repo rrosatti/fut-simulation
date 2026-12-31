@@ -46,6 +46,7 @@ function createFixtureSave() {
       stadiumCapacity: club.capacity,
       ticketPrice: 32,
       advertisingRevenue: 0.8,
+      loans: [],
     },
     scouts: seedScouts,
     coach: seedCoaches[0],
@@ -380,6 +381,8 @@ describe("UI smoke render", () => {
       onIgnoreScoutTarget: noop,
       onDifficultyChange: noop,
       onTransferStrictnessChange: noop,
+      onRequestLoan: noop,
+      onRepayLoan: noop,
     };
     const html = renderToStaticMarkup(<DashboardPage {...props} />);
     expect(html).toContain("SIMULATOR");

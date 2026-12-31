@@ -98,6 +98,8 @@ interface DashboardPageProps {
   onAdvance: (result?: MatchResult) => void;
   onEconomyChange: (economy: ClubEconomy) => void;
   onUpgradeStadium: () => void;
+  onRequestLoan: (amount: number, termWeeks: number, interestRatePercent: number) => void;
+  onRepayLoan: (loanId: string, amount: number) => void;
   onAssignScout: (scoutId: string, league: string) => void;
   onHireScout: (scout: Scout) => void;
   onFireScout: (scoutId: string) => void;
@@ -140,6 +142,8 @@ export function DashboardPage({
   onAdvance,
   onEconomyChange,
   onUpgradeStadium,
+  onRequestLoan,
+  onRepayLoan,
   onAssignScout,
   onHireScout,
   onFireScout,
@@ -205,6 +209,7 @@ export function DashboardPage({
     stadiumCapacity: club.capacity,
     ticketPrice: 32,
     advertisingRevenue: 0.8,
+    loans: [],
   };
   const scouts: Scout[] = save?.scouts || [];
   const standing = table.find((row) => row.club === club.name);
@@ -702,17 +707,29 @@ export function DashboardPage({
                 onEconomyChange({ ...economy, ticketPrice })
               }
               onUpgradeStadium={onUpgradeStadium}
+              onRequestLoan={onRequestLoan}
+              onRepayLoan={onRepayLoan}
             />
-          ) : (
-            <div className="coming">
-              <Shield size={30} />
-              <h2>{tab} is ready to be built</h2>
-              <p>
-                The career foundation is in place. This module will connect to
-                the same saved world.
-              </p>
-            </div>
-          ))}
+            ) : (
+              <div className="coming">
+                <Shield size={30} />
+                <h2>{tab} is ready to be built</h2>
+                <p>
+                  The career foundation is in place. This module will connect to
+                  the same saved world.
+                </p>
+              </div>
+            ))}
+          {selectedPlayerRecord && tab !== "Squad" && tab !== "Scouting" && (
+            <PlayerProfile
+              player={selectedPlayerRecord}
+              clubs={clubs}
+              seasonAwards={save?.seasonAwards || []}
+              season={save?.season}
+              onClose={() => setSelectedPlayer(null)}
+              actions={scoutingProfileActions}
+            />
+          )}
         {selectedClub && (
           <ClubPage
             club={selectedClub}

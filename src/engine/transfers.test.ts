@@ -35,6 +35,7 @@ function createTestSave(): CareerSave {
       stadiumCapacity: northbridge.capacity,
       ticketPrice: 32,
       advertisingRevenue: 0.8,
+      loans: [],
     },
     scouts: seedScouts,
     coach: seedCoaches[0],
@@ -431,6 +432,30 @@ describe("maximum squad size", () => {
     expect(
       accepted.save.players.find((player) => player.id === extra[1].id)?.clubId,
     ).toBe(lakeside.id);
+  });
+
+  it("records completed transfers in save.transferHistory", () => {
+    const save = createTestSave();
+    const target = seedPlayers.find(
+      (player) =>
+        player.clubId === lakeside.id &&
+        player.position !== "GK",
+    )!;
+    const result = submitApproach(save, target, clubs, "transfer");
+    expect(result.error).toBeUndefined();
+    expect(
+      result.save.players.find((p) => p.id === target.id)!.clubId,
+    ).toBe(northbridge.id);
+
+    const historyEntry = result.save.transferHistory.find(
+      (h) =>
+        h.playerId === target.id &&
+        h.fromClubId === lakeside.id &&
+        h.toClubId === northbridge.id,
+    );
+    expect(historyEntry).toBeDefined();
+    expect(historyEntry!.type).toBe("transfer");
+    expect(historyEntry!.amount).toBe(target.marketValue);
   });
 
   it("excludes maxed-out clubs from generated incoming bids", () => {

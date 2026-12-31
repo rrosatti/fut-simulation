@@ -2,6 +2,7 @@ import type {
   CareerSave,
   Club,
   Player,
+  TransferHistoryRecord,
   TransferOffer,
   TransferOfferStatus,
 } from "../types";
@@ -138,6 +139,16 @@ function applyAcceptedOffer(
           save.startingXI,
         )
       : save.startingXI;
+  const historyEntry: TransferHistoryRecord = {
+    season: save.season,
+    date: save.currentDate,
+    playerId: player.id,
+    playerName: player.name,
+    fromClubId: offer.toClubId,
+    toClubId: offer.fromClubId,
+    amount,
+    type: offer.type,
+  };
   return {
     ...save,
     economy: { ...save.economy, budget: finance.balance },
@@ -149,6 +160,7 @@ function applyAcceptedOffer(
     ),
     players: updatedPlayers,
     startingXI,
+    transferHistory: [...save.transferHistory, historyEntry],
   };
 }
 

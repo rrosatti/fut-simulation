@@ -13,6 +13,7 @@ import type {
   ClubEconomy,
   Coach,
   FinanceTransaction,
+  FinancialLoan,
   Player,
   Scout,
   SeasonSummary,
@@ -35,6 +36,8 @@ interface FinancePanelProps {
   transactions?: FinanceTransaction[];
   onTicketPriceChange: (price: number) => void;
   onUpgradeStadium: () => void;
+  onRequestLoan?: (amount: number, termWeeks: number, interestRatePercent: number) => void;
+  onRepayLoan?: (loanId: string, amount: number) => void;
 }
 
 export function FinancePanel({
@@ -51,6 +54,8 @@ export function FinancePanel({
   transactions = [],
   onTicketPriceChange,
   onUpgradeStadium,
+  onRequestLoan,
+  onRepayLoan,
 }: FinancePanelProps): JSX.Element {
   const playerWages = players.reduce(
     (total, player) => total + player.salary,
@@ -254,6 +259,30 @@ export function FinancePanel({
             <History size={18} /> No transactions recorded yet.
           </p>
         )}
+      </div>
+      <div className="dash-card finance-loan">
+        <div className="card-head">
+          <div>
+            <p className="eyebrow">Loans · repayments</p>
+            <h2>Request & repay loans</h2>
+          </div>
+        </div>
+        <div className="loan-list">
+          {economy.loans.map((loan) => (
+            <div className="loan-item" key={loan.id}>
+              <div>
+                <strong>Loan of £{loan.amount}m</strong>
+                <small>{loan.interestRate}% p.a. · {loan.remainingWeeks} weeks left</small>
+              </div>
+              <div>
+                <b className="negative">
+                  {formatMoneyMillions(loan.remainingBalance)} outstanding
+                </b>
+                <small>{formatMoneyMillions(loan.weeklyPayment)}m weekly</small>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
       <BoardPanel
         confidence={boardConfidence}

@@ -53,6 +53,27 @@ export interface CareerSave {
   difficulty: GameDifficulty;
   transferStrictness: TransferStrictness;
   retiringPlayerIds: string[];
+  transferHistory: TransferHistoryRecord[];
+  coachHistory: CoachHistoryRecord[];
+}
+
+export interface TransferHistoryRecord {
+  season: string;
+  date: string;
+  playerId: string;
+  playerName: string;
+  fromClubId: string;
+  toClubId: string;
+  amount: number;
+  type: "transfer" | "loan";
+}
+
+export interface CoachHistoryRecord {
+  season: string;
+  date: string;
+  coachName: string;
+  action: "appointed";
+  fee: number;
 }
 
 export interface SeasonSummary {
@@ -136,12 +157,24 @@ export interface SponsorContract {
   payment: number;
 }
 
+export interface FinancialLoan {
+  id: string;
+  amount: number;
+  interestRate: number;
+  termWeeks: number;
+  remainingWeeks: number;
+  weeklyPayment: number;
+  remainingBalance: number;
+  nextDueDate: string;
+}
+
 export interface ClubEconomy {
   sponsors?: SponsorContract[];
   budget: number;
   stadiumCapacity: number;
   ticketPrice: number;
   advertisingRevenue: number;
+  loans: FinancialLoan[];
 }
 
 export interface BoardObjective {
