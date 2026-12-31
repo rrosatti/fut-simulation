@@ -55,6 +55,7 @@ export interface CareerSave {
   retiringPlayerIds: string[];
   transferHistory: TransferHistoryRecord[];
   coachHistory: CoachHistoryRecord[];
+  coachOffers: CoachOffer[];
 }
 
 export interface TransferHistoryRecord {
@@ -320,6 +321,19 @@ export interface TransferOffer {
   direction?: "incoming" | "outgoing";
   durationMonths?: number;
   negotiationRound?: number;
+}
+
+export interface CoachOffer {
+  id: string;
+  coachId: string;
+  clubFrom: string;
+  clubTo: string;
+  offerType: "hire" | "decline";
+  amount: number;
+  status: "pending" | "accepted" | "rejected" | "expired";
+  createdAt: string;
+  generatedAt: string;
+  reason?: string;
 }
 
 export interface MatchResult {

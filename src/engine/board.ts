@@ -1,4 +1,47 @@
-import type { BoardObjective, CareerSave, Club } from "../types";
+import type { BoardObjective, CareerSave, Club, Coach } from "../types";
+
+export function updateCoachAttributes(
+  coach: Coach,
+  save: CareerSave,
+  club: Club,
+): Coach {
+  const standing = save.leagueTable.find((row) => row.club === club.name);
+  const position = standing?.pos || 20;
+  const points = standing?.points || 0;
+  const matchday = save.currentMatchday;
+  const confidence = save.boardConfidence;
+  const budget = save.economy.budget;
+
+  const ppg = matchday > 0 ? points / matchday : 0;
+  const positionFactor = Math.max(0, (20 - position) / 20);
+  const confidenceFactor = confidence / 100;
+  const financialFactor = Math.min(1, Math.max(0, budget / 50));
+
+  const jobSecurityDelta =
+    (ppg - 1.2) * 5 +
+    positionFactor * 10 +
+    confidenceFactor * 10 +
+    financialFactor * 5;
+
+  const ratingDelta =
+    (ppg - 1.1) * 2 +
+    positionFactor * 2 +
+    (save.boardObjectives.filter((o) => o.completed).length / 3) * 2;
+
+  const salaryFactor =
+    1 +
+    (coach.rating - 70) * 0.005 +
+    (coach.jobSecurity - 50) * 0.002 +
+    (positionFactor - 0.5) * 0.1;
+
+  return {
+    ...coach,
+    jobSecurity: Math.min(100, Math.max(0, Math.round(coach.jobSecurity + jobSecurityDelta))),
+    rating: Math.min(100, Math.max(30, Math.round(coach.rating + ratingDelta))),
+    salary: Math.round(coach.salary * salaryFactor * 10) / 10,
+    contractYears: Math.max(0, coach.contractYears - (save.currentMatchday >= 38 ? 1 : 0)),
+  };
+}
 
 export function createBoardObjectives(clubLevel = 65): BoardObjective[] {
   const elite = clubLevel >= 75;
@@ -89,6 +132,7 @@ export function refreshBoard(save: CareerSave, club: Club): CareerSave {
     (objective) => objective.completed,
   ).length;
   const confidenceDelta = completedCount >= 2 ? 1 : position <= 8 ? 0 : -1;
+  const updatedCoach = updateCoachAttributes(save.coach, save, club);
   return {
     ...save,
     boardObjectives,
@@ -96,5 +140,6 @@ export function refreshBoard(save: CareerSave, club: Club): CareerSave {
       100,
       Math.max(0, save.boardConfidence + confidenceDelta),
     ),
+    coach: updatedCoach,
   };
 }

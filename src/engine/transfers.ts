@@ -1,6 +1,8 @@
 import type {
   CareerSave,
   Club,
+  Coach,
+  CoachOffer,
   Player,
   TransferHistoryRecord,
   TransferOffer,
@@ -464,4 +466,82 @@ export function generateIncomingOffers(
       durationMonths,
     },
   ];
+}
+
+export function generateExternalCoachOffers(
+  save: CareerSave,
+  clubs: Club[],
+): CoachOffer[] {
+  if (!isTransferWindowOpen(save.currentDate)) return [];
+  const strongRun =
+    save.leagueTable.find((row) => row.club === clubs.find((c) => c.id === save.clubId)?.name)
+      ?.points ?? 0;
+  const played = save.currentMatchday;
+  if (played < 4 || strongRun / Math.max(1, played) < 1.5) return [];
+  if (save.coachOffers.some((offer) => offer.status === "pending")) return [];
+  const targetClub = clubs.find((club) => club.id !== save.clubId && club.level > (clubs.find((c) => c.id === save.clubId)?.level ?? 0) + 3);
+  if (!targetClub) return [];
+  const fee = roundMoney(save.coach.salary * 2.5);
+  return [
+    {
+      id: `${save.id}-coach-offer-${Date.now()}`,
+      coachId: save.coach.id,
+      clubFrom: save.clubId,
+      clubTo: targetClub.id,
+      offerType: "hire",
+      amount: fee,
+      status: "pending",
+      createdAt: new Date().toISOString(),
+      generatedAt: new Date().toISOString(),
+      reason: `${targetClub.name} have approached ${save.coach.name} after a strong run of results.`,
+    },
+  ];
+}
+
+export function applyAcceptedCoachOffer(
+  save: CareerSave,
+  offer: CoachOffer,
+  clubs: Club[],
+): CareerSave {
+  const historyEntry = {
+    season: save.season,
+    date: save.currentDate,
+    coachName: save.coach.name,
+    action: "appointed" as const,
+    fee: offer.amount,
+  };
+  const nextCoach: Coach = {
+    ...save.coach,
+    id: `${save.coach.id}-${offer.clubTo}`,
+  };
+  const target = clubs.find((club) => club.id === offer.clubTo);
+  const finance = applyTransactions(
+    save.transactions,
+    save.economy.budget,
+    save.season,
+    save.currentDate,
+    [
+      {
+        description: `Coach hire fee from ${target?.name || "another club"}`,
+        category: "coach",
+        amount: offer.amount,
+      },
+    ],
+  );
+  return {
+    ...save,
+    coach: nextCoach,
+    coachOffers: save.coachOffers.map((item) =>
+      item.id === offer.id ? { ...item, status: "accepted" } : item,
+    ),
+    coachHistory: [...save.coachHistory, historyEntry],
+    transactions: finance.transactions,
+    economy: { ...save.economy, budget: finance.balance },
+  };
+}
+
+export function expireCoachOffers(save: CareerSave): CoachOffer[] {
+  return save.coachOffers.map((offer) =>
+    offer.status === "pending" ? { ...offer, status: "expired" } : offer,
+  );
 }

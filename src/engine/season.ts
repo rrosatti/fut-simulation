@@ -21,6 +21,7 @@ import { selectRetiringPlayers, processRetirements } from "./retirements";
 import { difficultyOpponentDelta } from "./difficulty";
 import { createClubWorldCup, simulateClubWorldCup } from "./clubWorldCup";
 import { isActiveOffer } from "./transfers";
+import { expireCoachOffers } from "./transfers";
 
 function expireWindowOffers(
   offers: CareerSave["offers"],
@@ -591,6 +592,7 @@ export function advanceMatchday(
           ...processYouthDismissals(save.youthAcademy, nextDate),
           ...createYouthAcademy(managedClub, nextDate),
         ],
+        coachOffers: expireCoachOffers(evaluatedSave),
       },
       results: [],
       seasonEnded: true,

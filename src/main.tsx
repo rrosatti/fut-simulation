@@ -39,6 +39,7 @@ import { applyTransactions } from "./engine/finance";
 import { createLoan, applyLoanRepayment } from "./engine/loans";
 import {
   generateIncomingOffers,
+  generateExternalCoachOffers,
   MAX_SQUAD_SIZE,
   releasePlayer as releasePlayerEngine,
   squadCount,
@@ -554,9 +555,14 @@ function App(): JSX.Element {
       !advanced.seasonEnded && !save.pendingCupRound
         ? generateIncomingOffers(resolved, careerClubs)
         : [];
+    const coachOffers = generateExternalCoachOffers(resolved, careerClubs);
     const next = saves.map((item) =>
       item.id === saveId
-        ? { ...resolved, offers: [...resolved.offers, ...incoming] }
+        ? {
+            ...resolved,
+            offers: [...resolved.offers, ...incoming],
+            coachOffers: [...(resolved.coachOffers || []), ...coachOffers],
+          }
         : item,
     );
     setSaves(next);
