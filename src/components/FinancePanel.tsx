@@ -140,9 +140,13 @@ export function FinancePanel({
         </div>
       </div>
       <section className="dash-card finance-breakdown">
-        <p className="eyebrow">Sponsorships · expire at season end</p>
-        <h2>Advertising contracts</h2>
-        <div className="finance-grid">
+        <div className="card-head">
+          <div>
+            <p className="eyebrow">Sponsorships · expire at season end</p>
+            <h2>Advertising contracts</h2>
+          </div>
+        </div>
+        <div className="finance-grid finance-sponsorship-grid">
           {sponsorOffers(club.level).map((offer) => {
             const active = economy.sponsors?.find(
               (contract) => contract.placement === offer.placement,

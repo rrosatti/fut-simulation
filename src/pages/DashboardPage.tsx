@@ -53,6 +53,7 @@ import type {
   DashboardTab,
   Formation,
   LeagueRow,
+  PlayerPosition,
   MatchResult,
   Player,
   Scout,
@@ -80,6 +81,7 @@ interface DashboardPageProps {
   onTacticChange: (tactic: TacticalStyle) => void;
   onHireCoach: (coach: Coach) => void;
   onToggleStarter: (player: Player) => void;
+  onAssignSlot: (position: PlayerPosition, playerId?: string) => void;
   onFormationChange: (formation: Formation) => void;
   onSuggestXI: () => void;
   onSetTransferListing: (
@@ -128,6 +130,7 @@ export function DashboardPage({
   onTacticChange,
   onHireCoach,
   onToggleStarter,
+  onAssignSlot,
   onFormationChange,
   onSuggestXI,
   onSetTransferListing,
@@ -538,6 +541,7 @@ export function DashboardPage({
                   squad.slice(0, 11).map((player) => player.id)
                 }
                 onPlayerSelect={setSelectedPlayer}
+                onAssignSlot={onAssignSlot}
               />
               <SquadList
                 players={squad}

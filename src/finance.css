@@ -47,6 +47,10 @@
     gap: 13px;
 }
 
+.finance-sponsorship-grid {
+    padding: 0 20px 20px;
+}
+
 .finance-card {
     background: #fff;
     border: 1px solid #dde1db;

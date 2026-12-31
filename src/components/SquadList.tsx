@@ -93,6 +93,7 @@ export function SquadList({
       <p className="formation-slots">
         {FORMATION_SLOTS[formation].map((slot) => slot.position).join(" · ")}
       </p>
+      <div className="squad-table-scroll">
       <table>
         <thead>
           <tr>
@@ -253,6 +254,7 @@ export function SquadList({
           })}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

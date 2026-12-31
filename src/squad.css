@@ -2,17 +2,22 @@
   overflow: hidden;
 }
 
+.squad-table-scroll {
+  overflow-x: auto;
+}
+
 .squad-panel table {
   width: 100%;
   border-collapse: collapse;
   font-size: 12px;
+  white-space: nowrap;
 }
 
 .squad-panel th {
   font: 10px 'DM Mono';
   color: #89918b;
   text-align: right;
-  padding: 10px 20px;
+  padding: 10px 10px;
   border-top: 1px solid #edf0ec;
   border-bottom: 1px solid #edf0ec;
 }
@@ -20,10 +25,16 @@
 .squad-panel th:first-child,
 .squad-panel td:first-child {
   text-align: left;
+  padding-left: 20px;
+}
+
+.squad-panel th:last-child,
+.squad-panel td:last-child {
+  padding-right: 20px;
 }
 
 .squad-panel td {
-  padding: 13px 20px;
+  padding: 12px 10px;
   text-align: right;
   border-bottom: 1px solid #f0f2ef;
   color: #606960;
@@ -224,7 +235,8 @@
 }
 
 .pitch-player {
-  min-width: 84px;
+  min-width: 96px;
+  max-width: 130px;
   padding: 7px 6px;
   border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 5px;
@@ -234,18 +246,34 @@
   flex-direction: column;
   align-items: center;
   gap: 2px;
+}
+
+.pitch-player-name {
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: 0;
   cursor: pointer;
 }
 
-.pitch-player:hover:not(:disabled) {
-  background: rgba(20, 46, 31, 0.95);
-  border-color: #e4c675;
+.pitch-player-name:hover strong {
+  color: #e4c675;
+}
+
+.pitch-player select {
+  width: 100%;
+  margin-top: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #252a26;
+  font: 10px 'DM Mono';
+  padding: 2px;
 }
 
 .pitch-player.vacant {
   border-style: dashed;
-  opacity: 0.65;
-  cursor: default;
+  opacity: 0.75;
 }
 
 .pitch-player.unavailable {

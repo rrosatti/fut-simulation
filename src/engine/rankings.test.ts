@@ -34,4 +34,35 @@ describe("rankings engine", () => {
     expect(topCleanSheets[0].player.id).toBe("p3");
     expect(topCleanSheets[0].statValue).toBe(10);
   });
+
+  it("ranks individual leaderboards by career totals including past seasons", () => {
+    const veteran = createTestPlayer("veteran", clubs[0].id, "FW", 78, {
+      goals: 2,
+      assists: 1,
+      seasonHistory: [
+        {
+          season: "2024/25",
+          clubId: clubs[0].id,
+          appearances: 30,
+          minutesPlayed: 2700,
+          goals: 20,
+          assists: 5,
+          cleanSheets: 0,
+          goalsConceded: 0,
+        },
+      ],
+    });
+    const current = createTestPlayer("current", clubs[0].id, "FW", 82, {
+      goals: 15,
+      assists: 0,
+    });
+    const career = computePlayerRankings([veteran, current], clubs, "goals");
+    expect(career[0].player.id).toBe("veteran");
+    expect(career[0].statValue).toBe(22);
+    expect(career[0].statLabel).toBe("Career Goals");
+
+    const season = computePlayerRankings([veteran, current], clubs, "goals", "season");
+    expect(season[0].player.id).toBe("current");
+    expect(season[0].statValue).toBe(15);
+  });
 });

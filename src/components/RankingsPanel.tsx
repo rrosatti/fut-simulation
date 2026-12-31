@@ -87,7 +87,7 @@ export function RankingsPanel({
           <div className="card-head">
             <div>
               <p className="eyebrow">Players</p>
-              <h2>Individual leaderboards</h2>
+              <h2>Individual leaderboards · all seasons</h2>
             </div>
             <div className="offer-actions">
               <button

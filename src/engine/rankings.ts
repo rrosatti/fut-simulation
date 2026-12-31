@@ -1,4 +1,5 @@
 import type { Club, LeagueRow, Player, TrophyRecord } from "../types";
+import { playerCareerTotals } from "./playerStats";
 
 export interface ClubRankingRow {
   pos: number;
@@ -44,27 +45,24 @@ export function computePlayerRankings(
   players: Player[],
   clubs: Club[],
   type: "goals" | "assists" | "cleanSheets",
+  scope: "career" | "season" = "career",
 ): PlayerRankingRow[] {
   const clubById = new Map(clubs.map((club) => [club.id, club]));
   return [...players]
     .map((player) => {
+      const totals = scope === "career" ? playerCareerTotals(player) : player;
       const val =
         type === "goals"
-          ? player.goals
+          ? totals.goals
           : type === "assists"
-            ? player.assists
-            : player.cleanSheets;
+            ? totals.assists
+            : totals.cleanSheets;
       const score = val * 10 + player.level;
       return {
         player,
         club: clubById.get(player.clubId),
         score,
-        statLabel:
-          type === "goals"
-            ? "Goals"
-            : type === "assists"
-              ? "Assists"
-              : "Clean sheets",
+        statLabel: `${scope === "career" ? "Career " : ""}${type === "goals" ? "Goals" : type === "assists" ? "Assists" : "Clean sheets"}`,
         statValue: val,
         pos: 0,
       };
