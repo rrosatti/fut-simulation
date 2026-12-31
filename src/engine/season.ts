@@ -23,6 +23,8 @@ import { createClubWorldCup, simulateClubWorldCup } from "./clubWorldCup";
 import { isActiveOffer } from "./transfers";
 import { expireCoachOffers } from "./transfers";
 
+const PROMOTION_RELEGATION_COUNT = 4;
+
 function expireWindowOffers(
   offers: CareerSave["offers"],
 ): CareerSave["offers"] {
@@ -352,14 +354,17 @@ function resolveSeason(
   const divisionTwo = clubs
     .filter((club) => (save.clubDivisions[club.id] || club.division) === 2)
     .map((club) => club.name);
-  const relegationCandidates = ranked.filter((row) =>
-    divisionOne.includes(row.club),
-  );
-  const relegatedClub =
-    relegationCandidates[relegationCandidates.length - 1]?.club;
-  const promotedClub = ranked.find((row) =>
-    divisionTwo.includes(row.club),
-  )?.club;
+  const rankedDiv1 = ranked.filter((row) => divisionOne.includes(row.club));
+  const rankedDiv2 = ranked.filter((row) => divisionTwo.includes(row.club));
+  const relegationCandidates = rankedDiv1;
+  const relegatedClubs = relegationCandidates
+    .slice(-PROMOTION_RELEGATION_COUNT)
+    .map((row) => row.club);
+  const promotedClubs = rankedDiv2
+    .slice(0, PROMOTION_RELEGATION_COUNT)
+    .map((row) => row.club);
+  const relegatedClub = relegatedClubs[relegatedClubs.length - 1];
+  const promotedClub = promotedClubs[0];
   const divisions = { ...save.clubDivisions };
   const relegatedId = clubs.find((club) => club.name === relegatedClub)?.id;
   const promotedId = clubs.find((club) => club.name === promotedClub)?.id;
@@ -376,8 +381,8 @@ function resolveSeason(
     summary: {
       season: save.season,
       champion: champion?.club || "Unknown",
-      promoted: promotedClub ? [promotedClub] : [],
-      relegated: relegatedClub ? [relegatedClub] : [],
+      promoted: promotedClubs,
+      relegated: relegatedClubs,
       relegatedPosition: relegatedClub
         ? ranked.findIndex((row) => row.club === relegatedClub) + 1
         : undefined,
