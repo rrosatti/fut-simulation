@@ -124,7 +124,17 @@ export function applyMatchdayFinance(
     return { economy: save.economy, transactions: save.transactions };
   }
 
-  const attendance = save.economy.stadiumCapacity * 0.78;
+  const basePrice = 32;
+  const baseAttendanceRate = 0.78;
+  const priceElasticity = 0.005;
+  const attendanceRate = Math.max(
+    0,
+    Math.min(
+      1,
+      baseAttendanceRate - priceElasticity * (save.economy.ticketPrice - basePrice),
+    ),
+  );
+  const attendance = Math.round(save.economy.stadiumCapacity * attendanceRate);
   const ticketIncome = (attendance * save.economy.ticketPrice) / 1000000;
   const wageCost =
     (save.players
