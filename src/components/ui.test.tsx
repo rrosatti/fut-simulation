@@ -307,11 +307,13 @@ describe("UI smoke render", () => {
         players={squad}
         formation="4-3-3"
         startingXI={save.startingXI}
+        onAssignSlot={noop}
       />,
     );
     expect(pitchHtml).toContain("Matchday pitch");
     expect(pitchHtml).toContain("GK");
     expect(pitchHtml).toContain("11/11 set");
+    expect(pitchHtml).toContain("Select GK");
 
     const clubHtml = renderToStaticMarkup(
       <ClubPage
@@ -362,6 +364,7 @@ describe("UI smoke render", () => {
       onTacticChange: noop,
       onHireCoach: noop,
       onToggleStarter: noop,
+      onAssignSlot: noop,
       onFormationChange: noop,
       onSuggestXI: noop,
       onSetTransferListing: noop,

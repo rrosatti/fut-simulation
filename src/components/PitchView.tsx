@@ -1,6 +1,7 @@
-import type { Formation, Player } from "../types";
+import type { Formation, Player, PlayerPosition } from "../types";
 import {
   FORMATION_SLOTS,
+  isGoalkeeperOption,
   playerLevelAtPosition,
   resolveStartingSlots,
   type PositionGroup,
@@ -12,6 +13,7 @@ interface PitchViewProps {
   formation: Formation;
   startingXI: string[];
   onPlayerSelect?: (player: Player) => void;
+  onAssignSlot?: (position: PlayerPosition, playerId?: string) => void;
 }
 
 const LINES: PositionGroup[] = ["ATT", "MID", "DEF", "GK"];
@@ -21,6 +23,7 @@ export function PitchView({
   formation,
   startingXI,
   onPlayerSelect,
+  onAssignSlot,
 }: PitchViewProps): JSX.Element {
   const assignments = resolveStartingSlots(players, formation, startingXI);
   return (
@@ -56,13 +59,20 @@ export function PitchView({
                       player.suspensionWeeks > 0 ||
                       player.condition < 65),
                 );
+                const options = players.filter(
+                  (candidate) =>
+                    candidate.id === player?.id ||
+                    (!startingXI.includes(candidate.id) &&
+                      !candidate.injured &&
+                      candidate.suspensionWeeks === 0 &&
+                      (slot.line === "GK"
+                        ? isGoalkeeperOption(candidate)
+                        : !isGoalkeeperOption(candidate))),
+                );
                 return (
-                  <button
+                  <div
                     key={`${slot.line}-${index}`}
-                    type="button"
                     className={`pitch-player${player ? "" : " vacant"}${unavailable ? " unavailable" : ""}${player?.superstar ? " star" : ""}`}
-                    disabled={!player}
-                    onClick={() => player && onPlayerSelect?.(player)}
                     title={
                       player
                         ? `${player.name} · ${slot.position} · Lvl ${playerLevelAtPosition(player, slot.position)} · Fit ${player.condition}%`
@@ -70,14 +80,40 @@ export function PitchView({
                     }
                   >
                     <span className="pitch-position">{slot.position}</span>
-                    <strong>{shortName}</strong>
+                    {player && onPlayerSelect ? (
+                      <button
+                        type="button"
+                        className="pitch-player-name"
+                        onClick={() => onPlayerSelect(player)}
+                      >
+                        <strong>{shortName}</strong>
+                      </button>
+                    ) : (
+                      <strong>{shortName}</strong>
+                    )}
                     {player && (
                       <small>
                         {playerLevelAtPosition(player, slot.position)} ·{" "}
                         {player.condition}%
                       </small>
                     )}
-                  </button>
+                    {onAssignSlot && (
+                      <select
+                        aria-label={`Select ${slot.position}`}
+                        value={player?.id || ""}
+                        onChange={(event) =>
+                          onAssignSlot(slot.position, event.target.value || undefined)
+                        }
+                      >
+                        <option value="">Vacant</option>
+                        {options.map((candidate) => (
+                          <option key={candidate.id} value={candidate.id}>
+                            {candidate.name} ({candidate.position} {candidate.level})
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
                 );
               })}
             </div>

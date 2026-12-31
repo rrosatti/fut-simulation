@@ -5,12 +5,14 @@ import {
   POSITION_GROUPS_ORDER,
   autoPickStartingXI,
   canAddPlayerToStartingXI,
+  canRemovePlayerFromStartingXI,
   getPlayerGroup,
   isVersatile,
   playerLevelAtPosition,
   playerPositionLevels,
   playerRating,
   rebuildStartingXI,
+  replaceStartingSlot,
   resolveEffectiveXI,
   resolveStartingSlots,
 } from "./formations";
@@ -103,6 +105,51 @@ describe("canAddPlayerToStartingXI", () => {
     expect(
       canAddPlayerToStartingXI(players, "4-3-3", startingXI, players[5]),
     ).toBe(true);
+  });
+
+  it("prevents removing the only goalkeeper from the starting XI", () => {
+    const players = [
+      createTestPlayer("gk", "home", "GK", 80),
+      createTestPlayer("gk-2", "home", "GK", 70),
+      createTestPlayer("cb", "home", "CB", 80),
+    ];
+    expect(canRemovePlayerFromStartingXI(players, ["gk", "cb"], players[0])).toBe(
+      false,
+    );
+    expect(
+      canRemovePlayerFromStartingXI(players, ["gk", "gk-2"], players[0]),
+    ).toBe(true);
+    expect(canRemovePlayerFromStartingXI(players, ["gk", "cb"], players[2])).toBe(
+      true,
+    );
+  });
+
+  it("replaces a pitch slot with a bench player and keeps the goalkeeper requirement", () => {
+    const players = [
+      createTestPlayer("gk", "home", "GK", 80),
+      createTestPlayer("gk-2", "home", "GK", 70),
+      createTestPlayer("fw", "home", "FW", 80),
+      createTestPlayer("fw-2", "home", "FW", 76),
+    ];
+    const xi = ["gk", "fw"];
+    const swapped = replaceStartingSlot(
+      players,
+      "4-3-3",
+      xi,
+      "FW",
+      "fw-2",
+    );
+    expect(swapped.startingXI).toEqual(["gk", "fw-2"]);
+    expect(
+      replaceStartingSlot(players, "4-3-3", xi, "FW", "gk-2").error,
+    ).toMatch(/cannot play FW/);
+    expect(replaceStartingSlot(players, "4-3-3", xi, "GK").error).toMatch(
+      /must include a goalkeeper/,
+    );
+    expect(replaceStartingSlot(players, "4-3-3", xi, "GK", "gk-2").startingXI).toEqual([
+      "fw",
+      "gk-2",
+    ]);
   });
 
   it("allows adding while the positional line has space", () => {

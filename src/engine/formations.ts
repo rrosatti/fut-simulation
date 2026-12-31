@@ -252,6 +252,10 @@ export function resolveStartingSlots(
   return assignStartingSlots(players, formation, startingXI, false, false);
 }
 
+export function isGoalkeeperOption(player: Player): boolean {
+  return player.position === "GK" || player.positionModifiers?.GK !== undefined;
+}
+
 export function canAddPlayerToStartingXI(
   players: Player[],
   formation: Formation,
@@ -260,11 +264,72 @@ export function canAddPlayerToStartingXI(
 ): boolean {
   if (startingXI.includes(player.id)) return true;
   if (startingXI.length >= FORMATION_SLOTS[formation].length) return false;
-  if (player.position !== "GK") return true;
+  if (!isGoalkeeperOption(player)) return true;
   return !players.some(
     (candidate) =>
-      startingXI.includes(candidate.id) && candidate.position === "GK",
+      startingXI.includes(candidate.id) && isGoalkeeperOption(candidate),
   );
+}
+
+export function canRemovePlayerFromStartingXI(
+  players: Player[],
+  startingXI: string[],
+  player: Player,
+): boolean {
+  if (!startingXI.includes(player.id)) return false;
+  if (!isGoalkeeperOption(player)) return true;
+  const goalkeepers = players.filter(
+    (candidate) =>
+      startingXI.includes(candidate.id) && isGoalkeeperOption(candidate),
+  );
+  return goalkeepers.length > 1;
+}
+
+export function replaceStartingSlot(
+  players: Player[],
+  formation: Formation,
+  startingXI: string[],
+  position: PlayerPosition,
+  replacementId?: string,
+): { startingXI?: string[]; error?: string } {
+  const slots = FORMATION_SLOTS[formation];
+  const slotIndex = slots.findIndex((slot) => slot.position === position);
+  if (slotIndex < 0) return { error: "Unknown formation slot." };
+  const slot = slots[slotIndex];
+  const assignment = resolveStartingSlots(players, formation, startingXI)[
+    slotIndex
+  ];
+  const occupant = assignment.player;
+  const remaining = occupant
+    ? startingXI.filter((id) => id !== occupant.id)
+    : [...startingXI];
+  const hasGoalkeeper = (ids: string[]): boolean =>
+    players.some(
+      (candidate) =>
+        ids.includes(candidate.id) && isGoalkeeperOption(candidate),
+    );
+
+  if (!replacementId) {
+    if (slot.line === "GK" && !hasGoalkeeper(remaining))
+      return { error: "The starting XI must include a goalkeeper." };
+    return { startingXI: remaining };
+  }
+
+  const replacement = players.find((item) => item.id === replacementId);
+  if (!replacement) return { error: "This player is no longer in the squad." };
+  if (replacement.id !== occupant?.id && startingXI.includes(replacement.id))
+    return { error: "This player is already in the starting XI." };
+  if (
+    (slot.line === "GK" && !isGoalkeeperOption(replacement)) ||
+    (slot.line !== "GK" && isGoalkeeperOption(replacement))
+  )
+    return { error: `${replacement.name} cannot play ${position}.` };
+  if (remaining.length >= slots.length)
+    return { error: "The starting XI is already full." };
+  if (slot.line === "GK" && !hasGoalkeeper(remaining) && !isGoalkeeperOption(replacement))
+    return { error: "The starting XI must include a goalkeeper." };
+
+  return { startingXI: [...remaining, replacement.id] };
 }
 
 export function rebuildStartingXI(

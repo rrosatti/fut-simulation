@@ -31,7 +31,9 @@ import { normalizeScoutLeague } from "./engine/scouting";
 import {
   autoPickStartingXI,
   canAddPlayerToStartingXI,
+  canRemovePlayerFromStartingXI,
   rebuildStartingXI,
+  replaceStartingSlot,
 } from "./engine/formations";
 import { applyTransactions } from "./engine/finance";
 import {
@@ -52,6 +54,7 @@ import type {
   LeagueRow,
   MatchResult,
   Player,
+  PlayerPosition,
   Scout,
   TacticalStyle,
   TrainingIntensity,
@@ -294,6 +297,11 @@ function App(): JSX.Element {
           ? "The starting XI already has a goalkeeper."
           : "The starting XI is already full.",
       );
+    if (
+      selected &&
+      !canRemovePlayerFromStartingXI(save.players, save.startingXI, player)
+    )
+      return notify("The starting XI must include a goalkeeper.");
     const startingXI = selected
       ? save.startingXI.filter((id) => id !== player.id)
       : [...save.startingXI, player.id];
@@ -365,6 +373,36 @@ function App(): JSX.Element {
     setSaves(next);
     saveCareers(next);
     notify(`${player.name} released from the club.`);
+  };
+  const assignStartingSlot = (
+    saveId: string,
+    position: PlayerPosition,
+    playerId?: string,
+  ): void => {
+    const save = saves.find((item) => item.id === saveId);
+    if (!save) return;
+    const squad = save.players.filter(
+      (player) => player.clubId === save.clubId,
+    );
+    const result = replaceStartingSlot(
+      squad,
+      save.formation,
+      save.startingXI,
+      position,
+      playerId,
+    );
+    if (result.error || !result.startingXI)
+      return notify(result.error || "Could not update the starting XI.");
+    const next = saves.map((item) =>
+      item.id === saveId ? { ...item, startingXI: result.startingXI! } : item,
+    );
+    setSaves(next);
+    saveCareers(next);
+    notify(
+      playerId
+        ? `Starting ${position} updated.`
+        : `${position} slot left vacant.`,
+    );
   };
   const updateFormation = (saveId: string, formation: Formation): void => {
     const next = saves.map((item) =>
@@ -714,6 +752,7 @@ function App(): JSX.Element {
               onTacticChange={updateTactic}
               onHireCoach={hireCoach}
               onToggleStarter={updateStartingXI}
+              onAssignSlot={assignStartingSlot}
               onFormationChange={updateFormation}
               onSuggestXI={suggestXI}
               onSetTransferListing={setTransferListing}
@@ -752,6 +791,7 @@ interface CareerRouteProps {
   onTacticChange: (saveId: string, tactic: TacticalStyle) => void;
   onHireCoach: (saveId: string, coach: import("./types").Coach) => void;
   onToggleStarter: (saveId: string, player: Player) => void;
+  onAssignSlot: (saveId: string, position: PlayerPosition, playerId?: string) => void;
   onFormationChange: (saveId: string, formation: Formation) => void;
   onSuggestXI: (saveId: string) => void;
   onSetTransferListing: (
@@ -790,6 +830,7 @@ function CareerRoute({
   onTacticChange,
   onHireCoach,
   onToggleStarter,
+  onAssignSlot,
   onFormationChange,
   onSuggestXI,
   onSetTransferListing,
@@ -832,6 +873,9 @@ function CareerRoute({
       onTacticChange={(tactic) => onTacticChange(save.id, tactic)}
       onHireCoach={(coach) => onHireCoach(save.id, coach)}
       onToggleStarter={(player) => onToggleStarter(save.id, player)}
+      onAssignSlot={(position, playerId) =>
+        onAssignSlot(save.id, position, playerId)
+      }
       onFormationChange={(formation) => onFormationChange(save.id, formation)}
       onSuggestXI={() => onSuggestXI(save.id)}
       onSetTransferListing={(player, listing) =>
