@@ -6,7 +6,7 @@ import {
 } from "./cupSimulation";
 import { applyMatchToTable, compareLeagueRows } from "./leagueTable";
 import { simulateMatch } from "./matchSimulation";
-import { generateLeagueFixtures } from "./fixtureGenerator";
+import { generateLeagueFixtures, getCountryFixtures } from "./fixtureGenerator";
 import { createCupBracket } from "./cup";
 import {
   applyMatchCondition,
@@ -581,7 +581,14 @@ export function advanceMatchday(
         leagueTable: resetTable,
         cupMatches: createCupBracket(nextSeasonClubs),
         clubWorldCupMatches: cwcMatches,
-        fixtures: generateLeagueFixtures(nextSeasonClubs),
+        fixtures: (() => {
+          const allFixtures = generateLeagueFixtures(nextSeasonClubs);
+          return getCountryFixtures(
+            allFixtures,
+            nextSeasonClubs,
+            managedClub!.country,
+          );
+        })(),
         economy: {
           ...save.economy,
           sponsors: [],

@@ -13,7 +13,7 @@ import type { Formation } from "../types";
 
 describe("fresh career seed data", () => {
   it("starts every club on zero points with no matches played", () => {
-    expect(seedLeagueTable).toHaveLength(6);
+    expect(seedLeagueTable).toHaveLength(40);
     expect(
       seedLeagueTable.every(
         (row) =>

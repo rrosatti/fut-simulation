@@ -1,20 +1,12 @@
 import type { LeagueRow } from "../types";
 import { clubs } from "./clubs";
 
-const clubOrder = [
-  "Northbridge FC",
-  "Lakeside Athletic",
-  "Redmont United",
-  "Oakvale Rovers",
-  "Harbor Town",
-  "Verdant City",
-];
-
-export const seedLeagueTable: LeagueRow[] = clubOrder.map(
-  (club, index): LeagueRow => ({
+export function getSeedLeagueTable(country = "England"): LeagueRow[] {
+  const countryClubs = clubs.filter((club) => club.country === country);
+  return countryClubs.map((club, index): LeagueRow => ({
     pos: index + 1,
-    club,
-    clubId: clubs.find((entry) => entry.name === club)?.id,
+    club: club.name,
+    clubId: club.id,
     played: 0,
     won: 0,
     drawn: 0,
@@ -22,5 +14,7 @@ export const seedLeagueTable: LeagueRow[] = clubOrder.map(
     points: 0,
     gd: 0,
     gf: 0,
-  }),
-);
+  }));
+}
+
+export const seedLeagueTable: LeagueRow[] = getSeedLeagueTable("England");

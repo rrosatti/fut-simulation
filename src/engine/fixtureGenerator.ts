@@ -1,8 +1,12 @@
 import type { Club, Fixture } from "../types";
 
-export function generateLeagueFixtures(clubs: Club[]): Fixture[] {
-  if (clubs.length < 2) return [];
-  const rotation: Array<string | null> = [...clubs.map((club) => club.id)];
+function generateDivisionFixtures(
+  divisionClubs: Club[],
+  country: string,
+  division: number,
+): Fixture[] {
+  if (divisionClubs.length < 2) return [];
+  const rotation: Array<string | null> = [...divisionClubs.map((club) => club.id)];
   if (rotation.length % 2 !== 0) rotation.push(null);
   const rounds = rotation.length - 1;
   const fixtures: Fixture[] = [];
@@ -14,7 +18,7 @@ export function generateLeagueFixtures(clubs: Club[]): Fixture[] {
       const second = current[current.length - 1 - index];
       if (!first || !second) continue;
       fixtures.push({
-        id: `md-${round + 1}-${index}`,
+        id: `${country}-d${division}-md-${round + 1}-${index}`,
         matchday: round + 1,
         leg: 1,
         homeClubId: round % 2 === 0 ? first : second,
@@ -41,4 +45,39 @@ export function generateLeagueFixtures(clubs: Club[]): Fixture[] {
     }),
   );
   return fixtures;
+}
+
+export function generateLeagueFixtures(clubs: Club[], country?: string): Fixture[] {
+  const targetClubs = country
+    ? clubs.filter((club) => club.country === country)
+    : clubs;
+
+  const byCountry: Record<string, Club[]> = {};
+  for (const club of targetClubs) {
+    (byCountry[club.country] ??= []).push(club);
+  }
+
+  const allFixtures: Fixture[] = [];
+  for (const [ctry, clubsInCountry] of Object.entries(byCountry)) {
+    const div1 = clubsInCountry.filter((c) => c.division === 1);
+    const div2 = clubsInCountry.filter((c) => c.division === 2);
+    allFixtures.push(...generateDivisionFixtures(div1, ctry, 1));
+    allFixtures.push(...generateDivisionFixtures(div2, ctry, 2));
+  }
+
+  return allFixtures;
+}
+
+export function getCountryFixtures(
+  fixtures: Fixture[],
+  clubs: Club[],
+  country: string,
+): Fixture[] {
+  const countryClubIds = new Set(
+    clubs.filter((club) => club.country === country).map((club) => club.id),
+  );
+  return fixtures.filter(
+    (f) =>
+      countryClubIds.has(f.homeClubId) && countryClubIds.has(f.awayClubId),
+  );
 }

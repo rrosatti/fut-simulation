@@ -4,7 +4,7 @@ import { reconcileCupState } from "../engine/cup";
 import { clubs } from "./clubs";
 import { seedScouts } from "./scouts";
 import { seedCoaches } from "./coaches";
-import { generateLeagueFixtures } from "../engine/fixtureGenerator";
+import { generateLeagueFixtures, getCountryFixtures } from "../engine/fixtureGenerator";
 import { seedPlayers } from "./players";
 import { isTransferWindowOpen } from "../engine/transferWindow";
 import { createBoardObjectives } from "../engine/board";
@@ -76,7 +76,15 @@ export function normalizeCareerSave(save: Partial<CareerSave>): CareerSave {
       createYouthAcademy(
         clubs.find((club) => club.id === save.clubId) || clubs[0],
       ),
-    fixtures: save.fixtures || generateLeagueFixtures(clubs),
+    fixtures:
+      save.fixtures ||
+      (() => {
+        const managedClub = clubs.find((club) => club.id === save.clubId);
+        const allFixtures = generateLeagueFixtures(clubs);
+        return managedClub
+          ? getCountryFixtures(allFixtures, clubs, managedClub.country)
+          : allFixtures;
+      })(),
     seasonAwards: save.seasonAwards || [],
     transactions: save.transactions || [],
     ignoredScoutTargetIds: save.ignoredScoutTargetIds || [],
@@ -145,6 +153,7 @@ export function createCareer({
   | "fixtures"
   | "players"
 >): CareerSave {
+  const managedClub = clubs.find((club) => club.id === clubId);
   return {
     id:
       crypto.randomUUID?.() ||
@@ -185,7 +194,9 @@ export function createCareer({
     transferHistory: [],
     coachHistory: [],
     coachOffers: [],
-    fixtures,
+    fixtures: managedClub
+      ? getCountryFixtures(fixtures, clubs, managedClub.country)
+      : fixtures,
     seasonAwards: [],
     transactions: [],
     ignoredScoutTargetIds: [],

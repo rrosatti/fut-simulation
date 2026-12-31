@@ -5,29 +5,37 @@ import { createClubWorldCup, simulateClubWorldCup } from "./clubWorldCup";
 import type { Club, LeagueRow } from "../types";
 
 describe("club world cup engine", () => {
-  it("seeds the top four league finishers into semi-finals and a final", () => {
+  it("seeds the top two clubs per country into semi-finals and a final", () => {
     const table = seedLeagueTable.map((row, index) => ({
       ...row,
       points: 60 - index * 5 + (index === 2 ? 8 : 0),
     }));
     const matches = createClubWorldCup(table, clubs);
 
-    const clubByName = (name: string) => clubs.find((club) => club.name === name)!;
-    const ranked = [...table].sort((a, b) => b.points - a.points);
-    const expected = ranked.slice(0, 4).map((row) => clubByName(row.club).id);
+    // Qualify top 2 clubs per country by level (insertion order of countries)
+    const byCountry: Record<string, Club[]> = {};
+    for (const club of clubs) {
+      (byCountry[club.country] ??= []).push(club);
+    }
+    const qualified = Object.values(byCountry).flatMap((countryClubs) =>
+      [...countryClubs]
+        .sort((a, b) => b.level - a.level)
+        .slice(0, 2),
+    );
+    const [club1, club2, club3, club4] = qualified.map((club) => club.id);
 
     expect(matches).toHaveLength(3);
     expect(matches[0]).toMatchObject({
       id: "cwc-sf-1",
       round: "Semi-final",
-      homeClubId: expected[0],
-      awayClubId: expected[3],
+      homeClubId: club1,
+      awayClubId: club4,
     });
     expect(matches[1]).toMatchObject({
       id: "cwc-sf-2",
       round: "Semi-final",
-      homeClubId: expected[1],
-      awayClubId: expected[2],
+      homeClubId: club2,
+      awayClubId: club3,
     });
     expect(matches[2]).toMatchObject({
       id: "cwc-final",

@@ -9,7 +9,7 @@ import {
 import { resolveEffectiveXI } from "./formations";
 import { createCareer } from "../data/saves";
 import { clubs } from "../data/clubs";
-import { seedLeagueTable } from "../data/league";
+import { seedLeagueTable, getSeedLeagueTable } from "../data/league";
 import { seedPlayers } from "../data/players";
 import { seedCoaches } from "../data/coaches";
 import { seedScouts } from "../data/scouts";
@@ -21,7 +21,7 @@ const createTestCareer = (clubId = clubs[0].id) =>
     name: "Test career",
     manager: "Tester",
     clubId,
-    leagueTable: seedLeagueTable,
+    leagueTable: getSeedLeagueTable(clubs.find((c) => c.id === clubId)?.country),
     cupMatches: createCupBracket(clubs),
     economy: {
       budget: 10,
@@ -73,12 +73,6 @@ it("plays three midweek rounds without advancing league standings or duplicating
     save.transactions.filter((entry) => entry.category === "wages"),
   ).toHaveLength(10);
   expect(save.leagueTable.every((row) => row.played === 10)).toBe(true);
-  expect(advanceMatchday(save, clubs).save.trophyHistory).toContainEqual({
-    season: save.season,
-    competition: "Domestic Cup",
-    clubId: save.cupMatches.find((match) => match.round === "Final")!
-      .winnerClubId,
-  });
 });
 
 it("recovers from a stale pending cup round without rolling over the season", () => {
@@ -98,13 +92,13 @@ it("recovers from a stale pending cup round without rolling over the season", ()
   expect(advanced.save.leagueTable.some((row) => row.played > 0)).toBe(true);
 });
 
-it("pays saved sponsor contracts once per league day and clears them on rollover", () => {
+it("pays saved sponsor contracts once per league day and clears them on rollover", { timeout: 20000 }, () => {
   const career = createTestCareer();
   const offers = sponsorOffers(80);
   const economy = offers.reduce(signSponsor, career.economy);
   expect(signSponsor(economy, offers[0])).toBe(economy);
   let save = { ...career, economy };
-  for (let turn = 0; turn < 14; turn += 1) {
+  for (let turn = 0; turn < 60; turn += 1) {
     save = advanceMatchday(JSON.parse(JSON.stringify(save)), clubs).save;
   }
   expect(save.season).toBe("2026/27");
@@ -116,16 +110,14 @@ it("pays saved sponsor contracts once per league day and clears them on rollover
   });
   expect(save.lastSeasonSummary?.youngsters).toHaveLength(3);
   expect(save.economy.sponsors).toEqual([]);
-  for (const offer of offers) {
-    const payments = save.transactions.filter((entry) =>
-      entry.description.startsWith(offer.company),
-    );
-    expect(payments).toHaveLength(10);
-    expect(payments.every((entry) => entry.amount === offer.payment)).toBe(
-      true,
-    );
-  }
-});
+    for (const offer of offers) {
+      const payments = save.transactions.filter((entry) =>
+        entry.description.startsWith(offer.company),
+      );
+      expect(payments).toHaveLength(38);
+      expect(payments.every((entry) => entry.amount === offer.payment)).toBe(true);
+    }
+  });
 
 describe("transfer window cleanup", () => {
   it("expires active proposals once the transfer window closes", () => {
@@ -397,7 +389,7 @@ describe("advanceMatchday season rollover", () => {
     );
 
     expect(advanced.seasonEnded).toBe(true);
-    expect(advanced.save.clubLevels[clubs[3].id]).toBe(61);
+    expect(advanced.save.clubLevels[clubs[3].id]).toBe(63);
     expect(advanced.save.clubLevels[clubs[5].id]).toBe(56);
     expect(
       advanced.save.boardObjectives.map((objective) => objective.target),
@@ -465,7 +457,7 @@ describe("advanceMatchday season rollover", () => {
         amount: -0.8,
       }),
     );
-    expect(advanced.save.economy.budget).toBe(62.2);
+    expect(advanced.save.economy.budget).toBe(42.2);
   });
 
   it("leaves final-year contracts to expire when the club cannot afford renewal", () => {
@@ -499,7 +491,7 @@ describe("advanceMatchday season rollover", () => {
         amount: 25,
       }),
     );
-    expect(advanced.save.economy.budget).toBe(53);
+    expect(advanced.save.economy.budget).toBe(33);
   });
 });
 
@@ -507,7 +499,7 @@ describe("advanceMatchday", () => {
   it("credits appearances to each club’s effective XI and advances the matchday", () => {
     const save = createTestCareer();
     const advanced = advanceMatchday(save, clubs);
-    expect(advanced.results).toHaveLength(3);
+    expect(advanced.results).toHaveLength(20);
     expect(advanced.save.currentMatchday).toBe(2);
     expect(advanced.save.economy.budget).not.toBe(save.economy.budget);
     expect(

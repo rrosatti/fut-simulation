@@ -94,6 +94,7 @@ export function MatchConsole({
     ),
   };
   const currentLineup = activeLineups[managedClubId] || [];
+  const sentOffForManagedClub = sentOffByClub[managedClubId] || new Set();
   const substitutedOffPlayerIds = getSubstitutedOffPlayerIds(
     substitutions,
     managedClubId,
@@ -109,7 +110,7 @@ export function MatchConsole({
         player.clubId === managedClubId &&
         !currentLineup.includes(player.id) &&
         !substitutedOffPlayerIds.has(player.id) &&
-        !sentOffByClub[managedClubId].has(player.id) &&
+        !sentOffForManagedClub.has(player.id) &&
         !player.injured &&
         player.suspensionWeeks === 0,
     )
@@ -149,7 +150,7 @@ export function MatchConsole({
           ? playerSubstitution.minute
           : playerSubstitution?.incomingPlayerId === player.id
             ? Math.max(0, minute - playerSubstitution.minute)
-            : activeLineups[managedClubId].includes(player.id)
+            : (activeLineups[managedClubId] || []).includes(player.id)
               ? minute
               : 0;
       const status = sentOffEvent
