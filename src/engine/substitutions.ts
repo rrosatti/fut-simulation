@@ -1,7 +1,7 @@
 import { getPlayerGroup, playerRating } from "./formations";
 import type { MatchSubstitution, Player } from "../types";
 
-export const MAX_SUBSTITUTIONS = 3;
+export const MAX_SUBSTITUTIONS = 5;
 
 export function getSubstitutedOffPlayerIds(
   substitutions: MatchSubstitution[],
