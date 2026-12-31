@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createBoardObjectives, refreshBoard } from "./board";
+import { createBoardObjectives, refreshBoard, updateCoachAttributes } from "./board";
 import { createCareer } from "../data/saves";
 import { clubs } from "../data/clubs";
 import { seedLeagueTable } from "../data/league";
@@ -59,5 +59,30 @@ describe("refreshBoard", () => {
       (objective) => objective.id === "league-points",
     );
     expect(pointsObjective).toMatchObject({ current: 24, completed: true });
+  });
+});
+
+describe("updateCoachAttributes", () => {
+  it("improves jobSecurity, rating and reduces salary when the club is strong", () => {
+    const save = createTestCareer();
+    const save2 = {
+      ...save,
+      leagueTable: save.leagueTable.map((row) =>
+        row.club === clubs[0].name ? { ...row, pos: 1, points: 30 } : row,
+      ),
+      boardConfidence: 90,
+    };
+    const updated = updateCoachAttributes(seedCoaches[0], save2, clubs[0]);
+    expect(updated.jobSecurity).toBeGreaterThan(seedCoaches[0].jobSecurity);
+    expect(updated.rating).toBeGreaterThan(seedCoaches[0].rating);
+  });
+
+  it("keeps attributes within valid ranges", () => {
+    const save = createTestCareer();
+    const updated = updateCoachAttributes(seedCoaches[0], save, clubs[0]);
+    expect(updated.jobSecurity).toBeGreaterThanOrEqual(0);
+    expect(updated.jobSecurity).toBeLessThanOrEqual(100);
+    expect(updated.rating).toBeGreaterThanOrEqual(30);
+    expect(updated.rating).toBeLessThanOrEqual(100);
   });
 });

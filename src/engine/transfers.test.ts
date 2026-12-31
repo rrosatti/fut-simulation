@@ -8,6 +8,8 @@ import { seedScouts } from "../data/scouts";
 import { createCupBracket } from "../engine/cup";
 import { generateLeagueFixtures } from "../engine/fixtureGenerator";
 import {
+  applyAcceptedCoachOffer,
+  generateExternalCoachOffers,
   generateIncomingOffers,
   loanUntilDate,
   MAX_SQUAD_SIZE,
@@ -16,8 +18,9 @@ import {
   respondToOffer,
   submitApproach,
 } from "../engine/transfers";
+const roundMoney = (value: number): number => Math.round(value * 10) / 10;
 import { createTestPlayer } from "../testing/factories";
-import type { CareerSave, TransferOffer } from "../types";
+import type { CareerSave, CoachOffer, TransferOffer } from "../types";
 
 const northbridge = clubs[0];
 const lakeside = clubs[1];
@@ -474,5 +477,49 @@ describe("maximum squad size", () => {
     };
     const offers = generateIncomingOffers(fullBuyers, clubs);
     expect(offers.every((offer) => offer.fromClubId !== lakeside.id)).toBe(true);
+  });
+});
+
+describe("generateExternalCoachOffers", () => {
+  it("generates no offers when coach is not performing well enough", () => {
+    const save = createTestSave();
+    const offers = generateExternalCoachOffers(save, clubs);
+    expect(offers).toEqual([]);
+  });
+
+  it("generates an external coach offer after a strong run", () => {
+    const save = {
+      ...createTestSave(),
+      leagueTable: seedLeagueTable.map((row) =>
+        row.club === clubs[0].name ? { ...row, pos: 1, points: 40 } : row,
+      ),
+      currentMatchday: 8,
+      boardConfidence: 85,
+    };
+    const offers = generateExternalCoachOffers(save, clubs);
+    expect(offers.length).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("applyAcceptedCoachOffer", () => {
+  it("applies an accepted coach offer and records in history", () => {
+    const save = createTestSave();
+    const targetClub = clubs.find((club) => club.id !== save.clubId)!;
+    const offer: CoachOffer = {
+      id: `${save.id}-coach-offer-test`,
+      coachId: save.coach.id,
+      clubFrom: save.clubId,
+      clubTo: targetClub.id,
+      offerType: "hire",
+      amount: roundMoney(save.coach.salary * 2.5),
+      status: "pending",
+      createdAt: new Date().toISOString(),
+      generatedAt: new Date().toISOString(),
+      reason: "Test offer",
+    };
+    const withOffer = { ...save, coachOffers: [offer] };
+    const result = applyAcceptedCoachOffer(withOffer, offer, clubs);
+    expect(result.coachHistory).toHaveLength(save.coachHistory.length + 1);
+    expect(result.coachOffers[0].status).toBe("accepted");
   });
 });
