@@ -197,6 +197,7 @@ export type DashboardTab =
   | "History"
   | "Awards"
   | "Rankings"
+  | "Clubs"
   | "Finances"
   | "Settings";
 
@@ -242,6 +243,7 @@ export interface Player {
   position: PlayerPosition;
   age: number;
   level: number;
+  transferListing?: "sale" | "loan";
   goals: number;
   assists: number;
   appearances: number;

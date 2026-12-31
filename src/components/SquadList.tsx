@@ -8,6 +8,7 @@ import {
 import "../fixtures.css";
 import "../squad.css";
 import { playerCareerTotals } from "../engine/playerStats";
+import { MAX_SQUAD_SIZE } from "../engine/transfers";
 
 interface SquadListProps {
   players: Player[];
@@ -18,6 +19,11 @@ interface SquadListProps {
   onFormationChange: (formation: Formation) => void;
   onPlayerSelect: (player: Player) => void;
   onSuggestXI?: () => void;
+  onSetTransferListing?: (
+    player: Player,
+    listing: "sale" | "loan",
+  ) => void;
+  onRelease?: (player: Player) => void;
 }
 
 export function SquadList({
@@ -29,6 +35,8 @@ export function SquadList({
   onFormationChange,
   onPlayerSelect,
   onSuggestXI,
+  onSetTransferListing,
+  onRelease,
 }: SquadListProps): JSX.Element {
   const assignments = resolveStartingSlots(players, formation, startingXI);
   const assignedPositions = new Map(
@@ -55,7 +63,9 @@ export function SquadList({
     <div className="dash-card squad-panel">
       <div className="card-head">
         <div>
-          <p className="eyebrow">First team · {players.length} players</p>
+          <p className="eyebrow">
+            First team · {players.length} / {MAX_SQUAD_SIZE} players
+          </p>
           <h2>Squad overview</h2>
         </div>
         <div className="squad-head-actions">
@@ -97,6 +107,7 @@ export function SquadList({
             <th>G</th>
             <th>A</th>
             <th>VALUE</th>
+            <th>LIST</th>
             <th>CONTRACT</th>
             <th>STATUS</th>
           </tr>
@@ -174,6 +185,32 @@ export function SquadList({
                 <td>{player.position === 'GK' ? `${player.cleanSheets} (${playerCareerTotals(player).cleanSheets} CS)` : `${player.goals} (${playerCareerTotals(player).goals})`}</td>
                 <td>{player.position === 'GK' ? `${player.goalsConceded} (${playerCareerTotals(player).goalsConceded} GC)` : `${player.assists} (${playerCareerTotals(player).assists})`}</td>
                 <td>£{player.marketValue}m</td>
+                <td>
+                  {onSetTransferListing && (
+                    <div className="listing-actions">
+                      <button
+                        className={player.transferListing === "sale" ? "primary" : ""}
+                        onClick={() => onSetTransferListing(player, "sale")}
+                      >
+                        Sale
+                      </button>
+                      <button
+                        className={player.transferListing === "loan" ? "primary" : ""}
+                        onClick={() => onSetTransferListing(player, "loan")}
+                      >
+                        Loan
+                      </button>
+                      {onRelease && (
+                        <button
+                          className="release-button"
+                          onClick={() => onRelease(player)}
+                        >
+                          Release
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </td>
                 <td>
                   <span
                     className={

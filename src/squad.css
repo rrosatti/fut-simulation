@@ -41,6 +41,20 @@
     gap: 12px;
 }
 
+.listing-actions {
+    display: flex;
+    gap: 4px;
+}
+
+.listing-actions button {
+    font-size: 10px;
+    padding: 4px 7px;
+}
+
+.release-button {
+    color: #d04c5b;
+}
+
 .superstar {
   color: #b1832f;
   font: 9px 'DM Mono';
@@ -158,4 +172,112 @@
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
+}
+
+.pitch-view-panel {
+  overflow: hidden;
+}
+
+.pitch-canvas {
+  margin: 0 20px;
+  padding: 16px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 6px;
+  background: linear-gradient(180deg, #2f7d4f 0%, #276b43 50%, #205c39 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: relative;
+}
+
+.pitch-canvas::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.2);
+  pointer-events: none;
+}
+
+.pitch-canvas::after {
+  content: "";
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  top: 50%;
+  height: 60px;
+  transform: translateY(-50%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.pitch-line {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  z-index: 1;
+}
+
+.pitch-player {
+  min-width: 84px;
+  padding: 7px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 5px;
+  background: rgba(20, 46, 31, 0.78);
+  color: #f4f7f2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.pitch-player:hover:not(:disabled) {
+  background: rgba(20, 46, 31, 0.95);
+  border-color: #e4c675;
+}
+
+.pitch-player.vacant {
+  border-style: dashed;
+  opacity: 0.65;
+  cursor: default;
+}
+
+.pitch-player.unavailable {
+  border-color: #d04c5b;
+}
+
+.pitch-player.star .pitch-position {
+  color: #e4c675;
+}
+
+.pitch-position {
+  font: 10px 'DM Mono';
+  color: #a8d5b5;
+}
+
+.pitch-player strong {
+  font-size: 12px;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pitch-player small {
+  font: 9px 'DM Mono';
+  color: #c4d8c8;
+}
+
+.pitch-note {
+  margin: 0;
+  padding: 10px 20px 14px;
+  color: #89918b;
+  font: 10px 'DM Mono';
+  letter-spacing: 0.06em;
 }

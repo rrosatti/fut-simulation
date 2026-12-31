@@ -449,8 +449,12 @@ export function applyMatchCondition(
     }
 
     const minutes = playedMinutes.get(player.id) || 0;
-    const fatigue = Math.round((minutes / 90) * 8);
-    const recovery = activeClubIds.has(player.clubId) ? 6 : 3;
+    const fatigueRate = player.age >= 31 ? 10 : player.age >= 29 ? 9 : 8;
+    const fatigue = Math.round((minutes / 90) * fatigueRate);
+    const recovery =
+      (activeClubIds.has(player.clubId) ? 6 : 3) +
+      (player.age <= 23 ? 1 : 0) -
+      (player.age >= 31 ? 2 : 0);
     const condition = Math.max(
       45,
       Math.min(
@@ -458,7 +462,8 @@ export function applyMatchCondition(
         minutes > 0 ? player.condition - fatigue : player.condition + recovery,
       ),
     );
-    const picksUpInjury = minutes > 0 && condition < 65 && Math.random() < 0.12;
+    const injuryRisk = player.age >= 31 ? 0.18 : player.age <= 23 ? 0.08 : 0.12;
+    const picksUpInjury = minutes > 0 && condition < 65 && Math.random() < injuryRisk;
 
     return {
       ...player,

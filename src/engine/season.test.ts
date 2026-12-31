@@ -2,6 +2,7 @@ import { signSponsor, sponsorOffers } from "./finance";
 import { describe, expect, it } from "vitest";
 import {
   advanceMatchday,
+  applyEndOfSeasonRecognition,
   applyTraining,
   resetPlayersForNewSeason,
 } from "./season";
@@ -223,6 +224,40 @@ describe("player development", () => {
         ).toBe(veteran.level - 1);
       }
     }
+  });
+});
+
+describe("end of season recognition", () => {
+  it("grants superstar status to award winners and top performers, revising market values", () => {
+    const save = createTestCareer();
+    const awards = {
+      season: save.season,
+      goldenBootPlayerId: "star-forward",
+      goldenGlovePlayerId: undefined,
+      playerOfTheSeasonPlayerId: undefined,
+    };
+    const players = [
+      { ...save.players[0], id: "star-forward", goals: 8, assists: 2, marketValue: 20, age: 26 },
+      { ...save.players[1], id: "solid-playmaker", goals: 4, assists: 8, marketValue: 20, age: 26 },
+      { ...save.players[2], id: "quiet-veteran", goals: 0, assists: 0, marketValue: 20, age: 30 },
+    ];
+    const recognised = applyEndOfSeasonRecognition(players, awards);
+
+    const star = recognised.find((player) => player.id === "star-forward")!;
+    expect(star.superstar).toBe(true);
+    expect(star.marketValue).toBe(22);
+
+    const playmaker = recognised.find(
+      (player) => player.id === "solid-playmaker",
+    )!;
+    expect(playmaker.superstar).toBe(true);
+    expect(playmaker.marketValue).toBe(22);
+
+    const veteran = recognised.find(
+      (player) => player.id === "quiet-veteran",
+    )!;
+    expect(veteran.superstar).toBe(false);
+    expect(veteran.marketValue).toBe(19);
   });
 });
 

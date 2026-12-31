@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowLeftRight,
+  Building2,
   CalendarDays,
   CircleDollarSign,
   Globe,
@@ -35,6 +36,8 @@ import { TransferInbox } from "../components/TransferInbox";
 import { TransferMarket } from "../components/TransferMarket";
 import { YouthPanel } from "../components/YouthPanel";
 import { PlayerProfile } from "../components/PlayerProfile";
+import { PitchView } from "../components/PitchView";
+import { ClubDirectory, ClubPage } from "../components/ClubPage";
 import { seedPlayers as defaultPlayers } from "../data/players";
 import { scoutCandidates } from "../data/scouts";
 import { createCupBracket } from "../engine/cup";
@@ -79,6 +82,11 @@ interface DashboardPageProps {
   onToggleStarter: (player: Player) => void;
   onFormationChange: (formation: Formation) => void;
   onSuggestXI: () => void;
+  onSetTransferListing: (
+    player: Player,
+    listing: "sale" | "loan",
+  ) => void;
+  onRelease: (player: Player) => void;
   onPromoteYouth: (player: YouthPlayer) => void;
   onRespond: (
     offer: TransferOffer,
@@ -122,6 +130,8 @@ export function DashboardPage({
   onToggleStarter,
   onFormationChange,
   onSuggestXI,
+  onSetTransferListing,
+  onRelease,
   onPromoteYouth,
   onRespond,
   onAdvance,
@@ -137,6 +147,7 @@ export function DashboardPage({
   const [tab, setTab] = useState<DashboardTab>("Overview");
   const [matchConsoleOpen, setMatchConsoleOpen] = useState(false);
   const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
+  const [selectedClub, setSelectedClub] = useState<Club | null>(null);
   useEffect(() => {
     const handleHire = (event: Event): void =>
       onHireCoach((event as CustomEvent<Coach>).detail);
@@ -154,6 +165,7 @@ export function DashboardPage({
     ["History", CalendarDays],
     ["Awards", Trophy],
     ["Rankings", Globe],
+    ["Clubs", Building2],
     ["Finances", CircleDollarSign],
     ["Settings", Sliders],
   ];
@@ -409,9 +421,7 @@ export function DashboardPage({
                     </p>
                     <h2>League table</h2>
                   </div>
-                  <button
-                    onClick={() => onToast("Full league table is coming next.")}
-                  >
+                  <button onClick={() => setTab("Clubs")}>
                     View all <ArrowRight size={15} />
                   </button>
                 </div>
@@ -437,7 +447,13 @@ export function DashboardPage({
                     {table.map((row) => (
                       <tr
                         key={row.club}
-                        className={row.club === club.name ? "highlight" : ""}
+                        className={`${row.club === club.name ? "highlight" : ""} club-row-button`}
+                        onClick={() => {
+                          const rowClub = clubs.find(
+                            (item) => item.name === row.club,
+                          );
+                          if (rowClub) setSelectedClub(rowClub);
+                        }}
                       >
                         <td>{row.pos}</td>
                         <td>
@@ -514,6 +530,15 @@ export function DashboardPage({
             />
           ) : tab === "Squad" ? (
             <>
+              <PitchView
+                players={squad}
+                formation={save?.formation || "4-3-3"}
+                startingXI={
+                  save?.startingXI ||
+                  squad.slice(0, 11).map((player) => player.id)
+                }
+                onPlayerSelect={setSelectedPlayer}
+              />
               <SquadList
                 players={squad}
                 formation={save?.formation || "4-3-3"}
@@ -526,6 +551,8 @@ export function DashboardPage({
                 onToggleStarter={onToggleStarter}
                 onPlayerSelect={setSelectedPlayer}
                 onSuggestXI={onSuggestXI}
+                onSetTransferListing={onSetTransferListing}
+                onRelease={onRelease}
               />
               {selectedPlayerRecord && (
                 <PlayerProfile
@@ -632,6 +659,13 @@ export function DashboardPage({
                trophyHistory={save?.trophyHistory || []}
                onPlayerSelect={setSelectedPlayer}
              />
+           ) : tab === "Clubs" ? (
+             <ClubDirectory
+               clubs={clubs}
+               players={seedPlayers}
+               table={table}
+               onSelectClub={setSelectedClub}
+             />
            ) : tab === "Settings" ? (
              <SettingsPanel
                difficulty={save?.difficulty || "Normal"}
@@ -675,6 +709,20 @@ export function DashboardPage({
               </p>
             </div>
           ))}
+        {selectedClub && (
+          <ClubPage
+            club={selectedClub}
+            clubs={clubs}
+            players={seedPlayers}
+            table={table}
+            fixtures={fixtures}
+            matchHistory={save?.matchHistory || []}
+            season={save?.season}
+            currentMatchday={currentMatchday}
+            onClose={() => setSelectedClub(null)}
+            onPlayerSelect={setSelectedPlayer}
+          />
+        )}
       </section>
     </main>
   );

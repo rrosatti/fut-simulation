@@ -11,6 +11,8 @@ import { generateLeagueFixtures } from "../engine/fixtureGenerator";
 import { AI_FORMATION, resolveEffectiveXI } from "../engine/formations";
 import { DashboardPage } from "../pages/DashboardPage";
 import { AwardsPanel } from "./AwardsPanel";
+import { ClubDirectory, ClubPage } from "./ClubPage";
+import { PitchView } from "./PitchView";
 import { BoardPanel } from "./BoardPanel";
 import { CoachPanel } from "./CoachPanel";
 import { CupBracket } from "./CupBracket";
@@ -125,6 +127,26 @@ describe("UI smoke render", () => {
         confidence={save.boardConfidence}
         objectives={save.boardObjectives}
       />,
+      <ClubDirectory
+        key="club-directory"
+        clubs={clubs}
+        players={save.players}
+        table={save.leagueTable}
+        onSelectClub={noop}
+      />,
+      <ClubPage
+        key="club-page"
+        club={club}
+        clubs={clubs}
+        players={save.players}
+        table={save.leagueTable}
+        fixtures={save.fixtures}
+        matchHistory={save.matchHistory}
+        season={save.season}
+        currentMatchday={save.currentMatchday}
+        onClose={noop}
+        onPlayerSelect={noop}
+      />,
       <CoachPanel
         key="coach"
         coach={save.coach}
@@ -171,6 +193,13 @@ describe("UI smoke render", () => {
         managedClubId={club.id}
         onClose={noop}
         onComplete={noop}
+      />,
+      <PitchView
+        key="pitch"
+        players={squad}
+        formation={save.formation}
+        startingXI={save.startingXI}
+        onPlayerSelect={noop}
       />,
       <PlayerProfile
         key="profile"
@@ -270,6 +299,40 @@ describe("UI smoke render", () => {
     expect(html).toContain("Club counter-offer");
   });
 
+  it("renders the starting XI formation pitch and club profile details", () => {
+    const save = createFixtureSave();
+    const squad = save.players.filter((player) => player.clubId === club.id);
+    const pitchHtml = renderToStaticMarkup(
+      <PitchView
+        players={squad}
+        formation="4-3-3"
+        startingXI={save.startingXI}
+      />,
+    );
+    expect(pitchHtml).toContain("Matchday pitch");
+    expect(pitchHtml).toContain("GK");
+    expect(pitchHtml).toContain("11/11 set");
+
+    const clubHtml = renderToStaticMarkup(
+      <ClubPage
+        club={club}
+        clubs={clubs}
+        players={save.players}
+        table={save.leagueTable}
+        fixtures={save.fixtures}
+        matchHistory={save.matchHistory}
+        season={save.season}
+        currentMatchday={save.currentMatchday}
+        onClose={noop}
+      />,
+    );
+    expect(clubHtml).toContain(club.name);
+    expect(clubHtml).toContain("First team");
+    expect(clubHtml).toContain("Recent results");
+    expect(clubHtml).toContain("Upcoming fixtures");
+    expect(clubHtml).not.toContain("NaN");
+  });
+
   it("renders an explicit simulate round action in the cup bracket", () => {
     const html = renderToStaticMarkup(
       <CupBracket
@@ -301,6 +364,8 @@ describe("UI smoke render", () => {
       onToggleStarter: noop,
       onFormationChange: noop,
       onSuggestXI: noop,
+      onSetTransferListing: noop,
+      onRelease: noop,
       onPromoteYouth: noop,
       onRespond: noop,
       onAdvance: noop,

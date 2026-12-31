@@ -36,6 +36,9 @@ import {
 import { applyTransactions } from "./engine/finance";
 import {
   generateIncomingOffers,
+  MAX_SQUAD_SIZE,
+  releasePlayer as releasePlayerEngine,
+  squadCount,
   resolveOffers,
   respondToOffer as resolveTransferResponse,
   submitApproach,
@@ -315,6 +318,54 @@ function App(): JSX.Element {
     saveCareers(next);
     notify("Best available XI selected.");
   };
+  const setTransferListing = (
+    saveId: string,
+    player: Player,
+    listing: "sale" | "loan",
+  ): void => {
+    const save = saves.find((item) => item.id === saveId);
+    if (!save) return;
+    const transferListing =
+      player.transferListing === listing ? undefined : listing;
+    const next = saves.map((item) =>
+      item.id === saveId
+        ? {
+            ...item,
+            players: item.players.map((candidate) =>
+              candidate.id === player.id ? { ...candidate, transferListing } : candidate,
+            ),
+          }
+        : item,
+    );
+    setSaves(next);
+    saveCareers(next);
+    notify(
+      transferListing
+        ? `${player.name} listed for ${listing === "sale" ? "transfer" : "loan"}.`
+        : `${player.name} removed from the transfer list.`,
+    );
+  };
+  const releasePlayerFromSquad = (
+    saveId: string,
+    player: Player,
+  ): void => {
+    const save = saves.find((item) => item.id === saveId);
+    if (!save) return;
+    if (
+      !window.confirm(
+        `Release ${player.name}? The contract will be terminated immediately.`,
+      )
+    )
+      return;
+    const result = releasePlayerEngine(save, player.id);
+    if (result.error) return notify(result.error);
+    const next = saves.map((item) =>
+      item.id === saveId ? result.save : item,
+    );
+    setSaves(next);
+    saveCareers(next);
+    notify(`${player.name} released from the club.`);
+  };
   const updateFormation = (saveId: string, formation: Formation): void => {
     const next = saves.map((item) =>
       item.id === saveId
@@ -337,6 +388,8 @@ function App(): JSX.Element {
   const promoteYouth = (saveId: string, youth: YouthPlayer): void => {
     const save = saves.find((item) => item.id === saveId);
     if (!save) return;
+    if (squadCount(save.players, save.clubId) >= MAX_SQUAD_SIZE)
+      return notify(`Your club has reached the maximum squad size of ${MAX_SQUAD_SIZE}.`);
     const promoted: Player = {
       id: youth.id,
       name: youth.name,
@@ -663,6 +716,8 @@ function App(): JSX.Element {
               onToggleStarter={updateStartingXI}
               onFormationChange={updateFormation}
               onSuggestXI={suggestXI}
+              onSetTransferListing={setTransferListing}
+              onRelease={releasePlayerFromSquad}
               onPromoteYouth={promoteYouth}
               onRespond={respondToOffer}
               onAdvance={advanceDay}
@@ -699,6 +754,12 @@ interface CareerRouteProps {
   onToggleStarter: (saveId: string, player: Player) => void;
   onFormationChange: (saveId: string, formation: Formation) => void;
   onSuggestXI: (saveId: string) => void;
+  onSetTransferListing: (
+    saveId: string,
+    player: Player,
+    listing: "sale" | "loan",
+  ) => void;
+  onRelease: (saveId: string, player: Player) => void;
   onPromoteYouth: (saveId: string, player: YouthPlayer) => void;
   onRespond: (
     saveId: string,
@@ -731,6 +792,8 @@ function CareerRoute({
   onToggleStarter,
   onFormationChange,
   onSuggestXI,
+  onSetTransferListing,
+  onRelease,
   onPromoteYouth,
   onRespond,
   onAdvance,
@@ -771,6 +834,10 @@ function CareerRoute({
       onToggleStarter={(player) => onToggleStarter(save.id, player)}
       onFormationChange={(formation) => onFormationChange(save.id, formation)}
       onSuggestXI={() => onSuggestXI(save.id)}
+      onSetTransferListing={(player, listing) =>
+        onSetTransferListing(save.id, player, listing)
+      }
+      onRelease={(player) => onRelease(save.id, player)}
       onPromoteYouth={(player) => onPromoteYouth(save.id, player)}
       onRespond={(offer, status, counterAmount) =>
         onRespond(save.id, offer, status, counterAmount)

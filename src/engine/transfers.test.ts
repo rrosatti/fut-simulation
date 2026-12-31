@@ -10,6 +10,8 @@ import { generateLeagueFixtures } from "../engine/fixtureGenerator";
 import {
   generateIncomingOffers,
   loanUntilDate,
+  MAX_SQUAD_SIZE,
+  releasePlayer,
   resolveOffers,
   respondToOffer,
   submitApproach,
@@ -377,5 +379,75 @@ describe("incoming offers", () => {
     expect(
       result.save.offers.find((item) => item.id === competing.id)?.status,
     ).toBe("rejected");
+  });
+});
+
+describe("maximum squad size", () => {
+  it("blocks transfer approaches and incoming acceptances at the squad cap", () => {
+    const save = createTestSave();
+    const extra = Array.from({ length: MAX_SQUAD_SIZE }, (_, index) =>
+      createTestPlayer(`extra-${index}`, northbridge.id, "MD", 60),
+    );
+    const full = {
+      ...save,
+      players: [
+        ...save.players.filter((player) => player.clubId !== northbridge.id),
+        ...extra,
+      ],
+    };
+    const target = seedPlayers.find(
+      (player) => player.clubId === lakeside.id && player.position !== "GK",
+    )!;
+    const approach = submitApproach(full, target, clubs, "transfer");
+    expect(approach.error).toMatch(/maximum squad size/);
+
+    const offer: TransferOffer = {
+      id: "incoming-cap",
+      playerId: extra[0].id,
+      fromClubId: lakeside.id,
+      toClubId: northbridge.id,
+      amount: 10,
+      status: "pending",
+      createdAt: "2025-08-16T12:00:00.000Z",
+      type: "transfer",
+      direction: "incoming",
+    };
+    const sale = respondToOffer(insertOffer(full, offer), offer, "accepted", clubs);
+    expect(sale.error).toMatch(/maximum squad size/);
+    expect(
+      sale.save.players.find((player) => player.id === extra[0].id)?.clubId,
+    ).toBe(northbridge.id);
+
+    const released = releasePlayer(full, extra[0].id);
+    expect(released.error).toBeUndefined();
+    const saleOffer = { ...offer, playerId: extra[1].id };
+    const accepted = respondToOffer(
+      insertOffer(released.save, saleOffer),
+      saleOffer,
+      "accepted",
+      clubs,
+    );
+    expect(accepted.error).toBeUndefined();
+    expect(
+      accepted.save.players.find((player) => player.id === extra[1].id)?.clubId,
+    ).toBe(lakeside.id);
+  });
+
+  it("excludes maxed-out clubs from generated incoming bids", () => {
+    const save = createTestSave();
+    const extra = Array.from({ length: MAX_SQUAD_SIZE }, (_, index) =>
+      createTestPlayer(`full-${index}`, lakeside.id, "MD", 60),
+    );
+    const fullBuyers = {
+      ...save,
+      currentMatchday: 9,
+      currentDate: "2025-09-20",
+      players: [
+        ...save.players.filter((player) => player.clubId !== lakeside.id),
+        ...extra,
+      ],
+    };
+    const offers = generateIncomingOffers(fullBuyers, clubs);
+    expect(offers.every((offer) => offer.fromClubId !== lakeside.id)).toBe(true);
   });
 });

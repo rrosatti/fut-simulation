@@ -12,6 +12,7 @@ import { transferStrictnessMultiplier } from "./difficulty";
 import type { TransferStrictness } from "../types";
 
 export const MINIMUM_SQUAD_SIZE = 11;
+export const MAX_SQUAD_SIZE = 26;
 
 const roundMoney = (value: number): number => Math.round(value * 10) / 10;
 
@@ -54,6 +55,8 @@ function evaluateOutgoingApproach(
   if (!player || !buyer || !seller) return { status: "rejected" };
   if (squadCount(players, seller.id) <= MINIMUM_SQUAD_SIZE)
     return { status: "rejected" };
+  if (squadCount(players, buyer.id) >= MAX_SQUAD_SIZE)
+    return { status: "rejected" };
 
   const base =
     offer.type === "loan"
@@ -77,6 +80,8 @@ function evaluateIncomingCounter(
   const player = players.find((item) => item.id === offer.playerId);
   const buyer = clubs.find((club) => club.id === offer.fromClubId);
   if (!player || !buyer) return { status: "rejected" };
+  if (squadCount(players, offer.toClubId) >= MAX_SQUAD_SIZE)
+    return { status: "rejected" };
   const ceiling = roundMoney(
     (offer.type === "loan"
       ? loanFee(player, offer.durationMonths || 6)
@@ -160,6 +165,11 @@ function canCompleteManagedAcceptance(
   if (squadCount(save.players, save.clubId) <= MINIMUM_SQUAD_SIZE)
     return "Your club must keep at least 11 first-team players.";
   if (
+    incoming &&
+    squadCount(save.players, save.clubId) >= MAX_SQUAD_SIZE
+  )
+    return `Your club has reached the maximum squad size of ${MAX_SQUAD_SIZE}.`;
+  if (
     !incoming &&
     squadCount(save.players, offer.toClubId) <= MINIMUM_SQUAD_SIZE &&
     clubs.some((club) => club.id === offer.toClubId)
@@ -176,6 +186,11 @@ export function submitApproach(
 ): { save: CareerSave; outcome?: TransferOfferStatus; error?: string } {
   if (!isTransferWindowOpen(save.currentDate))
     return { save, error: "The transfer window is currently closed." };
+  if (squadCount(save.players, save.clubId) >= MAX_SQUAD_SIZE)
+    return {
+      save,
+      error: `Your club has reached the maximum squad size of ${MAX_SQUAD_SIZE}.`,
+    };
   if (
     save.offers.some(
       (offer) => offer.playerId === player.id && isActiveOffer(offer),
@@ -346,6 +361,34 @@ export function resolveOffers(
   return current;
 }
 
+export function releasePlayer(
+  save: CareerSave,
+  playerId: string,
+): { save: CareerSave; error?: string } {
+  const player = save.players.find((item) => item.id === playerId);
+  if (!player) return { save, error: "This player is no longer at the club." };
+  if (player.clubId !== save.clubId)
+    return { save, error: "Only your own players can be released." };
+  if (squadCount(save.players, save.clubId) <= MINIMUM_SQUAD_SIZE)
+    return {
+      save,
+      error: "Your club must keep at least 11 first-team players.",
+    };
+  const players = save.players.filter((item) => item.id !== playerId);
+  return {
+    save: {
+      ...save,
+      players,
+      startingXI: rebuildStartingXI(
+        players,
+        save.clubId,
+        save.formation,
+        save.startingXI,
+      ),
+    },
+  };
+}
+
 export function generateIncomingOffers(
   save: CareerSave,
   clubs: Club[],
@@ -366,16 +409,27 @@ export function generateIncomingOffers(
           (offer) => offer.playerId === player.id && isActiveOffer(offer),
         ),
     )
-    .sort((first, second) => second.level - first.level);
+    .sort(
+      (first, second) =>
+        Number(Boolean(second.transferListing)) -
+          Number(Boolean(first.transferListing)) ||
+        second.level - first.level,
+    );
   const player =
     candidates[save.currentMatchday % Math.max(1, candidates.length)];
   if (!player) return [];
 
-  const isLoan = save.currentMatchday % 3 === 0;
+  const isLoan =
+    player.transferListing === "loan"
+      ? true
+      : player.transferListing === "sale"
+        ? false
+        : save.currentMatchday % 3 === 0;
   const buyers = clubs.filter(
     (club) =>
       club.id !== save.clubId &&
       squadCount(save.players, club.id) > MINIMUM_SQUAD_SIZE &&
+      squadCount(save.players, club.id) < MAX_SQUAD_SIZE &&
       (isLoan || club.budget >= player.marketValue * 0.9),
   );
   if (buyers.length === 0) return [];

@@ -47,6 +47,7 @@ import type {
   Club,
   CupMatch,
   MatchResult,
+  SeasonAwards,
   SeasonSummary,
   TrainingIntensity,
   TrophyRecord,
@@ -173,6 +174,42 @@ function collectSeasonTrophies(
     });
 
   return { trophies, cwcWinnerId, cwcMatches: simulatedCWC.matches };
+}
+
+export function applyEndOfSeasonRecognition(
+  players: CareerSave["players"],
+  awards: SeasonAwards,
+): CareerSave["players"] {
+  const awardWinnerIds = new Set(
+    [
+      awards.goldenBootPlayerId,
+      awards.goldenGlovePlayerId,
+      awards.playerOfTheSeasonPlayerId,
+    ].filter(Boolean) as string[],
+  );
+  return players.map((player) => {
+    const awardWinner = awardWinnerIds.has(player.id);
+    const contribution =
+      player.position === "GK"
+        ? (player.cleanSheets || 0) * 2
+        : player.goals * 2 + player.assists;
+    const decorated = awardWinner || contribution >= 20;
+    const highPerformance =
+      awardWinner ||
+      (player.position === "GK"
+        ? (player.cleanSheets || 0) >= 6
+        : player.goals + player.assists >= 12);
+    const lowPerformance =
+      player.goals + player.assists < 3 && player.age >= 24 && !decorated;
+    const marketValue = highPerformance
+      ? Math.round(player.marketValue * 1.1 * 10) / 10
+      : lowPerformance
+        ? Math.round(player.marketValue * 0.95 * 10) / 10
+        : player.marketValue;
+    return decorated
+      ? { ...player, superstar: true, marketValue }
+      : { ...player, marketValue };
+  });
 }
 
 export function resetPlayersForNewSeason(
@@ -491,7 +528,10 @@ export function advanceMatchday(
     ];
 
     const renewals = renewExpiringContracts(
-      resetPlayersForNewSeason(save.players, save.season),
+      resetPlayersForNewSeason(
+        applyEndOfSeasonRecognition(save.players, awards),
+        save.season,
+      ),
       save.clubId,
       save.economy.budget,
     );
