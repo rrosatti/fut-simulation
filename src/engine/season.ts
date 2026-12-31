@@ -156,8 +156,13 @@ function collectSeasonTrophies(
       clubId: leagueWinnerId,
     });
 
+  const managedClub = clubs.find((club) => club.id === save.clubId);
+  const managedCountry = managedClub?.country;
   const cupWinnerId = save.cupMatches.find(
-    (match) => match.round === "Final" && match.status === "played",
+    (match) =>
+      match.round === "Final" &&
+      match.status === "played" &&
+      match.country === managedCountry,
   )?.winnerClubId;
   if (cupWinnerId)
     trophies.push({
@@ -196,7 +201,7 @@ export function applyEndOfSeasonRecognition(
       player.position === "GK"
         ? (player.cleanSheets || 0) * 2
         : player.goals * 2 + player.assists;
-    const decorated = awardWinner || contribution >= 20;
+    const decorated = awardWinner || (contribution >= 20 && player.age >= 24);
     const highPerformance =
       awardWinner ||
       (player.position === "GK"
@@ -374,7 +379,7 @@ function resolveSeason(
     ranked.find(
       (row) => row.club === clubs.find((club) => club.id === save.clubId)?.name,
     ) || save.leagueTable[0];
-  const champion = ranked.find((row) => divisionOne.includes(row.club));
+  const champion = rankedDiv1[0];
   return {
     divisions,
     clubLevels,

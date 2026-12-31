@@ -243,11 +243,17 @@ export type TacticalStyle =
   | "High Press";
 export type Formation = "4-3-3" | "4-4-2" | "3-5-2" | "4-2-3-1";
 
-export type CupRound = "Quarter-final" | "Semi-final" | "Final";
+export type CupRound =
+  | "Round of 32"
+  | "Round of 16"
+  | "Quarter-final"
+  | "Semi-final"
+  | "Final";
 
 export interface CupMatch {
   id: string;
   round: CupRound;
+  country?: string;
   homeClubId?: string;
   awayClubId?: string;
   homeLabel?: string;

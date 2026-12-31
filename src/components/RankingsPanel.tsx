@@ -16,6 +16,9 @@ interface RankingsPanelProps {
   onPlayerSelect: (player: Player) => void;
 }
 
+const CLUB_PAGE_SIZE = 20;
+const PLAYER_PAGE_SIZE = 10;
+
 export function RankingsPanel({
   clubs,
   players,
@@ -26,8 +29,43 @@ export function RankingsPanel({
   const [metric, setMetric] = useState<"goals" | "assists" | "cleanSheets">(
     "goals",
   );
+  const [clubSearch, setClubSearch] = useState("");
+  const [clubPage, setClubPage] = useState(0);
+  const [playerSearch, setPlayerSearch] = useState("");
+  const [playerPage, setPlayerPage] = useState(0);
+
   const clubRankings = computeClubRankings(clubs, leagueTable, trophyHistory);
   const playerRankings = computePlayerRankings(players, clubs, metric);
+
+  const filteredClubRows = clubSearch
+    ? clubRankings.filter((row) =>
+        row.club.name.toLowerCase().includes(clubSearch.toLowerCase()),
+      )
+    : clubRankings;
+  const clubPageCount = Math.max(
+    1,
+    Math.ceil(filteredClubRows.length / CLUB_PAGE_SIZE),
+  );
+  const safeClubPage = Math.min(clubPage, clubPageCount - 1);
+  const visibleClubRows = filteredClubRows.slice(
+    safeClubPage * CLUB_PAGE_SIZE,
+    safeClubPage * CLUB_PAGE_SIZE + CLUB_PAGE_SIZE,
+  );
+
+  const filteredPlayerRows = playerSearch
+    ? playerRankings.filter((row) =>
+        row.player.name.toLowerCase().includes(playerSearch.toLowerCase()),
+      )
+    : playerRankings;
+  const playerPageCount = Math.max(
+    1,
+    Math.ceil(filteredPlayerRows.length / PLAYER_PAGE_SIZE),
+  );
+  const safePlayerPage = Math.min(playerPage, playerPageCount - 1);
+  const visiblePlayerRows = filteredPlayerRows.slice(
+    safePlayerPage * PLAYER_PAGE_SIZE,
+    safePlayerPage * PLAYER_PAGE_SIZE + PLAYER_PAGE_SIZE,
+  );
 
   return (
     <div className="dash-card awards-panel">
@@ -46,7 +84,34 @@ export function RankingsPanel({
               <p className="eyebrow">Clubs</p>
               <h2>Power rankings</h2>
             </div>
-            <span className="competition">GLOBAL</span>
+            <div className="offer-actions">
+              <input
+                type="search"
+                placeholder="Search clubs…"
+                value={clubSearch}
+                onChange={(event) => {
+                  setClubSearch(event.target.value);
+                  setClubPage(0);
+                }}
+              />
+              <span className="competition">
+                {safeClubPage + 1} / {clubPageCount}
+              </span>
+              <button
+                disabled={safeClubPage === 0}
+                onClick={() => setClubPage((page) => Math.max(0, page - 1))}
+              >
+                Prev
+              </button>
+              <button
+                disabled={safeClubPage >= clubPageCount - 1}
+                onClick={() =>
+                  setClubPage((page) => Math.min(clubPageCount - 1, page + 1))
+                }
+              >
+                Next
+              </button>
+            </div>
           </div>
           <table className="rankings-table">
             <thead>
@@ -61,7 +126,7 @@ export function RankingsPanel({
               </tr>
             </thead>
             <tbody>
-              {clubRankings.map((row) => (
+              {visibleClubRows.map((row) => (
                 <tr key={row.club.id}>
                   <td>{row.pos}</td>
                   <td>
@@ -108,6 +173,34 @@ export function RankingsPanel({
               >
                 Clean Sheets
               </button>
+              <input
+                type="search"
+                placeholder="Search players…"
+                value={playerSearch}
+                onChange={(event) => {
+                  setPlayerSearch(event.target.value);
+                  setPlayerPage(0);
+                }}
+              />
+              <span className="competition">
+                {safePlayerPage + 1} / {playerPageCount}
+              </span>
+              <button
+                disabled={safePlayerPage === 0}
+                onClick={() => setPlayerPage((page) => Math.max(0, page - 1))}
+              >
+                Prev
+              </button>
+              <button
+                disabled={safePlayerPage >= playerPageCount - 1}
+                onClick={() =>
+                  setPlayerPage((page) =>
+                    Math.min(playerPageCount - 1, page + 1),
+                  )
+                }
+              >
+                Next
+              </button>
             </div>
           </div>
           <table className="rankings-table">
@@ -128,7 +221,7 @@ export function RankingsPanel({
               </tr>
             </thead>
             <tbody>
-              {playerRankings.slice(0, 10).map((row) => (
+              {visiblePlayerRows.map((row) => (
                 <tr key={row.player.id}>
                   <td>{row.pos}</td>
                   <td>

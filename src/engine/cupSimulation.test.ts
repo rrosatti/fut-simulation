@@ -10,6 +10,9 @@ import { createCupBracket } from "./cup";
 import { clubs } from "../data/clubs";
 import type { Club, CupMatch } from "../types";
 
+const engClubs = clubs.filter((c) => c.country === "England");
+const allCountries = [...new Set(clubs.map((c) => c.country))];
+
 const home: Club = {
   id: "home",
   name: "Home FC",
@@ -36,10 +39,18 @@ const away: Club = {
 };
 
 it("advances every winner through the final exactly once", () => {
-  let bracket = createCupBracket(clubs);
-  for (const round of ["Quarter-final", "Semi-final", "Final"]) {
-    bracket = simulateCupRound(bracket, clubs);
-    for (const match of bracket.filter((entry) => entry.round === round)) {
+  let bracket = createCupBracket(clubs, "England");
+  for (const round of [
+    "Round of 32",
+    "Round of 16",
+    "Quarter-final",
+    "Semi-final",
+    "Final",
+  ]) {
+    bracket = simulateCupRound(bracket, engClubs);
+    for (const match of bracket.filter(
+      (entry) => entry.round === round && entry.country === "England",
+    )) {
       expect(match.status).toBe("played");
       const homeWon =
         (match.homePenalties ?? match.homeGoals!) >
@@ -49,22 +60,22 @@ it("advances every winner through the final exactly once", () => {
       );
     }
   }
-  expect(simulateCupRound(bracket, clubs)).toBe(bracket);
+  expect(simulateCupRound(bracket, engClubs)).toBe(bracket);
 });
 
 describe("cup scheduling and winner propagation", () => {
   it("schedules the first ready round only once its minimum day is reached", () => {
-    const bracket = createCupBracket(clubs);
-    expect(cupAfterMatchday(bracket, 2, clubs)).toBeUndefined();
-    expect(cupAfterMatchday(bracket, 3, clubs)).toBe("Quarter-final");
+    const bracket = createCupBracket(clubs, "England");
+    expect(cupAfterMatchday(bracket, 2, engClubs)).toBeUndefined();
+    expect(cupAfterMatchday(bracket, 3, engClubs)).toBe("Round of 32");
   });
 
   it("keeps placeholders intact when winners are missing and fills them when known", () => {
-    const bracket = createCupBracket(clubs);
+    const bracket = createCupBracket(clubs, "England");
     expect(propagateCupWinners(bracket)).toEqual(bracket);
 
-    const withQuarterFinalWinners = bracket.map((match) =>
-      match.round === "Quarter-final"
+    const withR32Winners = bracket.map((match) =>
+      match.round === "Round of 32"
         ? {
             ...match,
             status: "played" as const,
@@ -74,23 +85,25 @@ describe("cup scheduling and winner propagation", () => {
           }
         : match,
     );
-    const next = propagateCupWinners(withQuarterFinalWinners);
-    expect(next.find((match) => match.id === "cup-sf-1")?.awayClubId).toBe(
-      withQuarterFinalWinners[1].homeClubId,
+    const next = propagateCupWinners(withR32Winners);
+    const firstR16 = next.find(
+      (match) => match.round === "Round of 16" && match.country === "England",
     );
-    expect(next.find((match) => match.id === "cup-sf-1")?.awayLabel).toBeUndefined();
-    expect(findReadyCupRound(next, clubs)).toBe("Semi-final");
-    expect(cupAfterMatchday(next, 5, clubs)).toBeUndefined();
-    expect(cupAfterMatchday(next, 6, clubs)).toBe("Semi-final");
-    expect(next.find((match) => match.id === "cup-final")?.homeLabel).toBe(
-      "Winner SF 1",
+    expect(firstR16?.awayClubId).toBe(withR32Winners[1].homeClubId);
+    expect(firstR16?.awayLabel).toBeUndefined();
+    expect(findReadyCupRound(next, engClubs)).toBe("Round of 16");
+    expect(cupAfterMatchday(next, 5, engClubs)).toBeUndefined();
+    expect(cupAfterMatchday(next, 6, engClubs)).toBe("Round of 16");
+    const firstQF = next.find(
+      (match) => match.round === "Quarter-final" && match.country === "England",
     );
+    expect(firstQF?.homeLabel).toBe("Winner R16");
   });
 
   it("ignores a broken round instead of deadlocking later rounds", () => {
-    const broken = createCupBracket(clubs)
+    const broken = createCupBracket(clubs, "England")
       .map((match) =>
-        match.round === "Quarter-final"
+        match.round === "Round of 32"
           ? {
               ...match,
               status: "played" as const,
@@ -101,30 +114,34 @@ describe("cup scheduling and winner propagation", () => {
           : match,
       )
       .map((match) =>
-        match.id === "cup-sf-1" ? { ...match, awayClubId: undefined } : match,
+        match.id === "cup-england-r16-00"
+          ? { ...match, awayClubId: undefined }
+          : match,
       );
-    expect(findReadyCupRound(broken, clubs)).toBeUndefined();
-    expect(cupAfterMatchday(broken, 9, clubs)).toBeUndefined();
-    expect(simulateCupRound(broken, clubs)).toBe(broken);
+    expect(findReadyCupRound(broken, engClubs)).toBeUndefined();
+    expect(cupAfterMatchday(broken, 9, engClubs)).toBeUndefined();
+    expect(simulateCupRound(broken, engClubs)).toBe(broken);
 
     const repaired = propagateCupWinners(broken);
-    expect(findReadyCupRound(repaired, clubs)).toBe("Semi-final");
-    expect(cupAfterMatchday(repaired, 9, clubs)).toBe("Semi-final");
+    expect(findReadyCupRound(repaired, engClubs)).toBe("Round of 16");
+    expect(cupAfterMatchday(repaired, 9, engClubs)).toBe("Round of 16");
   });
 
   it("uses an injected play callback and advances the bracket", () => {
-    let bracket = createCupBracket(clubs);
-    bracket = simulateCupRound(bracket, clubs, (home, _away, match) => {
-      expect(match?.round).toBe("Quarter-final");
+    let bracket = createCupBracket(clubs, "England");
+    bracket = simulateCupRound(bracket, engClubs, (home, _away, match) => {
+      expect(match?.round).toBe("Round of 32");
       expect(home).toBeDefined();
       return { homeGoals: 2, awayGoals: 0 };
     });
     expect(
       bracket
-        .filter((match) => match.round === "Quarter-final")
+        .filter(
+          (match) => match.round === "Round of 32" && match.country === "England",
+        )
         .every((match) => match.status === "played"),
     ).toBe(true);
-    expect(findReadyCupRound(bracket, clubs)).toBe("Semi-final");
+    expect(findReadyCupRound(bracket, engClubs)).toBe("Round of 16");
   });
 });
 

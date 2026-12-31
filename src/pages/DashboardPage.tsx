@@ -202,6 +202,12 @@ export function DashboardPage({
   const awayClub =
     clubs.find((item) => item.id === nextFixture?.awayClubId) || clubs[1];
   const opponent = homeClub.id === club.id ? awayClub : homeClub;
+  // Show only Division 1 clubs on the main league table card.
+  const division1Clubs = clubs.filter((club) => club.division === 1);
+  const displayTable = table.filter(
+    (row) =>
+      division1Clubs.some((c) => c.name === row.club),
+  );
   const cupMatches = save?.cupMatches || createCupBracket(clubs);
   const seedPlayers = save?.players || defaultPlayers;
   const selectedPlayerRecord = selectedPlayer
@@ -288,6 +294,7 @@ export function DashboardPage({
         <div className="club-identity">
           <ClubBadge club={club} />
           <strong>{club.name}</strong>
+          <span>{club.country}</span>
           <span>Manager: {manager}</span>
         </div>
         <nav>
@@ -430,7 +437,7 @@ export function DashboardPage({
                 <div className="card-head">
                   <div>
                     <p className="eyebrow">
-                      {save?.season || "2025/26"} · All divisions
+                      {save?.season || "2025/26"} · Division 1
                     </p>
                     <h2>League table</h2>
                   </div>
@@ -457,7 +464,7 @@ export function DashboardPage({
                     </tr>
                   </thead>
                   <tbody>
-                    {table.map((row) => (
+                    {displayTable.map((row) => (
                       <tr
                         key={row.club}
                         className={`${row.club === club.name ? "highlight" : ""} club-row-button`}

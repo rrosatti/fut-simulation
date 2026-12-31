@@ -1,33 +1,52 @@
 import { simulateMatch } from "./matchSimulation";
 import type { Club, CupMatch, CupRound } from "../types";
 
-const rounds: CupMatch["round"][] = ["Quarter-final", "Semi-final", "Final"];
+const ROUND_ORDER: CupRound[] = [
+  "Round of 32",
+  "Round of 16",
+  "Quarter-final",
+  "Semi-final",
+  "Final",
+];
+
+export const rounds: CupMatch["round"][] = ROUND_ORDER;
+
+function roundMatches(
+  matches: CupMatch[],
+  country: string | undefined,
+  round: CupRound,
+): CupMatch[] {
+  return matches
+    .filter(
+      (m) => (m.country ?? "") === (country ?? "") && m.round === round,
+    )
+    .sort((a, b) => a.id.localeCompare(b.id));
+}
+
+function winnerFromMatch(match: CupMatch | undefined): string | undefined {
+  return match?.winnerClubId;
+}
 
 export function propagateCupWinners(matches: CupMatch[]): CupMatch[] {
   const next = matches.map((match) => ({ ...match }));
-  const winner = (id: string): string | undefined =>
-    next.find((match) => match.id === id)?.winnerClubId;
-  const qf1 = winner("cup-qf-1");
-  const qf2 = winner("cup-qf-2");
-  const sf1 = winner("cup-sf-1");
-  const sf2 = winner("cup-sf-2");
-
-  const semi1 = next.find((match) => match.id === "cup-sf-1");
-  if (semi1 && qf2) {
-    semi1.awayClubId = qf2;
-    delete semi1.awayLabel;
-  }
-  const semi2 = next.find((match) => match.id === "cup-sf-2");
-  if (semi2 && qf1) {
-    semi2.awayClubId = qf1;
-    delete semi2.awayLabel;
-  }
-  const final = next.find((match) => match.id === "cup-final");
-  if (final && sf1 && sf2) {
-    final.homeClubId = sf1;
-    final.awayClubId = sf2;
-    delete final.homeLabel;
-    delete final.awayLabel;
+  const countries = [...new Set(next.map((m) => m.country ?? ""))];
+  for (const country of countries) {
+    for (let r = 0; r < ROUND_ORDER.length - 1; r++) {
+      const current = roundMatches(next, country, ROUND_ORDER[r]);
+      const upcoming = roundMatches(next, country, ROUND_ORDER[r + 1]);
+      upcoming.forEach((match, i) => {
+        const homeWinner = winnerFromMatch(current[i * 2]);
+        const awayWinner = winnerFromMatch(current[i * 2 + 1]);
+        if (homeWinner) {
+          match.homeClubId = homeWinner;
+          delete match.homeLabel;
+        }
+        if (awayWinner) {
+          match.awayClubId = awayWinner;
+          delete match.awayLabel;
+        }
+      });
+    }
   }
   return next;
 }
@@ -54,7 +73,7 @@ export function findReadyCupRound(
   matches: CupMatch[],
   clubs?: Club[],
 ): CupRound | undefined {
-  return rounds.find((candidate) =>
+  return ROUND_ORDER.find((candidate) =>
     matches.some(
       (match) => match.round === candidate && isCupMatchReady(match, clubs),
     ),
@@ -86,7 +105,7 @@ export function cupAfterMatchday(
   clubs?: Club[],
 ): CupRound | undefined {
   const round = findReadyCupRound(matches, clubs);
-  return round && day >= (rounds.indexOf(round) + 1) * 3 ? round : undefined;
+  return round && day >= (ROUND_ORDER.indexOf(round) + 1) * 3 ? round : undefined;
 }
 
 export function simulateCupRound(

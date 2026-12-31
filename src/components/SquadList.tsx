@@ -1,4 +1,5 @@
 import type { Formation, Player } from "../types";
+import { useMemo, useState } from "react";
 import {
   FORMATION_SLOTS,
   isVersatile,
@@ -9,6 +10,17 @@ import "../fixtures.css";
 import "../squad.css";
 import { playerCareerTotals } from "../engine/playerStats";
 import { MAX_SQUAD_SIZE } from "../engine/transfers";
+
+type SortKey =
+  | "name"
+  | "age"
+  | "level"
+  | "condition"
+  | "morale"
+  | "goals"
+  | "assists"
+  | "marketValue"
+  | "contract";
 
 interface SquadListProps {
   players: Player[];
@@ -50,6 +62,36 @@ export function SquadList({
         Boolean(entry),
       ),
   );
+  const [sortKey, setSortKey] = useState<SortKey>("level");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [search, setSearch] = useState("");
+  const [posFilter, setPosFilter] = useState<string>("all");
+
+  const sortValue = (p: Player, key: SortKey) => {
+    const aPos = assignedPositions.get(p.id);
+    const effLevel = aPos ? playerLevelAtPosition(p, aPos) : p.level;
+    switch (key) {
+      case "name":
+        return p.name;
+      case "age":
+        return p.age;
+      case "level":
+        return effLevel;
+      case "condition":
+        return p.condition;
+      case "morale":
+        return p.morale;
+      case "goals":
+        return p.goals;
+      case "assists":
+        return p.assists;
+      case "marketValue":
+        return p.marketValue;
+      case "contract":
+        return p.contractYearsRemaining;
+    }
+  };
+
   const cardStatus = (player: Player): string => {
     if (player.suspensionWeeks > 0)
       return `Suspended ${player.suspensionWeeks}w`;
@@ -58,6 +100,39 @@ export function SquadList({
     if (player.yellowCards > 0)
       return `${player.yellowCards} yellow card${player.yellowCards === 1 ? "" : "s"} · ${5 - (player.yellowCards % 5)} to ban`;
     return "No cards";
+  };
+
+  const filtered = useMemo(() => {
+    let result = [...players];
+    if (search) {
+      const q = search.toLowerCase();
+      result = result.filter((p) => p.name.toLowerCase().includes(q));
+    }
+    if (posFilter !== "all") {
+      result = result.filter((p) =>
+        (assignedPositions.get(p.id) || p.position) === posFilter,
+      );
+    }
+    result.sort((a, b) => {
+      const av = sortValue(a, sortKey);
+      const bv = sortValue(b, sortKey);
+      const dir = sortDir === "asc" ? 1 : -1;
+      if (typeof av === "string" || typeof bv === "string") {
+        if (typeof av === "string" && typeof bv === "string")
+          return av.localeCompare(bv) * dir;
+        return 0;
+      }
+      return ((av as number) - (bv as number)) * dir;
+    });
+    return result;
+  }, [players, assignedPositions, search, posFilter, sortKey, sortDir]);
+
+  const handleSort = (key: SortKey) => {
+    if (key === sortKey) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    else {
+      setSortKey(key);
+      setSortDir("desc");
+    }
   };
   return (
     <div className="dash-card squad-panel">
@@ -88,6 +163,30 @@ export function SquadList({
               <option>4-2-3-1</option>
             </select>
           </label>
+          <input
+            type="search"
+            placeholder="Search players…"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            className="squad-search"
+          />
+          <label className="formation-control">
+            Position{" "}
+            <select
+              value={posFilter}
+              onChange={(event) => setPosFilter(event.target.value)}
+            >
+              <option value="all">All</option>
+              <option>GK</option>
+              <option>LB</option>
+              <option>RB</option>
+              <option>CB</option>
+              <option>DM</option>
+              <option>MD</option>
+              <option>WG</option>
+              <option>FW</option>
+            </select>
+          </label>
         </div>
       </div>
       <p className="formation-slots">
@@ -97,24 +196,42 @@ export function SquadList({
       <table>
         <thead>
           <tr>
-            <th>PLAYER</th>
+            <th onClick={() => handleSort("name")} style={{ cursor: "pointer" }}>
+              PLAYER{sortKey === "name" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+            </th>
             <th>XI</th>
             <th>POS</th>
-            <th>AGE</th>
-            <th>LVL</th>
-            <th>FIT</th>
-            <th>MORALE</th>
+            <th onClick={() => handleSort("age")} style={{ cursor: "pointer" }}>
+              AGE{sortKey === "age" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+            </th>
+            <th onClick={() => handleSort("level")} style={{ cursor: "pointer" }}>
+              LVL{sortKey === "level" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+            </th>
+            <th onClick={() => handleSort("condition")} style={{ cursor: "pointer" }}>
+              FIT{sortKey === "condition" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+            </th>
+            <th onClick={() => handleSort("morale")} style={{ cursor: "pointer" }}>
+              MORALE{sortKey === "morale" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+            </th>
             <th>CARDS</th>
-            <th>G</th>
-            <th>A</th>
-            <th>VALUE</th>
+            <th onClick={() => handleSort("goals")} style={{ cursor: "pointer" }}>
+              G{sortKey === "goals" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+            </th>
+            <th onClick={() => handleSort("assists")} style={{ cursor: "pointer" }}>
+              A{sortKey === "assists" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+            </th>
+            <th onClick={() => handleSort("marketValue")} style={{ cursor: "pointer" }}>
+              VALUE{sortKey === "marketValue" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+            </th>
             <th>LIST</th>
-            <th>CONTRACT</th>
+            <th onClick={() => handleSort("contract")} style={{ cursor: "pointer" }}>
+              CONTRACT{sortKey === "contract" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+            </th>
             <th>STATUS</th>
           </tr>
         </thead>
         <tbody>
-          {players.map((player) => {
+          {filtered.map((player) => {
             const assignedPosition = assignedPositions.get(player.id);
             const effectiveLevel = assignedPosition
               ? playerLevelAtPosition(player, assignedPosition)

@@ -200,7 +200,8 @@ export function submitApproach(
 ): { save: CareerSave; outcome?: TransferOfferStatus; error?: string } {
   if (!isTransferWindowOpen(save.currentDate))
     return { save, error: "The transfer window is currently closed." };
-  if (squadCount(save.players, save.clubId) >= MAX_SQUAD_SIZE)
+  const isIncoming = player.clubId !== save.clubId;
+  if (isIncoming && squadCount(save.players, save.clubId) >= MAX_SQUAD_SIZE)
     return {
       save,
       error: `Your club has reached the maximum squad size of ${MAX_SQUAD_SIZE}.`,
@@ -213,7 +214,7 @@ export function submitApproach(
     return { save, error: `${player.name} already has an active offer.` };
   const durationMonths = type === "loan" ? 6 : undefined;
   const amount = type === "loan" ? loanFee(player) : player.marketValue;
-  if (save.economy.budget < amount)
+  if (isIncoming && save.economy.budget < amount)
     return {
       save,
       error: `The club cannot afford this ${type === "loan" ? "loan fee" : "transfer offer"}.`,

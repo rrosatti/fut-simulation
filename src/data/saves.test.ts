@@ -96,7 +96,7 @@ describe("career saves", () => {
 
   it("propagates played cup winners and preserves a valid pending round", () => {
     const bracket = createCupBracket(clubs).map((match) =>
-      match.round === "Quarter-final"
+      match.round === "Round of 32"
         ? {
             ...match,
             status: "played" as const,
@@ -112,12 +112,14 @@ describe("career saves", () => {
       manager: "Tester",
       clubId: clubs[0].id,
       cupMatches: bracket,
-      pendingCupRound: "Semi-final",
+      pendingCupRound: "Round of 16",
     });
 
-    expect(save.pendingCupRound).toBe("Semi-final");
-    expect(save.cupMatches.find((match) => match.id === "cup-sf-1")?.awayClubId).toBe(
-      bracket[1].homeClubId,
+    expect(save.pendingCupRound).toBe("Round of 16");
+    const engR16First = save.cupMatches.find(
+      (match) => match.id === "cup-england-r16-00",
     );
+    expect(engR16First?.awayClubId).toBe(bracket[1].homeClubId);
+    expect(engR16First?.awayLabel).toBeUndefined();
   });
 });

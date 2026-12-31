@@ -42,7 +42,9 @@ it("plays three midweek rounds without advancing league standings or duplicating
   const days: number[] = [];
   for (let turn = 0; turn < 13; turn += 1) {
     const match =
-      save.pendingCupRound === "Quarter-final" ? save.cupMatches[0] : undefined;
+      save.pendingCupRound === "Round of 32"
+        ? save.cupMatches.find((m) => m.round === save.pendingCupRound && m.country === clubs[0].country)
+        : undefined;
     const manual = match && {
       homeClub: clubs.find((club) => club.id === match.homeClubId)!.name,
       awayClub: clubs.find((club) => club.id === match.awayClubId)!.name,
@@ -64,7 +66,11 @@ it("plays three midweek rounds without advancing league standings or duplicating
         ),
       ).toBe(true);
       if (manual)
-        expect(advanced.save.cupMatches[0].winnerClubId).toBe(challenger);
+        expect(
+          advanced.save.cupMatches.find(
+            (m) => m.round === save.pendingCupRound && m.country === clubs[0].country,
+          )?.winnerClubId,
+        ).toBe(challenger);
     }
     save = advanced.save;
   }
@@ -87,7 +93,7 @@ it("recovers from a stale pending cup round without rolling over the season", ()
 
   expect(advanced.seasonEnded).toBeUndefined();
   expect(advanced.save.season).toBe(save.season);
-  expect(advanced.save.pendingCupRound).toBe("Quarter-final");
+  expect(advanced.save.pendingCupRound).toBe("Round of 32");
   expect(advanced.save.currentMatchday).toBe(3);
   expect(advanced.save.leagueTable.some((row) => row.played > 0)).toBe(true);
 });
@@ -398,8 +404,9 @@ describe("advanceMatchday season rollover", () => {
 
   it("archives league and cup trophies at the season rollover", () => {
     const save = createTestCareer();
+    const engFinalMatchId = `cup-england-final`;
     const cupMatches = save.cupMatches.map((match) =>
-      match.id === "cup-final"
+      match.id === engFinalMatchId
         ? {
             ...match,
             status: "played" as const,

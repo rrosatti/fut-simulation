@@ -113,12 +113,12 @@ describe("full career regression", () => {
       ).toBe(true);
     }
 
-    expect(save.season).toBe("2028/29");
+    expect(save.season).toBe("2027/28");
     expect(approaches).toBe(1);
     expect(incomingResponses).toBeGreaterThan(0);
-    expect(save.seasonAwards).toHaveLength(3);
+    expect(save.seasonAwards).toHaveLength(2);
     expect(save.trophyHistory.length).toBeGreaterThanOrEqual(2);
-    expect(save.lastSeasonSummary?.season).toBe("2027/28");
+    expect(save.lastSeasonSummary?.season).toBe("2026/27");
     expect(scoutCandidates.length).toBeGreaterThan(seedScouts.length);
   });
 });
