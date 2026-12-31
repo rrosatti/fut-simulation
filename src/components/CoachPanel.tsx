@@ -1,6 +1,13 @@
 import { Award, BriefcaseBusiness, ShieldCheck } from "lucide-react";
 import { seedCoaches } from "../data/coaches";
-import type { Coach, Player, TacticalStyle, TrainingIntensity } from "../types";
+import type {
+  Club,
+  Coach,
+  CoachOffer,
+  Player,
+  TacticalStyle,
+  TrainingIntensity,
+} from "../types";
 import "../coaching.css";
 
 interface CoachPanelProps {
@@ -11,6 +18,10 @@ interface CoachPanelProps {
   onTrainingChange: (intensity: TrainingIntensity) => void;
   onTacticChange: (tactic: TacticalStyle) => void;
   onHire?: (coach: Coach) => void;
+  clubs?: Club[];
+  coachOffers?: CoachOffer[];
+  onAcceptCoachOffer?: (offer: CoachOffer) => void;
+  onDeclineCoachOffer?: (offer: CoachOffer) => void;
 }
 
 export function CoachPanel({
@@ -21,6 +32,10 @@ export function CoachPanel({
   onTrainingChange,
   onTacticChange,
   onHire = () => undefined,
+  clubs = [],
+  coachOffers = [],
+  onAcceptCoachOffer = () => undefined,
+  onDeclineCoachOffer = () => undefined,
 }: CoachPanelProps): JSX.Element {
   const averageLevel = players.length
     ? Math.round(
@@ -67,6 +82,45 @@ export function CoachPanel({
           <small>Based on current performance</small>
         </div>
       </div>
+      {coachOffers.filter((offer) => offer.status === "pending").length > 0 && (
+        <div className="dash-card training-card">
+          <div className="card-head">
+            <div>
+              <p className="eyebrow">INCOMING COACH OFFERS</p>
+              <h2>External coach approaches</h2>
+            </div>
+          </div>
+          <div className="training-options">
+            {coachOffers
+              .filter((offer) => offer.status === "pending")
+              .map((offer) => {
+                const targetClub = clubs.find((club) => club.id === offer.clubTo);                return (
+                  <div key={offer.id} className="coach-offer">
+                    <strong>
+                      {targetClub?.name || offer.clubTo} offer for {coach.name}
+                    </strong>
+                    <small>{offer.reason}</small>
+                    <small>
+                      Fee: £{offer.amount}m · {" "}
+                      <button
+                        className="btn btn-primary"
+                        onClick={() => onAcceptCoachOffer(offer)}
+                      >
+                        Accept
+                      </button>
+                      <button
+                        className="btn btn-secondary"
+                        onClick={() => onDeclineCoachOffer(offer)}
+                      >
+                        Decline
+                      </button>
+                    </small>
+                  </div>
+                );
+              })}
+          </div>
+        </div>
+      )}
       <div className="dash-card training-card">
         <div className="card-head">
           <div>

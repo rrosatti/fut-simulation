@@ -50,6 +50,7 @@ import type {
   Club,
   ClubEconomy,
   Coach,
+  CoachOffer,
   DashboardTab,
   Formation,
   LeagueRow,
@@ -106,6 +107,8 @@ interface DashboardPageProps {
   onIgnoreScoutTarget: (player: Player) => void;
   onDifficultyChange: (difficulty: GameDifficulty) => void;
   onTransferStrictnessChange: (strictness: TransferStrictness) => void;
+  onAcceptExternalCoachOffer: (offer: CoachOffer) => void;
+  onDeclineExternalCoachOffer: (offer: CoachOffer) => void;
 }
 
 const ordinal = (position: number): string =>
@@ -150,6 +153,8 @@ export function DashboardPage({
   onIgnoreScoutTarget,
   onDifficultyChange,
   onTransferStrictnessChange,
+  onAcceptExternalCoachOffer,
+  onDeclineExternalCoachOffer,
 }: DashboardPageProps): JSX.Element {
   const [tab, setTab] = useState<DashboardTab>("Overview");
   const [matchConsoleOpen, setMatchConsoleOpen] = useState(false);
@@ -650,6 +655,11 @@ export function DashboardPage({
               tacticalStyle={save?.tacticalStyle || "Balanced"}
               onTrainingChange={onTrainingChange}
               onTacticChange={onTacticChange}
+              onHire={onHireCoach}
+              clubs={clubs}
+              coachOffers={save?.coachOffers || []}
+              onAcceptCoachOffer={(offer) => onAcceptExternalCoachOffer(offer)}
+              onDeclineCoachOffer={(offer) => onDeclineExternalCoachOffer(offer)}
             />
           ) : tab === "History" ? (
             <HistoryPanel save={save!} clubs={clubs} />

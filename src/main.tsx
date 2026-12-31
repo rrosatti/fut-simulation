@@ -38,6 +38,7 @@ import {
 import { applyTransactions } from "./engine/finance";
 import { createLoan, applyLoanRepayment } from "./engine/loans";
 import {
+  applyAcceptedCoachOffer,
   generateIncomingOffers,
   generateExternalCoachOffers,
   MAX_SQUAD_SIZE,
@@ -51,6 +52,8 @@ import type {
   CareerSave,
   Club,
   ClubEconomy,
+  Coach,
+  CoachOffer,
   FinanceCategory,
   Formation,
   LeagueRow,
@@ -267,6 +270,31 @@ function App(): JSX.Element {
     setSaves(next);
     saveCareers(next);
     notify(`${coach.name} appointed as head coach.`);
+  };
+  const acceptExternalCoachOffer = (saveId: string, offer: CoachOffer): void => {
+    const save = saves.find((item) => item.id === saveId);
+    if (!save) return;
+    const careerClubs = getCareerClubs(save);
+    const updated = applyAcceptedCoachOffer(save, offer, careerClubs);
+    const next = saves.map((item) => (item.id === saveId ? updated : item));
+    setSaves(next);
+    saveCareers(next);
+    notify(`${save.coach.name} accepted the offer.`);
+  };
+  const declineExternalCoachOffer = (saveId: string, offer: CoachOffer): void => {
+    const next = saves.map((item) =>
+      item.id === saveId
+        ? {
+            ...item,
+            coachOffers: item.coachOffers.map((o) =>
+              o.id === offer.id ? { ...o, status: "rejected" as const } : o,
+            ),
+          }
+        : item,
+    );
+    setSaves(next);
+    saveCareers(next);
+    notify("Coach offer declined.");
   };
   const updateDifficulty = (
     saveId: string,
@@ -824,6 +852,8 @@ function App(): JSX.Element {
                onIgnoreScoutTarget={ignoreScoutTarget}
                onDifficultyChange={updateDifficulty}
                onTransferStrictnessChange={updateTransferStrictness}
+               onAcceptExternalCoachOffer={acceptExternalCoachOffer}
+               onDeclineExternalCoachOffer={declineExternalCoachOffer}
              />
           }
         />
@@ -874,6 +904,8 @@ interface CareerRouteProps {
   onIgnoreScoutTarget: (saveId: string, player: Player) => void;
   onDifficultyChange: (saveId: string, difficulty: GameDifficulty) => void;
   onTransferStrictnessChange: (saveId: string, strictness: TransferStrictness) => void;
+  onAcceptExternalCoachOffer: (saveId: string, offer: CoachOffer) => void;
+  onDeclineExternalCoachOffer: (saveId: string, offer: CoachOffer) => void;
 }
 function CareerRoute({
   saves,
@@ -906,6 +938,8 @@ function CareerRoute({
   onIgnoreScoutTarget,
   onDifficultyChange,
   onTransferStrictnessChange,
+  onAcceptExternalCoachOffer,
+  onDeclineExternalCoachOffer,
 }: CareerRouteProps): JSX.Element {
   const { saveId } = useParams<{ saveId: string }>();
   const save = saves.find((item) => item.id === saveId) || null;
@@ -966,6 +1000,12 @@ function CareerRoute({
        }
        onTransferStrictnessChange={(strictness) =>
          onTransferStrictnessChange(save.id, strictness)
+       }
+       onAcceptExternalCoachOffer={(offer) =>
+         onAcceptExternalCoachOffer(save.id, offer)
+       }
+       onDeclineExternalCoachOffer={(offer) =>
+         onDeclineExternalCoachOffer(save.id, offer)
        }
      />
   );

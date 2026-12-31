@@ -381,6 +381,8 @@ describe("UI smoke render", () => {
       onIgnoreScoutTarget: noop,
       onDifficultyChange: noop,
       onTransferStrictnessChange: noop,
+      onAcceptExternalCoachOffer: noop,
+      onDeclineExternalCoachOffer: noop,
       onRequestLoan: noop,
       onRepayLoan: noop,
     };
