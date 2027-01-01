@@ -399,7 +399,7 @@ describe("advanceMatchday season rollover", () => {
     expect(advanced.save.clubLevels[clubs[5].id]).toBe(56);
     expect(
       advanced.save.boardObjectives.map((objective) => objective.target),
-    ).toEqual([6, 12, 1]);
+    ).toEqual([3, 19, 2]);
   });
 
   it("archives league and cup trophies at the season rollover", () => {

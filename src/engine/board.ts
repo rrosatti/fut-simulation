@@ -44,11 +44,9 @@ export function updateCoachAttributes(
 }
 
 export function createBoardObjectives(clubLevel = 65): BoardObjective[] {
-  const elite = clubLevel >= 75;
-  const ambitious = clubLevel >= 65;
-  const positionTarget = elite ? 2 : ambitious ? 4 : 6;
-  const pointsTarget = elite ? 24 : ambitious ? 18 : 12;
-  const cupTarget = elite ? 3 : ambitious ? 2 : 1;
+  const positionTarget = Math.min(20, Math.max(1, Math.round(24 - clubLevel / 3)));
+  const pointsTarget = Math.min(40, Math.max(6, Math.round(clubLevel * 0.3)));
+  const cupTarget = Math.min(3, Math.max(1, Math.round(clubLevel / 30)));
   return [
     {
       id: "league-position",

@@ -35,16 +35,16 @@ describe("createBoardObjectives", () => {
       (objective) => objective.id === "league-points",
     );
     expect(pointsObjective).toMatchObject({
-      target: 18,
-      description: "Reach 18 league points.",
+      target: 20,
+      description: "Reach 20 league points.",
     });
   });
 
   it("scales objectives to the club level", () => {
     const elite = createBoardObjectives(80);
     const developing = createBoardObjectives(55);
-    expect(elite.map((objective) => objective.target)).toEqual([2, 24, 3]);
-    expect(developing.map((objective) => objective.target)).toEqual([6, 12, 1]);
+    expect(elite.map((objective) => objective.target)).toEqual([1, 24, 3]);
+    expect(developing.map((objective) => objective.target)).toEqual([6, 17, 2]);
   });
 });
 
