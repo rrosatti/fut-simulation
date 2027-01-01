@@ -594,7 +594,16 @@ export function DashboardPage({
           ) : tab === "Cup" ? (
             <>
               <CupBracket
-                matches={cupMatches}
+                matches={cupMatches.filter(
+                  (match) => match.country === club.country,
+                )}
+                rounds={[
+                  "Round of 32",
+                  "Round of 16",
+                  "Quarter-final",
+                  "Semi-final",
+                  "Final",
+                ]}
                 clubs={clubs}
                 onSimulateRound={cup ? () => advanceOnce() : undefined}
                 simulateLabel={cup ? `Simulate ${cup}` : undefined}

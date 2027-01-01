@@ -73,6 +73,7 @@ export function normalizeCareerSave(save: Partial<CareerSave>): CareerSave {
       save.clubLevels ||
       Object.fromEntries(clubs.map((club) => [club.id, club.level])),
     trophyHistory: save.trophyHistory || [],
+    briefings: save.briefings || [],
     youthAcademy:
       save.youthAcademy ||
       createYouthAcademy(
@@ -199,6 +200,7 @@ export function createCareer({
     ),
     clubLevels: Object.fromEntries(clubs.map((club) => [club.id, club.level])),
     trophyHistory: [],
+    briefings: [],
     transferHistory: [],
     coachHistory: [],
     coachOffers: [],

@@ -56,6 +56,7 @@ export interface CareerSave {
   transferHistory: TransferHistoryRecord[];
   coachHistory: CoachHistoryRecord[];
   coachOffers: CoachOffer[];
+  briefings: Briefing[];
 }
 
 export interface TransferHistoryRecord {
@@ -100,6 +101,16 @@ export interface TrophyRecord {
   season: string;
   competition: TrophyCompetition;
   clubId: string;
+}
+
+export interface Briefing {
+  id: string;
+  season: string;
+  date: string;
+  title: string;
+  kind: "season" | "window";
+  scoutTargets: string[];
+  adContracts: string[];
 }
 
 export interface YouthPlayer {

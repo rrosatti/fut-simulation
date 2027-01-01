@@ -45,6 +45,7 @@ import {
   type FinanceEntry,
 } from "./finance";
 import { createBoardObjectives, refreshBoard } from "./board";
+import { createSeasonBriefing, createWindowBriefing } from "./briefings";
 import { promoteYouthPlayer } from "./youth";
 import { MAX_SQUAD_SIZE, squadCount } from "./transfers";
 import type {
@@ -587,6 +588,11 @@ export function advanceMatchday(
       (player) =>
         `${player.name} · ${player.position} · Age ${player.age} · Level ${player.level}`,
     );
+    const seasonBriefing = createSeasonBriefing(
+      save,
+      managedClub!,
+      clubs,
+    );
     const nextSeasonClubs = clubs.map((club) => ({
       ...club,
       division: resolution.divisions[club.id] ?? club.division,
@@ -603,6 +609,10 @@ export function advanceMatchday(
         clubDivisions: resolution.divisions,
         clubLevels: resolution.clubLevels,
         lastSeasonSummary: resolution.summary,
+        briefings: [
+          ...(evaluatedSave.briefings || []),
+          seasonBriefing,
+        ],
         trophyHistory: [...(evaluatedSave.trophyHistory || []), ...trophies],
         offers: expireWindowOffers(evaluatedSave.offers),
         leagueTable: resetTable,
@@ -773,6 +783,13 @@ export function advanceMatchday(
   );
   const economy = finance.economy;
 
+  const windowOpen = isTransferWindowOpen(nextDate);
+  const windowChanged =
+    save.transferWindow !== (windowOpen ? "open" : "closed");
+  const windowBriefing = windowChanged && windowOpen
+    ? createWindowBriefing(save, clubs)
+    : undefined;
+
   return {
     save: {
       ...effectiveSave,
@@ -780,8 +797,8 @@ export function advanceMatchday(
       pendingCupRound,
       currentMatchday: save.currentMatchday + (pendingCupRound ? 0 : 1),
       currentDate: nextDate,
-      transferWindow: isTransferWindowOpen(nextDate) ? "open" : "closed",
-      offers: isTransferWindowOpen(nextDate)
+      transferWindow: windowOpen ? "open" : "closed",
+      offers: windowOpen
         ? effectiveSave.offers
         : expireWindowOffers(effectiveSave.offers),
       economy,
@@ -790,6 +807,10 @@ export function advanceMatchday(
       fixtures: playedFixtures,
       players: processLoanReturns(playerStats, nextDate),
       matchHistory: [...save.matchHistory, ...results],
+      briefings: [
+        ...(effectiveSave.briefings || []),
+        ...(windowBriefing ? [windowBriefing] : []),
+      ],
     },
     results,
   };
