@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { ClubBadge } from "../components/ClubBadge";
 import type { CareerSave, Club } from "../types";
+import { useState } from "react";
 import "../save-tools.css";
 
 interface HomePageProps {
@@ -19,6 +20,7 @@ interface HomePageProps {
   onManagerChange: (value: string) => void;
   onSaveNameChange: (value: string) => void;
   onClubChange: (value: string) => void;
+  onCountryChange: (value: string) => void;
   onCreateCareer: () => void;
   onOpenSave: (save: CareerSave) => void;
   onDeleteSave: (saveId: string) => void;
@@ -35,13 +37,20 @@ export function HomePage({
   onManagerChange,
   onSaveNameChange,
   onClubChange,
+  onCountryChange,
   onCreateCareer,
   onOpenSave,
   onDeleteSave,
   onExportSaves,
   onImportSaves,
 }: HomePageProps): JSX.Element {
-  const club = clubs.find((item) => item.id === selectedClubId) || clubs[0];
+  const countries = [...new Set(clubs.map((c) => c.country))].sort();
+  const [selectedCountry, setSelectedCountry] = useState("all");
+  const filteredClubs =
+    selectedCountry === "all"
+      ? clubs
+      : clubs.filter((item) => item.country === selectedCountry);
+  const club = filteredClubs.find((item) => item.id === selectedClubId) || clubs[0];
   const saveTime = (value: string): string =>
     new Date(value).toLocaleString([], {
       dateStyle: "medium",
@@ -113,12 +122,35 @@ export function HomePage({
             </label>
           </div>
           <label>
+            Choose your country
+            <select
+              value={selectedCountry}
+              onChange={(event) => {
+                const country = event.target.value;
+                setSelectedCountry(country);
+                const firstClub =
+                  country === "all"
+                    ? clubs[0]
+                    : clubs.find((item) => item.country === country) || clubs[0];
+                onCountryChange(country);
+                onClubChange(firstClub.id);
+              }}
+            >
+              <option value="all">All countries</option>
+              {countries.map((country) => (
+                <option key={country} value={country}>
+                  {country}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
             Choose your club
             <select
-              value={selectedClubId}
+              value={club.id}
               onChange={(event) => onClubChange(event.target.value)}
             >
-              {clubs.map((item) => (
+              {filteredClubs.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name} · Level {item.level} · Division {item.division}
                 </option>

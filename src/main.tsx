@@ -102,6 +102,7 @@ function App(): JSX.Element {
   const [saves, setSaves] = useState<CareerSave[]>(listSaves);
   const [manager, setManager] = useState<string>("");
   const [selectedClubId, setSelectedClubId] = useState<string>(clubs[0].id);
+  const [selectedCountry, setSelectedCountry] = useState<string>("all");
   const [saveName, setSaveName] = useState<string>("");
   const [toast, setToast] = useState<string>("");
   const club = clubs.find((item) => item.id === selectedClubId) || clubs[0];
@@ -810,6 +811,7 @@ function App(): JSX.Element {
               onManagerChange={setManager}
               onSaveNameChange={setSaveName}
               onClubChange={setSelectedClubId}
+              onCountryChange={setSelectedCountry}
               onCreateCareer={createSave}
               onOpenSave={openSave}
               onDeleteSave={deleteSave}
