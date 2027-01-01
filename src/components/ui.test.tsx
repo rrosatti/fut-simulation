@@ -385,6 +385,7 @@ describe("UI smoke render", () => {
       onDeclineExternalCoachOffer: noop,
       onRequestLoan: noop,
       onRepayLoan: noop,
+      onDismissBriefing: noop,
     };
     const html = renderToStaticMarkup(<DashboardPage {...props} />);
     expect(html).toContain("SIMULATOR");

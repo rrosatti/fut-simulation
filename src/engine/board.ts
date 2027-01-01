@@ -28,17 +28,23 @@ export function updateCoachAttributes(
     positionFactor * 2 +
     (save.boardObjectives.filter((o) => o.completed).length / 3) * 2;
 
-  const salaryFactor =
-    1 +
-    (coach.rating - 70) * 0.005 +
-    (coach.jobSecurity - 50) * 0.002 +
-    (positionFactor - 0.5) * 0.1;
+  const nextRating = Math.min(100, Math.max(30, Math.round(coach.rating + ratingDelta)));
+  const nextJobSecurity = Math.min(
+    100,
+    Math.max(0, Math.round(coach.jobSecurity + jobSecurityDelta)),
+  );
+  const salary = Math.round(
+    Math.max(
+      0.2,
+      nextRating * 0.02 + (nextJobSecurity - 50) * 0.004 + positionFactor * 0.2,
+    ) * 10,
+  ) / 10;
 
   return {
     ...coach,
-    jobSecurity: Math.min(100, Math.max(0, Math.round(coach.jobSecurity + jobSecurityDelta))),
-    rating: Math.min(100, Math.max(30, Math.round(coach.rating + ratingDelta))),
-    salary: Math.round(coach.salary * salaryFactor * 10) / 10,
+    jobSecurity: nextJobSecurity,
+    rating: nextRating,
+    salary,
     contractYears: Math.max(0, coach.contractYears - (save.currentMatchday >= 38 ? 1 : 0)),
   };
 }

@@ -5,7 +5,7 @@ import { reconcileCupState } from "../engine/cup";
 import { clubs } from "./clubs";
 import { seedScouts } from "./scouts";
 import { seedCoaches } from "./coaches";
-import { generateLeagueFixtures, getCountryFixtures } from "../engine/fixtureGenerator";
+import { generateLeagueFixtures } from "../engine/fixtureGenerator";
 import { seedPlayers } from "./players";
 import { isTransferWindowOpen } from "../engine/transferWindow";
 import { createBoardObjectives } from "../engine/board";
@@ -82,15 +82,13 @@ export function normalizeCareerSave(save: Partial<CareerSave>): CareerSave {
     fixtures:
       save.fixtures ||
       (() => {
-        const managedClub = clubs.find((club) => club.id === save.clubId);
         const allFixtures = generateLeagueFixtures(clubs);
-        return managedClub
-          ? getCountryFixtures(allFixtures, clubs, managedClub.country)
-          : allFixtures;
+        return allFixtures;
       })(),
     seasonAwards: save.seasonAwards || [],
     transactions: save.transactions || [],
     ignoredScoutTargetIds: save.ignoredScoutTargetIds || [],
+    dismissedBriefings: save.dismissedBriefings || [],
     difficulty: save.difficulty || "Normal",
     transferStrictness: save.transferStrictness || "Balanced",
     retiringPlayerIds:
@@ -201,12 +199,11 @@ export function createCareer({
     clubLevels: Object.fromEntries(clubs.map((club) => [club.id, club.level])),
     trophyHistory: [],
     briefings: [],
+    dismissedBriefings: [],
     transferHistory: [],
     coachHistory: [],
     coachOffers: [],
-    fixtures: managedClub
-      ? getCountryFixtures(fixtures, clubs, managedClub.country)
-      : fixtures,
+    fixtures: fixtures,
     seasonAwards: [],
     transactions: [],
     ignoredScoutTargetIds: [],

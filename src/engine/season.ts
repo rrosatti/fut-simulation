@@ -6,7 +6,7 @@ import {
 } from "./cupSimulation";
 import { applyMatchToTable, compareLeagueRows } from "./leagueTable";
 import { simulateMatch } from "./matchSimulation";
-import { generateLeagueFixtures, getCountryFixtures } from "./fixtureGenerator";
+import { generateLeagueFixtures } from "./fixtureGenerator";
 import { createCupBracket } from "./cup";
 import {
   applyMatchCondition,
@@ -620,11 +620,7 @@ export function advanceMatchday(
         clubWorldCupMatches: cwcMatches,
         fixtures: (() => {
           const allFixtures = generateLeagueFixtures(nextSeasonClubs);
-          return getCountryFixtures(
-            allFixtures,
-            nextSeasonClubs,
-            managedClub!.country,
-          );
+          return allFixtures;
         })(),
         economy: {
           ...save.economy,
@@ -680,9 +676,12 @@ export function advanceMatchday(
   if (manualResult && !manualFixture)
     throw new Error("The completed match is not part of the current matchday.");
 
+  const managedCountry = clubs.find((club) => club.id === save.clubId)?.country;
   const results = fixtures.map((fixture): MatchResult => {
     const home = clubs.find((club) => club.id === fixture.homeClubId)!;
     const away = clubs.find((club) => club.id === fixture.awayClubId)!;
+    const isManagedCountry =
+      home.country === managedCountry || away.country === managedCountry;
     if (manualFixture && manualResult && fixture.id === manualFixture.id) {
       return {
         ...manualResult,
@@ -700,6 +699,8 @@ export function advanceMatchday(
         matchLineups,
         save.clubId,
         difficultyOpponentDelta(save.difficulty || "Normal"),
+        undefined,
+        isManagedCountry,
       ),
       matchday: save.currentMatchday,
       competition: cup ? "Domestic Cup" : "League",

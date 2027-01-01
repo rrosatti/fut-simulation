@@ -1,4 +1,5 @@
 import { SeasonReview } from "../components/SeasonReview";
+import { BriefingPanel } from "../components/BriefingPanel";
 import { signSponsor } from "../engine/finance";
 import { SettingsPanel } from "../components/SettingsPanel";
 import { RankingsPanel } from "../components/RankingsPanel";
@@ -100,6 +101,7 @@ interface DashboardPageProps {
   onEconomyChange: (economy: ClubEconomy) => void;
   onUpgradeStadium: () => void;
   onRequestLoan: (amount: number, termWeeks: number, interestRatePercent: number) => void;
+  onDismissBriefing: (id: string) => void;
   onRepayLoan: (loanId: string, amount: number) => void;
   onAssignScout: (scoutId: string, league: string) => void;
   onHireScout: (scout: Scout) => void;
@@ -155,6 +157,7 @@ export function DashboardPage({
   onTransferStrictnessChange,
   onAcceptExternalCoachOffer,
   onDeclineExternalCoachOffer,
+  onDismissBriefing,
 }: DashboardPageProps): JSX.Element {
   const [tab, setTab] = useState<DashboardTab>("Overview");
   const [matchConsoleOpen, setMatchConsoleOpen] = useState(false);
@@ -434,6 +437,13 @@ export function DashboardPage({
                 accent="blue"
               />
             </div>
+            {save?.briefings?.length && (
+              <BriefingPanel
+                briefings={save.briefings}
+                dismissedBriefings={save.dismissedBriefings}
+                onDismiss={onDismissBriefing}
+              />
+            )}
             <div className="dash-grid">
               <div className="dash-card table-card">
                 <div className="card-head">

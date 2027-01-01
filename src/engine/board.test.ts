@@ -85,4 +85,21 @@ describe("updateCoachAttributes", () => {
     expect(updated.rating).toBeGreaterThanOrEqual(30);
     expect(updated.rating).toBeLessThanOrEqual(100);
   });
+
+  it("keeps salary bounded after many matchdays instead of compounding", () => {
+    const save = createTestCareer();
+    const strong = {
+      ...save,
+      leagueTable: save.leagueTable.map((row) =>
+        row.club === clubs[0].name ? { ...row, pos: 1, points: 30 } : row,
+      ),
+      boardConfidence: 90,
+    };
+    let coach = seedCoaches[0];
+    for (let i = 0; i < 100; i++) {
+      coach = updateCoachAttributes(coach, strong, clubs[0]);
+    }
+    expect(coach.salary).toBeLessThan(10);
+    expect(coach.salary).toBeGreaterThan(0);
+  });
 });

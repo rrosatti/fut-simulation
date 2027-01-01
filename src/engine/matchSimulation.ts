@@ -272,8 +272,9 @@ export function simulateMatch(
   managedClubId?: string,
   difficultyDelta = 0,
   substitutions?: MatchSubstitution[],
+  simplify = false,
 ): MatchResult {
-  return mergeMatchSegments(home, away, [
+  const result = mergeMatchSegments(home, away, [
     simulateMatchSegment(
       home,
       away,
@@ -288,8 +289,12 @@ export function simulateMatch(
       managedClubId,
       difficultyDelta,
       substitutions,
+      simplify,
     ),
   ]);
+  return simplify
+    ? { ...result, events: [], substitutions: [], segments: [] }
+    : result;
 }
 
 export function simulateMatchSegment(
@@ -306,6 +311,7 @@ export function simulateMatchSegment(
   managedClubId?: string,
   difficultyDelta = 0,
   substitutions: MatchSubstitution[] = [],
+  simplify = false,
 ): MatchSegment {
   const minutes = endMinute - startMinute;
   const fraction = minutes / 90;
@@ -404,27 +410,36 @@ export function simulateMatchSegment(
     firstRedCardIndex >= 0 ? pending.slice(0, firstRedCardIndex + 1) : pending;
   const actualEndMinute =
     firstRedCardIndex >= 0 ? pending[firstRedCardIndex].minute : endMinute;
-  const events = buildMatchEvents(
-    home,
-    away,
-    players,
-    visibleEvents,
-    random,
-    lineups,
-    substitutions,
-  );
+  const events = simplify
+    ? []
+    : buildMatchEvents(
+        home,
+        away,
+        players,
+        visibleEvents,
+        random,
+        lineups,
+        substitutions,
+      );
   const actualFraction = (actualEndMinute - startMinute) / 90;
-  const countEvents = (
-    type: MatchEvent["type"],
-    side: MatchEvent["side"],
-  ): number =>
-    events.filter((event) => event.type === type && event.side === side).length;
-  const segmentHomeGoals = countEvents("goal", "home");
-  const segmentAwayGoals = countEvents("goal", "away");
-  const homeYellowCards = countEvents("yellow-card", "home");
-  const awayYellowCards = countEvents("yellow-card", "away");
-  const homeRedCards = countEvents("red-card", "home");
-  const awayRedCards = countEvents("red-card", "away");
+  const segmentHomeGoals = visibleEvents.filter(
+    (e) => e.type === "goal" && e.side === "home",
+  ).length;
+  const segmentAwayGoals = visibleEvents.filter(
+    (e) => e.type === "goal" && e.side === "away",
+  ).length;
+  const homeYellowCards = visibleEvents.filter(
+    (e) => e.type === "yellow-card" && e.side === "home",
+  ).length;
+  const awayYellowCards = visibleEvents.filter(
+    (e) => e.type === "yellow-card" && e.side === "away",
+  ).length;
+  const homeRedCards = visibleEvents.filter(
+    (e) => e.type === "red-card" && e.side === "home",
+  ).length;
+  const awayRedCards = visibleEvents.filter(
+    (e) => e.type === "red-card" && e.side === "away",
+  ).length;
 
   return {
     homeClub: home.name,

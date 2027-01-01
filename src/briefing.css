@@ -1,0 +1,76 @@
+.briefing-panel {
+    margin: 2rem 0;
+}
+
+.briefing-card {
+    margin-bottom: 1.5rem;
+    border: 1px solid #2a2d28;
+    border-radius: 6px;
+    background: #1a1e18;
+}
+
+.briefing-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid #2a2d28;
+}
+
+.briefing-eyebrow {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #8b9496;
+}
+
+.briefing-head h3 {
+    font-size: 1rem;
+    margin: 0;
+    color: #d0d5ce;
+}
+
+.briefing-dismiss {
+    background: transparent;
+    border: none;
+    color: #6b726f;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+}
+
+.briefing-dismiss:hover {
+    color: #d0d5ce;
+}
+
+.briefing-dismiss:focus-visible {
+    outline: 1px solid #8b9496;
+    outline-offset: 2px;
+}
+
+.briefing-date {
+    font-size: 0.75rem;
+    color: #6b726f;
+    margin: 0.5rem 1rem;
+}
+
+.briefing-list {
+    margin: 0;
+    padding: 0 1rem 1rem;
+    list-style: none;
+}
+
+.briefing-list h4 {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #8b9496;
+    margin: 0.5rem 0 0.25rem;
+}
+
+.briefing-list li {
+    font-size: 0.875rem;
+    color: #d0d5ce;
+    margin: 0.25rem 0;
+    line-height: 1.4;
+}

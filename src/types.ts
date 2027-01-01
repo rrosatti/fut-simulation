@@ -57,6 +57,7 @@ export interface CareerSave {
   coachHistory: CoachHistoryRecord[];
   coachOffers: CoachOffer[];
   briefings: Briefing[];
+  dismissedBriefings: string[];
 }
 
 export interface TransferHistoryRecord {

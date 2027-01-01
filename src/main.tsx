@@ -622,6 +622,22 @@ function App(): JSX.Element {
     notify(`Loan repayment of £${repayment}m made.`);
   };
 
+  const dismissBriefing = (saveId: string, briefingId: string): void => {
+    const save = saves.find((item) => item.id === saveId);
+    if (!save) return;
+    const next = saves.map((item) =>
+      item.id === saveId
+        ? {
+            ...item,
+            dismissedBriefings: [...(item.dismissedBriefings || []), briefingId],
+          }
+        : item,
+    );
+    setSaves(next);
+    saveCareers(next);
+    notify(`Briefing dismissed.`);
+  };
+
   const upgradeStadium = (saveId: string): void => {
     const save = saves.find((item) => item.id === saveId);
     if (!save) return;
@@ -831,6 +847,7 @@ function App(): JSX.Element {
                onTransferStrictnessChange={updateTransferStrictness}
                onAcceptExternalCoachOffer={acceptExternalCoachOffer}
                onDeclineExternalCoachOffer={declineExternalCoachOffer}
+               onDismissBriefing={dismissBriefing}
              />
           }
         />
@@ -883,6 +900,7 @@ interface CareerRouteProps {
   onTransferStrictnessChange: (saveId: string, strictness: TransferStrictness) => void;
   onAcceptExternalCoachOffer: (saveId: string, offer: CoachOffer) => void;
   onDeclineExternalCoachOffer: (saveId: string, offer: CoachOffer) => void;
+  onDismissBriefing: (saveId: string, briefingId: string) => void;
 }
 function CareerRoute({
   saves,
@@ -917,6 +935,7 @@ function CareerRoute({
   onTransferStrictnessChange,
   onAcceptExternalCoachOffer,
   onDeclineExternalCoachOffer,
+  onDismissBriefing,
 }: CareerRouteProps): JSX.Element {
   const { saveId } = useParams<{ saveId: string }>();
   const save = saves.find((item) => item.id === saveId) || null;
@@ -984,6 +1003,7 @@ function CareerRoute({
        onDeclineExternalCoachOffer={(offer) =>
          onDeclineExternalCoachOffer(save.id, offer)
        }
+       onDismissBriefing={(briefingId) => onDismissBriefing(save.id, briefingId)}
      />
   );
 }

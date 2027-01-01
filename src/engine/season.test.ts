@@ -544,7 +544,7 @@ describe("advanceMatchday", () => {
   it("credits appearances to each club’s effective XI and advances the matchday", () => {
     const save = createTestCareer();
     const advanced = advanceMatchday(save, clubs);
-    expect(advanced.results).toHaveLength(20);
+    expect(advanced.results).toHaveLength(140);
     expect(advanced.save.currentMatchday).toBe(2);
     expect(advanced.save.economy.budget).not.toBe(save.economy.budget);
     expect(
