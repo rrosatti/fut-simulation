@@ -1,3 +1,4 @@
+import LZString from "lz-string";
 import type { CareerSave } from "../types";
 import { seedLeagueTable } from "./league";
 import { reconcileCupState } from "../engine/cup";
@@ -14,6 +15,7 @@ import { normalizeScoutLeague } from "../engine/scouting";
 import { selectRetiringPlayers } from "../engine/retirements";
 
 const STORAGE_KEY = "fut-simulator-saves";
+const COMPRESSED_PREFIX = "lz:";
 
 export function normalizeCareerSave(save: Partial<CareerSave>): CareerSave {
   const cupState = reconcileCupState(
@@ -112,10 +114,13 @@ export function normalizeCareerSave(save: Partial<CareerSave>): CareerSave {
 
 export function listSaves(): CareerSave[] {
   try {
-    const saves = JSON.parse(
-      localStorage.getItem(STORAGE_KEY) || "[]",
-    ) as Partial<CareerSave>[];
-    return saves.map(normalizeCareerSave);
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const payload = raw.startsWith(COMPRESSED_PREFIX)
+      ? LZString.decompressFromBase64(raw.slice(COMPRESSED_PREFIX.length))
+      : raw;
+    const saved = JSON.parse(payload || "[]") as Partial<CareerSave>[];
+    return saved.map(normalizeCareerSave);
   } catch {
     return [];
   }
@@ -123,9 +128,12 @@ export function listSaves(): CareerSave[] {
 
 export function saveCareers(saves: CareerSave[]): void {
   const updatedAt = new Date().toISOString();
+  const payload = JSON.stringify(
+    saves.map((save) => ({ ...save, updatedAt })),
+  );
   localStorage.setItem(
     STORAGE_KEY,
-    JSON.stringify(saves.map((save) => ({ ...save, updatedAt }))),
+    COMPRESSED_PREFIX + LZString.compressToBase64(payload),
   );
 }
 
