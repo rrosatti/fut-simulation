@@ -202,12 +202,15 @@ export function DashboardPage({
   const awayClub =
     clubs.find((item) => item.id === nextFixture?.awayClubId) || clubs[1];
   const opponent = homeClub.id === club.id ? awayClub : homeClub;
-  // Show only Division 1 clubs on the main league table card.
+  // Show only Division 1 clubs on the main league table card, renumbered.
   const division1Clubs = clubs.filter((club) => club.division === 1);
-  const displayTable = table.filter(
-    (row) =>
-      division1Clubs.some((c) => c.name === row.club),
-  );
+  const displayTable = table
+    .filter(
+      (row) =>
+        division1Clubs.some((c) => c.name === row.club),
+    )
+    .map((row, index) => ({ ...row, pos: index + 1 }));
+  const standing = table.find((row) => row.club === club.name);
   const cupMatches = save?.cupMatches || createCupBracket(clubs);
   const seedPlayers = save?.players || defaultPlayers;
   const selectedPlayerRecord = selectedPlayer
@@ -223,7 +226,6 @@ export function DashboardPage({
     loans: [],
   };
   const scouts: Scout[] = save?.scouts || [];
-  const standing = table.find((row) => row.club === club.name);
   const transferWindowOpen = isTransferWindowOpen(
     save?.currentDate || "2025-08-16",
   );

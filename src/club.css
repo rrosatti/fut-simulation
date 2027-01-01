@@ -102,6 +102,58 @@
     color: #fff;
 }
 
+.club-directory-filters {
+    margin: 16px 0;
+    font: 10px 'DM Mono';
+    color: #606960;
+}
+
+.club-directory-filters input,
+.club-directory-filters select,
+.club-directory-filters span {
+    margin-right: 12px;
+    margin-bottom: 8px;
+    display: inline-block;
+}
+
+.club-directory-filters input {
+    padding: 6px 10px;
+    border: 1px solid #d0d5d0;
+    border-radius: 3px;
+    background: #fafcf9;
+}
+
+.club-directory-filters select {
+    padding: 6px 10px;
+    border: 1px solid #d0d5d0;
+    border-radius: 3px;
+    background: #fafcf9;
+    cursor: pointer;
+}
+
+.club-directory-filters option {
+    padding: 4px;
+}
+
+.club-directory-filters .pagination {
+    float: right;
+    margin-top: 4px;
+}
+
+.club-directory-filters .pagination button {
+    padding: 4px 8px;
+    margin-left: 4px;
+    border: 1px solid #d0d5d0;
+    border-radius: 3px;
+    background: #fafcf9;
+    cursor: pointer;
+}
+
+.club-directory-filters .pagination button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
 .outcome-W {
     background: #4b9e77;
 }

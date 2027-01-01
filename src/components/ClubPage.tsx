@@ -1,4 +1,5 @@
 import { X } from "lucide-react";
+import { useMemo, useState } from "react";
 import type { Club, Fixture, LeagueRow, MatchResult, Player } from "../types";
 import { formatMoneyMillions } from "../format";
 import { ClubBadge } from "./ClubBadge";
@@ -12,34 +13,200 @@ interface ClubDirectoryProps {
   onSelectClub: (club: Club) => void;
 }
 
+type ClubSortKey =
+  | "name"
+  | "country"
+  | "division"
+  | "level"
+  | "pos"
+  | "points"
+  | "squad"
+  | "stadium";
+
 export function ClubDirectory({
   clubs,
   players,
   table,
   onSelectClub,
 }: ClubDirectoryProps): JSX.Element {
+  const [search, setSearch] = useState("");
+  const [countryFilter, setCountryFilter] = useState("all");
+  const [divisionFilter, setDivisionFilter] = useState("all");
+  const [sortKey, setSortKey] = useState<ClubSortKey>("level");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [page, setPage] = useState(0);
+  const PAGE_SIZE = 20;
+
+  const countries = [...new Set(clubs.map((c) => c.country))].sort();
+
+  const sortValue = (
+    club: Club,
+    key: ClubSortKey,
+    row?: LeagueRow,
+  ): number | string => {
+    switch (key) {
+      case "name":
+        return club.name;
+      case "country":
+        return club.country;
+      case "division":
+        return String(club.division);
+      case "level":
+        return Number(club.level);
+      case "pos":
+        return row?.pos ?? 999;
+      case "points":
+        return row?.points ?? -1;
+      case "squad":
+        return players.filter((p) => p.clubId === club.id).length;
+      case "stadium":
+        return club.stadium;
+    }
+  };
+
+  const filtered = useMemo(() => {
+    let result = [...clubs];
+    if (search) {
+      const q = search.toLowerCase();
+      result = result.filter((c) => c.name.toLowerCase().includes(q));
+    }
+    if (countryFilter !== "all") {
+      result = result.filter((c) => c.country === countryFilter);
+    }
+    if (divisionFilter !== "all") {
+      result = result.filter((c) => String(c.division) === divisionFilter);
+    }
+    result.sort((a, b) => {
+      const rowA = table.find((r) => r.club === a.name);
+      const rowB = table.find((r) => r.club === b.name);
+      const av = sortValue(a, sortKey, rowA);
+      const bv = sortValue(b, sortKey, rowB);
+      const dir = sortDir === "asc" ? 1 : -1;
+      if (typeof av === "string" || typeof bv === "string") {
+        return String(av).localeCompare(String(bv)) * dir;
+      }
+      return (av - bv) * dir;
+    });
+    return result;
+  }, [
+    clubs,
+    players,
+    table,
+    search,
+    countryFilter,
+    divisionFilter,
+    sortKey,
+    sortDir,
+  ]);
+
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, pageCount - 1);
+  const visible = filtered.slice(
+    safePage * PAGE_SIZE,
+    safePage * PAGE_SIZE + PAGE_SIZE,
+  );
+
+  const handleSort = (key: ClubSortKey) => {
+    if (key === sortKey) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    else {
+      setSortKey(key);
+      setSortDir("desc");
+    }
+    setPage(0);
+  };
+
   return (
     <div className="dash-card club-directory">
       <div className="card-head">
         <div>
-          <p className="eyebrow">World football · {clubs.length} clubs</p>
+          <p className="eyebrow">
+            World football · {filtered.length} of {clubs.length} clubs
+          </p>
           <h2>Club directory</h2>
         </div>
+      </div>
+      <div className="club-directory-filters">
+        <input
+          type="search"
+          placeholder="Search clubs…"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(0);
+          }}
+        />
+        <select
+          value={countryFilter}
+          onChange={(e) => {
+            setCountryFilter(e.target.value);
+            setPage(0);
+          }}
+        >
+          <option value="all">All countries</option>
+          {countries.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+        <select
+          value={divisionFilter}
+          onChange={(e) => {
+            setDivisionFilter(e.target.value);
+            setPage(0);
+          }}
+        >
+          <option value="all">All divisions</option>
+          <option value="1">Division 1</option>
+          <option value="2">Division 2</option>
+        </select>
+        <span className="pagination">
+          Page {safePage + 1} / {pageCount}
+          <button
+            disabled={safePage === 0}
+            onClick={() => setPage((p) => Math.max(0, p - 1))}
+          >
+            Prev
+          </button>
+          <button
+            disabled={safePage >= pageCount - 1}
+            onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
+          >
+            Next
+          </button>
+        </span>
       </div>
       <table>
         <thead>
           <tr>
-            <th>CLUB</th>
-            <th>DIV</th>
-            <th>LVL</th>
-            <th>POS</th>
-            <th>PTS</th>
-            <th>SQUAD</th>
-            <th>STADIUM</th>
+            <th onClick={() => handleSort("name")} style={{ cursor: "pointer" }}>
+              CLUB{sortKey === "name" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+            </th>
+            <th onClick={() => handleSort("country")} style={{ cursor: "pointer" }}>
+              CTRY{sortKey === "country" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+            </th>
+            <th onClick={() => handleSort("division")} style={{ cursor: "pointer" }}>
+              DIV{sortKey === "division" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+            </th>
+            <th onClick={() => handleSort("level")} style={{ cursor: "pointer" }}>
+              LVL{sortKey === "level" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+            </th>
+            <th onClick={() => handleSort("pos")} style={{ cursor: "pointer" }}>
+              POS{sortKey === "pos" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+            </th>
+            <th onClick={() => handleSort("points")} style={{ cursor: "pointer" }}>
+              PTS{sortKey === "points" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+            </th>
+            <th onClick={() => handleSort("squad")} style={{ cursor: "pointer" }}>
+              SQUAD{sortKey === "squad" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+            </th>
+            <th onClick={() => handleSort("stadium")} style={{ cursor: "pointer" }}>
+              STADIUM{sortKey === "stadium" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+            </th>
           </tr>
         </thead>
         <tbody>
-          {clubs.map((club) => {
+          {visible.map((club) => {
             const row = table.find((item) => item.club === club.name);
             const squad = players.filter((player) => player.clubId === club.id);
             return (
@@ -54,6 +221,7 @@ export function ClubDirectory({
                     {club.name}
                   </span>
                 </td>
+                <td>{club.country}</td>
                 <td>{club.division}</td>
                 <td>{club.level}</td>
                 <td>{row ? row.pos : "—"}</td>
@@ -68,7 +236,6 @@ export function ClubDirectory({
     </div>
   );
 }
-
 interface ClubPageProps {
   club: Club;
   players: Player[];
