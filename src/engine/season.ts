@@ -45,6 +45,8 @@ import {
   type FinanceEntry,
 } from "./finance";
 import { createBoardObjectives, refreshBoard } from "./board";
+import { promoteYouthPlayer } from "./youth";
+import { MAX_SQUAD_SIZE, squadCount } from "./transfers";
 import type {
   CareerSave,
   Club,
@@ -559,11 +561,31 @@ export function advanceMatchday(
       ),
       nextDate,
     );
+    const retainedAcademy = processYouthDismissals(save.youthAcademy, nextDate);
+    const squadRoom =
+      MAX_SQUAD_SIZE - squadCount(finalPlayers, save.clubId);
+    const promotionCount = Math.min(
+      retainedAcademy.length,
+      squadRoom,
+      2 + Math.floor(Math.random() * 2),
+    );
+    const promotedYouthPlayers = retainedAcademy
+      .sort((first, second) => second.potential - first.potential)
+      .slice(0, promotionCount)
+      .map((youth) => promoteYouthPlayer(youth, save.clubId));
+    const finalPlayersWithPromoted = [...finalPlayers, ...promotedYouthPlayers];
     const startingXI = rebuildStartingXI(
-      finalPlayers,
+      finalPlayersWithPromoted,
       save.clubId,
       save.formation,
       save.startingXI,
+    );
+    const remainingAcademy = retainedAcademy.filter(
+      (youth) => !promotedYouthPlayers.some((player) => player.id === youth.id),
+    );
+    resolution.summary.promotedYouth = promotedYouthPlayers.map(
+      (player) =>
+        `${player.name} · ${player.position} · Age ${player.age} · Level ${player.level}`,
     );
     const nextSeasonClubs = clubs.map((club) => ({
       ...club,
@@ -600,13 +622,13 @@ export function advanceMatchday(
           budget: renewalFinance.balance,
         },
         transactions: renewalFinance.transactions,
-        players: finalPlayers,
+        players: finalPlayersWithPromoted,
         startingXI,
         retiringPlayerIds: selectRetiringPlayers(finalPlayers),
         seasonAwards: [...(save.seasonAwards || []), awards],
         boardObjectives: createBoardObjectives(nextManagedLevel),
         youthAcademy: [
-          ...processYouthDismissals(save.youthAcademy, nextDate),
+          ...remainingAcademy,
           ...createYouthAcademy(managedClub, nextDate),
         ],
         coachOffers: expireCoachOffers(evaluatedSave),

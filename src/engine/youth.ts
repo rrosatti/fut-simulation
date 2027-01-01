@@ -1,4 +1,4 @@
-import type { Club, PlayerPosition, YouthPlayer } from "../types";
+import type { Club, Player, PlayerPosition, YouthPlayer } from "../types";
 
 const names = [
   "Luca Bell",
@@ -9,6 +9,38 @@ const names = [
   "Evan Stone",
 ];
 const positions: PlayerPosition[] = ["GK", "CB", "DM", "WG", "FW"];
+
+export function promoteYouthPlayer(
+  youth: YouthPlayer,
+  clubId: string,
+): Player {
+  return {
+    id: youth.id,
+    name: youth.name,
+    clubId,
+    position: youth.position,
+    age: youth.age,
+    level: youth.level,
+    goals: 0,
+    assists: 0,
+    appearances: 0,
+    minutesPlayed: 0,
+    cleanSheets: 0,
+    goalsConceded: 0,
+    salary: Math.round((youth.level * 0.03 + 0.2) * 10) / 10,
+    marketValue: Math.round((youth.level * youth.level * 0.008 + 1) * 10) / 10,
+    injured: false,
+    condition: 100,
+    morale: 75,
+    injuryWeeks: 0,
+    yellowCards: 0,
+    redCards: 0,
+    suspensionWeeks: 0,
+    contractYearsRemaining: 3,
+    superstar: youth.potential >= 85,
+    seasonHistory: [],
+  };
+}
 
 export function createYouthAcademy(
   club: Club,

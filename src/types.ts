@@ -83,6 +83,7 @@ export interface SeasonSummary {
   objectivesMet?: number;
   objectivesTotal?: number;
   youngsters?: string[];
+  promotedYouth?: string[];
   season: string;
   champion: string;
   promoted: string[];

@@ -356,18 +356,30 @@ describe("advanceMatchday season rollover", () => {
       ),
     ).toBe(true);
     expect(advanced.save.players[0].age).toBe(save.players[0].age + 1);
+    const promotedCount =
+      save.youthAcademy.length + 3 - advanced.save.youthAcademy.length;
+    expect(promotedCount).toBeGreaterThanOrEqual(2);
+    expect(promotedCount).toBeLessThanOrEqual(3);
+    expect(advanced.save.players).toHaveLength(
+      save.players.length + promotedCount,
+    );
     expect(
-      advanced.save.players.every((player) =>
-        player.seasonHistory.some((entry) => entry.season === "2025/26"),
-      ),
+      advanced.save.players
+        .filter((player) => save.players.some((old) => old.id === player.id))
+        .every((player) =>
+          player.seasonHistory.some((entry) => entry.season === "2025/26"),
+        ),
     ).toBe(true);
+    expect(advanced.save.lastSeasonSummary?.promotedYouth).toHaveLength(
+      promotedCount,
+    );
     expect(advanced.save.seasonAwards).toHaveLength(1);
     expect(advanced.save.seasonAwards[0].season).toBe("2025/26");
     expect(advanced.save.seasonAwards[0].goldenBootPlayerId).toBe(
       withStats[0].id,
     );
     expect(advanced.save.youthAcademy).toHaveLength(
-      save.youthAcademy.length + 3,
+      save.youthAcademy.length + 3 - promotedCount,
     );
   });
 
@@ -400,6 +412,32 @@ describe("advanceMatchday season rollover", () => {
     expect(
       advanced.save.boardObjectives.map((objective) => objective.target),
     ).toEqual([3, 19, 2]);
+  });
+
+  it("auto-promotes academy players up to the maximum squad size", () => {
+    const save = createTestCareer();
+    const squad = save.players.filter(
+      (player) => player.clubId === save.clubId,
+    );
+    const filler = Array.from(
+      { length: Math.max(0, 25 - squad.length) },
+      (_, index) => ({
+        ...squad[0],
+        id: `filler-${index}`,
+        name: `Filler ${index}`,
+      }),
+    );
+    const advanced = advanceMatchday(
+      {
+        ...save,
+        players: [...save.players, ...filler],
+        retiringPlayerIds: [],
+        currentMatchday: 99,
+      },
+      clubs,
+    );
+    const promoted = advanced.save.lastSeasonSummary?.promotedYouth ?? [];
+    expect(promoted).toHaveLength(1);
   });
 
   it("archives league and cup trophies at the season rollover", () => {
