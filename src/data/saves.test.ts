@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { clubs } from "./clubs";
 import { createCareer, listSaves, normalizeCareerSave } from "./saves";
 import { seedPlayers } from "./players";
-import { seedLeagueTable } from "./league";
+import { getSeedLeagueTable, seedLeagueTable } from "./league";
 import { createCupBracket } from "../engine/cup";
 import { generateLeagueFixtures } from "../engine/fixtureGenerator";
 import { seedCoaches } from "./coaches";
@@ -121,5 +121,21 @@ describe("career saves", () => {
     );
     expect(engR16First?.awayClubId).toBe(bracket[1].homeClubId);
     expect(engR16First?.awayLabel).toBeUndefined();
+  });
+
+  it("rebuilds the league table for the managed club's country", () => {
+    const brazilClub = clubs.find((club) => club.country === "Brazil")!;
+    const save = normalizeCareerSave({
+      id: "wrong-country-table",
+      name: "Wrong table",
+      manager: "Tester",
+      clubId: brazilClub.id,
+      leagueTable: seedLeagueTable,
+    });
+
+    expect(save.leagueTable).toEqual(getSeedLeagueTable("Brazil"));
+    expect(save.leagueTable.some((row) => row.club === brazilClub.name)).toBe(
+      true,
+    );
   });
 });

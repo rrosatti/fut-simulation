@@ -10,7 +10,7 @@ import {
 } from "react-router-dom";
 import "./styles.css";
 import { clubs } from "./data/clubs";
-import { seedLeagueTable } from "./data/league";
+import { getSeedLeagueTable } from "./data/league";
 import {
   createCareer,
   listSaves,
@@ -119,11 +119,8 @@ function App(): JSX.Element {
   const [toast, setToast] = useState<string>("");
   const club = clubs.find((item) => item.id === selectedClubId) || clubs[0];
   const clubTable = useMemo(
-    () =>
-      seedLeagueTable.map((row) =>
-        row.club === club.name ? { ...row, club: club.name } : row,
-      ),
-    [club.name],
+    () => getSeedLeagueTable(club.country),
+    [club.country],
   );
   const navigate = useNavigate();
 
@@ -138,7 +135,7 @@ function App(): JSX.Element {
       name: saveName,
       manager,
       clubId: club.id,
-      leagueTable: seedLeagueTable,
+      leagueTable: getSeedLeagueTable(club.country),
       cupMatches: createCupBracket(clubs),
       economy: {
         budget: club.budget,

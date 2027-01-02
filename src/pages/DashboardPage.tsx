@@ -205,13 +205,11 @@ export function DashboardPage({
   const awayClub =
     clubs.find((item) => item.id === nextFixture?.awayClubId) || clubs[1];
   const opponent = homeClub.id === club.id ? awayClub : homeClub;
-  // Show only Division 1 clubs on the main league table card, renumbered.
-  const division1Clubs = clubs.filter((club) => club.division === 1);
+  const leagueClubs = clubs.filter(
+    (item) => item.country === club.country && item.division === club.division,
+  );
   const displayTable = table
-    .filter(
-      (row) =>
-        division1Clubs.some((c) => c.name === row.club),
-    )
+    .filter((row) => leagueClubs.some((c) => c.name === row.club))
     .map((row, index) => ({ ...row, pos: index + 1 }));
   const standing = table.find((row) => row.club === club.name);
   const cupMatches = save?.cupMatches || createCupBracket(clubs);
@@ -451,7 +449,8 @@ export function DashboardPage({
                 <div className="card-head">
                   <div>
                     <p className="eyebrow">
-                      {save?.season || "2025/26"} · Division 1
+                      {save?.season || "2025/26"} · {club.country} · Division{" "}
+                      {club.division}
                     </p>
                     <h2>League table</h2>
                   </div>
@@ -606,6 +605,7 @@ export function DashboardPage({
           ) : tab === "Cup" ? (
             <>
               <CupBracket
+                eyebrow={`${club.country} · Domestic cup · knockout draw`}
                 matches={cupMatches.filter(
                   (match) => match.country === club.country,
                 )}

@@ -1,6 +1,6 @@
 import LZString from "lz-string";
 import type { CareerSave } from "../types";
-import { seedLeagueTable } from "./league";
+import { getSeedLeagueTable } from "./league";
 import { reconcileCupState } from "../engine/cup";
 import { clubs } from "./clubs";
 import { seedScouts } from "./scouts";
@@ -18,6 +18,15 @@ const STORAGE_KEY = "fut-simulator-saves";
 const COMPRESSED_PREFIX = "lz:";
 
 export function normalizeCareerSave(save: Partial<CareerSave>): CareerSave {
+  const managedClub = clubs.find((club) => club.id === save.clubId);
+  const savedTable = save.leagueTable;
+  const leagueTable =
+    savedTable?.length &&
+    (managedClub
+      ? savedTable.some((row) => row.club === managedClub.name)
+      : true)
+      ? savedTable
+      : getSeedLeagueTable(managedClub?.country);
   const cupState = reconcileCupState(
     {
       cupMatches: save.cupMatches || [],
@@ -31,7 +40,7 @@ export function normalizeCareerSave(save: Partial<CareerSave>): CareerSave {
     ...save,
     updatedAt: save.updatedAt || save.createdAt || new Date().toISOString(),
     matchHistory: save.matchHistory || [],
-    leagueTable: save.leagueTable || seedLeagueTable,
+    leagueTable,
     offers: (save.offers || []).map((offer) => ({
       ...offer,
       type: offer.type || "transfer",
