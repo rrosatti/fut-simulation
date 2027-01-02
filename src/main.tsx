@@ -76,8 +76,10 @@ import type {
 let persistTimer: number | undefined;
 let saveWorker: Worker | undefined;
 let pendingSavesForFlush: CareerSave[] | undefined;
+let lastSavesForFlush: CareerSave[] | undefined;
 
 function persistSaves(next: CareerSave[]): void {
+  lastSavesForFlush = next;
   pendingSavesForFlush = next;
   if (persistTimer !== undefined) {
     window.clearTimeout(persistTimer);
@@ -98,15 +100,17 @@ function persistSaves(next: CareerSave[]): void {
       saveWorker.postMessage(next);
     } catch {
       saveCareers(next);
+      lastSavesForFlush = undefined;
     }
   }, 400);
 }
 
 if (typeof window !== "undefined") {
   window.addEventListener("beforeunload", () => {
-    if (pendingSavesForFlush) {
+    if (lastSavesForFlush) {
       if (persistTimer !== undefined) window.clearTimeout(persistTimer);
-      saveCareers(pendingSavesForFlush);
+      saveCareers(lastSavesForFlush);
+      lastSavesForFlush = undefined;
       pendingSavesForFlush = undefined;
     }
   });
