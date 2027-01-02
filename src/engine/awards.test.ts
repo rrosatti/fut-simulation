@@ -52,9 +52,11 @@ describe("computeSeasonAwards", () => {
       createTestPlayer("high-level-scorer", "home", "FW", 90, { goals: 5 }),
       createTestPlayer("mid-scorer", "home", "WG", 70, { goals: 8 }),
     ];
-    expect(
-      ballonDorRanking(players).map((player) => player.id),
-    ).toEqual(["low-level-scorer", "mid-scorer", "high-level-scorer"]);
+    expect(ballonDorRanking(players).map((player) => player.id)).toEqual([
+      "low-level-scorer",
+      "mid-scorer",
+      "high-level-scorer",
+    ]);
   });
 
   it("breaks equal Ballon d'Or scores on player level", () => {

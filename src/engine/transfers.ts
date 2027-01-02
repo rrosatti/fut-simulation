@@ -178,10 +178,7 @@ function canCompleteManagedAcceptance(
     return "The club cannot afford this fee.";
   if (squadCount(save.players, save.clubId) <= MINIMUM_SQUAD_SIZE)
     return "Your club must keep at least 11 first-team players.";
-  if (
-    incoming &&
-    squadCount(save.players, save.clubId) >= MAX_SQUAD_SIZE
-  )
+  if (incoming && squadCount(save.players, save.clubId) >= MAX_SQUAD_SIZE)
     return `Your club has reached the maximum squad size of ${MAX_SQUAD_SIZE}.`;
   if (
     !incoming &&
@@ -427,8 +424,7 @@ export function generateIncomingOffers(
     .sort(
       (first, second) =>
         Number(Boolean(second.transferListing)) -
-          Number(Boolean(first.transferListing)) ||
-        second.level - first.level,
+          Number(Boolean(first.transferListing)) || second.level - first.level,
     );
   const player =
     candidates[save.currentMatchday % Math.max(1, candidates.length)];
@@ -475,12 +471,17 @@ export function generateExternalCoachOffers(
 ): CoachOffer[] {
   if (!isTransferWindowOpen(save.currentDate)) return [];
   const strongRun =
-    save.leagueTable.find((row) => row.club === clubs.find((c) => c.id === save.clubId)?.name)
-      ?.points ?? 0;
+    save.leagueTable.find(
+      (row) => row.club === clubs.find((c) => c.id === save.clubId)?.name,
+    )?.points ?? 0;
   const played = save.currentMatchday;
   if (played < 4 || strongRun / Math.max(1, played) < 1.5) return [];
   if (save.coachOffers.some((offer) => offer.status === "pending")) return [];
-  const targetClub = clubs.find((club) => club.id !== save.clubId && club.level > (clubs.find((c) => c.id === save.clubId)?.level ?? 0) + 3);
+  const targetClub = clubs.find(
+    (club) =>
+      club.id !== save.clubId &&
+      club.level > (clubs.find((c) => c.id === save.clubId)?.level ?? 0) + 3,
+  );
   if (!targetClub) return [];
   const fee = roundMoney(save.coach.salary * 2.5);
   return [

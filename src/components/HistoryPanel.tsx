@@ -1,5 +1,11 @@
 import { BookOpen, CalendarDays, Trophy } from "lucide-react";
-import type { CareerSave, Club, MatchResult, TransferHistoryRecord, CoachHistoryRecord } from "../types";
+import type {
+  CareerSave,
+  Club,
+  MatchResult,
+  TransferHistoryRecord,
+  CoachHistoryRecord,
+} from "../types";
 import "../history.css";
 
 interface HistoryPanelProps {
@@ -139,23 +145,20 @@ export function HistoryPanel({ save, clubs }: HistoryPanelProps): JSX.Element {
           </span>
         </div>
         {save.transferHistory.length === 0 ? (
-          <div className="history-empty">
-            No transfers recorded yet.
-          </div>
+          <div className="history-empty">No transfers recorded yet.</div>
         ) : (
           save.transferHistory
             .slice()
             .reverse()
             .map((record) => (
-              <div className="history-transfer" key={`${record.date}-${record.playerId}`}>
-                <strong>
-                  {record.playerName}
-                </strong>
+              <div
+                className="history-transfer"
+                key={`${record.date}-${record.playerId}`}
+              >
+                <strong>{record.playerName}</strong>
                 <span>
-                  {record.type === "loan"
-                    ? "Loan"
-                    : "Transfer"}{" "}
-                  · £{record.amount}m · {record.fromClubId} → {record.toClubId}
+                  {record.type === "loan" ? "Loan" : "Transfer"} · £
+                  {record.amount}m · {record.fromClubId} → {record.toClubId}
                 </span>
               </div>
             ))
@@ -180,10 +183,11 @@ export function HistoryPanel({ save, clubs }: HistoryPanelProps): JSX.Element {
             .slice()
             .reverse()
             .map((record) => (
-              <div className="history-coach" key={`${record.date}-${record.coachName}`}>
-                <strong>
-                  {record.coachName}
-                </strong>
+              <div
+                className="history-coach"
+                key={`${record.date}-${record.coachName}`}
+              >
+                <strong>{record.coachName}</strong>
                 <span>
                   Appointed · £{record.fee}m · {record.season}
                 </span>

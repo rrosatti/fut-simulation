@@ -1,27 +1,29 @@
-import type { GameDifficulty, TransferStrictness } from '../types';
+import type { GameDifficulty, TransferStrictness } from "../types";
 
 export function difficultyOpponentDelta(difficulty: GameDifficulty): number {
   switch (difficulty) {
-    case 'Casual':
+    case "Casual":
       return -3;
-    case 'Normal':
+    case "Normal":
       return 0;
-    case 'Hard':
+    case "Hard":
       return 3;
-    case 'Legendary':
+    case "Legendary":
       return 6;
     default:
       return 0;
   }
 }
 
-export function transferStrictnessMultiplier(strictness: TransferStrictness): number {
+export function transferStrictnessMultiplier(
+  strictness: TransferStrictness,
+): number {
   switch (strictness) {
-    case 'Lenient':
+    case "Lenient":
       return 0.9;
-    case 'Balanced':
+    case "Balanced":
       return 1;
-    case 'Strict':
+    case "Strict":
       return 1.2;
     default:
       return 1;

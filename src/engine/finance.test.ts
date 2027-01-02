@@ -18,11 +18,7 @@ describe("sponsorOffers", () => {
 
     const huge = sponsorOffers(87, "2025/26");
     const small = sponsorOffers(45, "2025/26");
-    expect(huge.map((offer) => offer.tier)).toEqual([
-      "Huge",
-      "Huge",
-      "Huge",
-    ]);
+    expect(huge.map((offer) => offer.tier)).toEqual(["Huge", "Huge", "Huge"]);
     expect(small.map((offer) => offer.tier)).toEqual([
       "Small",
       "Small",
@@ -148,7 +144,7 @@ describe("applyMatchdayFinance", () => {
           stadiumCapacity: 1000,
           ticketPrice: 32,
           advertisingRevenue: 0.8,
-        loans: [],
+          loans: [],
         },
         players: seedPlayers.filter(
           (player) => player.clubId !== seedPlayers[0].clubId,
@@ -197,39 +193,61 @@ describe("applyMatchdayFinance", () => {
 
     it("at base ticketPrice 32, attendance rate is 78%", () => {
       const result = applyMatchdayFinance({ ...baseInput }, true);
-      const ticketTx = result.transactions.find((t) => t.category === "tickets");
+      const ticketTx = result.transactions.find(
+        (t) => t.category === "tickets",
+      );
       expect(ticketTx).toBeDefined();
       // capacity 1000 * 0.78 = 780, income = 780 * 32 / 1_000_000 = 0.02496 -> rounded 0.02
       expect(ticketTx!.amount).toBe(0.02);
     });
 
     it("lower ticket price increases attendance", () => {
-      const cheap = { ...baseInput, economy: { ...baseInput.economy, ticketPrice: 10 } };
+      const cheap = {
+        ...baseInput,
+        economy: { ...baseInput.economy, ticketPrice: 10 },
+      };
       const result = applyMatchdayFinance({ ...cheap }, true);
-      const ticketTx = result.transactions.find((t) => t.category === "tickets");
+      const ticketTx = result.transactions.find(
+        (t) => t.category === "tickets",
+      );
       // attendanceRate = 0.78 - 0.005*(10-32) = 0.89 -> 890 -> income 890*10/1e6=0.0089 -> 0.01
       expect(ticketTx!.amount).toBe(0.01);
     });
 
     it("higher ticket price decreases attendance rate", () => {
-      const expensive = { ...baseInput, economy: { ...baseInput.economy, ticketPrice: 60 } };
+      const expensive = {
+        ...baseInput,
+        economy: { ...baseInput.economy, ticketPrice: 60 },
+      };
       const result = applyMatchdayFinance({ ...expensive }, true);
-      const ticketTx = result.transactions.find((t) => t.category === "tickets");
+      const ticketTx = result.transactions.find(
+        (t) => t.category === "tickets",
+      );
       // attendanceRate = 0.78 - 0.005*(60-32) = 0.64 -> 640 -> income 640*60/1e6=0.0384 -> 0.04
       expect(ticketTx!.amount).toBe(0.04);
     });
 
     it("attendance is clamped to capacity when price is zero", () => {
-      const free = { ...baseInput, economy: { ...baseInput.economy, ticketPrice: 0 } };
+      const free = {
+        ...baseInput,
+        economy: { ...baseInput.economy, ticketPrice: 0 },
+      };
       const result = applyMatchdayFinance({ ...free }, true);
-      const ticketTx = result.transactions.find((t) => t.category === "tickets");
+      const ticketTx = result.transactions.find(
+        (t) => t.category === "tickets",
+      );
       expect(ticketTx!.amount).toBe(0);
     });
 
     it("attendance never goes negative at very high prices", () => {
-      const veryExpensive = { ...baseInput, economy: { ...baseInput.economy, ticketPrice: 500 } };
+      const veryExpensive = {
+        ...baseInput,
+        economy: { ...baseInput.economy, ticketPrice: 500 },
+      };
       const result = applyMatchdayFinance({ ...veryExpensive }, true);
-      const ticketTx = result.transactions.find((t) => t.category === "tickets");
+      const ticketTx = result.transactions.find(
+        (t) => t.category === "tickets",
+      );
       expect(ticketTx!.amount).toBe(0);
     });
   });

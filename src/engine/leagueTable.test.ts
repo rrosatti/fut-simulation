@@ -107,9 +107,7 @@ describe("applyMatchToTable", () => {
         gf: 3,
       },
     ];
-    expect([...tied].sort(compareLeagueRows)[0].club).toBe(
-      "Lakeside Athletic",
-    );
+    expect([...tied].sort(compareLeagueRows)[0].club).toBe("Lakeside Athletic");
   });
 
   it("keeps existing order for fully tied rows", () => {

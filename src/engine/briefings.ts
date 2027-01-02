@@ -15,12 +15,13 @@ export function createSeasonBriefing(
     save.ignoredScoutTargetIds,
   )
     .slice(0, 5)
-    .map(({ player, club: playerClub }) =>
-      `${player.name} · ${playerClub?.name ?? "Unknown"} · ${player.position} · Level ${player.level}`
+    .map(
+      ({ player, club: playerClub }) =>
+        `${player.name} · ${playerClub?.name ?? "Unknown"} · ${player.position} · Level ${player.level}`,
     );
   const sponsorOffersList = sponsorOffers(club.level, save.season);
-  const activeSponsors = (save.economy.sponsors || []).map((s) =>
-    `${s.company} · ${s.placement}${s.tier ? ` · ${s.tier}` : ""}`,
+  const activeSponsors = (save.economy.sponsors || []).map(
+    (s) => `${s.company} · ${s.placement}${s.tier ? ` · ${s.tier}` : ""}`,
   );
   return {
     id: `season-${save.season}`,
@@ -54,8 +55,9 @@ export function createWindowBriefing(
     save.ignoredScoutTargetIds,
   )
     .slice(0, 3)
-    .map(({ player, club: playerClub }) =>
-      `${player.name} · ${playerClub?.name ?? "Unknown"} · ${player.position} · Level ${player.level}`
+    .map(
+      ({ player, club: playerClub }) =>
+        `${player.name} · ${playerClub?.name ?? "Unknown"} · ${player.position} · Level ${player.level}`,
     );
   const sponsorOffersList = sponsorOffers(club.level, save.season);
   return {

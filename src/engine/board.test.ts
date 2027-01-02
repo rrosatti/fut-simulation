@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createBoardObjectives, refreshBoard, updateCoachAttributes } from "./board";
+import {
+  createBoardObjectives,
+  refreshBoard,
+  updateCoachAttributes,
+} from "./board";
 import { createCareer } from "../data/saves";
 import { clubs } from "../data/clubs";
 import { seedLeagueTable } from "../data/league";

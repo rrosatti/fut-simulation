@@ -275,7 +275,10 @@ function App(): JSX.Element {
     persistSaves(next);
     notify(`${coach.name} appointed as head coach.`);
   };
-  const acceptExternalCoachOffer = (saveId: string, offer: CoachOffer): void => {
+  const acceptExternalCoachOffer = (
+    saveId: string,
+    offer: CoachOffer,
+  ): void => {
     const save = saves.find((item) => item.id === saveId);
     if (!save) return;
     const careerClubs = getCareerClubs(save);
@@ -285,7 +288,10 @@ function App(): JSX.Element {
     persistSaves(next);
     notify(`${save.coach.name} accepted the offer.`);
   };
-  const declineExternalCoachOffer = (saveId: string, offer: CoachOffer): void => {
+  const declineExternalCoachOffer = (
+    saveId: string,
+    offer: CoachOffer,
+  ): void => {
     const next = saves.map((item) =>
       item.id === saveId
         ? {
@@ -383,7 +389,9 @@ function App(): JSX.Element {
         ? {
             ...item,
             players: item.players.map((candidate) =>
-              candidate.id === player.id ? { ...candidate, transferListing } : candidate,
+              candidate.id === player.id
+                ? { ...candidate, transferListing }
+                : candidate,
             ),
           }
         : item,
@@ -396,10 +404,7 @@ function App(): JSX.Element {
         : `${player.name} removed from the transfer list.`,
     );
   };
-  const releasePlayerFromSquad = (
-    saveId: string,
-    player: Player,
-  ): void => {
+  const releasePlayerFromSquad = (saveId: string, player: Player): void => {
     const save = saves.find((item) => item.id === saveId);
     if (!save) return;
     if (
@@ -410,9 +415,7 @@ function App(): JSX.Element {
       return;
     const result = releasePlayerEngine(save, player.id);
     if (result.error) return notify(result.error);
-    const next = saves.map((item) =>
-      item.id === saveId ? result.save : item,
-    );
+    const next = saves.map((item) => (item.id === saveId ? result.save : item));
     setSaves(next);
     persistSaves(next);
     notify(`${player.name} released from the club.`);
@@ -470,7 +473,9 @@ function App(): JSX.Element {
     const save = saves.find((item) => item.id === saveId);
     if (!save) return;
     if (squadCount(save.players, save.clubId) >= MAX_SQUAD_SIZE)
-      return notify(`Your club has reached the maximum squad size of ${MAX_SQUAD_SIZE}.`);
+      return notify(
+        `Your club has reached the maximum squad size of ${MAX_SQUAD_SIZE}.`,
+      );
     const promoted = promoteYouthPlayer(youth, save.clubId);
     const next = saves.map((item) =>
       item.id === saveId
@@ -542,10 +547,11 @@ function App(): JSX.Element {
     const careerClubs = getCareerClubs(save);
     const managedClub =
       careerClubs.find((club) => club.id === save.clubId) || careerClubs[0];
-    const effectiveSave =
-      save.leagueTable?.some((row) => currentClubName(row.club) === managedClub.name)
-        ? save
-        : { ...save, leagueTable: getSeedLeagueTable(managedClub.country) };
+    const effectiveSave = save.leagueTable?.some(
+      (row) => currentClubName(row.club) === managedClub.name,
+    )
+      ? save
+      : { ...save, leagueTable: getSeedLeagueTable(managedClub.country) };
     const advanced = advanceMatchday(effectiveSave, careerClubs, manualResult);
     const refreshed = refreshBoard(advanced.save, managedClub);
     const nextManagedLevel =
@@ -591,12 +597,25 @@ function App(): JSX.Element {
     persistSaves(next);
   };
 
-  const requestLoan = (saveId: string, amount: number, termWeeks: number, interestRatePercent: number): void => {
+  const requestLoan = (
+    saveId: string,
+    amount: number,
+    termWeeks: number,
+    interestRatePercent: number,
+  ): void => {
     const save = saves.find((item) => item.id === saveId);
     if (!save) return;
-    const loan = createLoan(amount, termWeeks, interestRatePercent, save.currentDate);
+    const loan = createLoan(
+      amount,
+      termWeeks,
+      interestRatePercent,
+      save.currentDate,
+    );
     const updated = recordClubTransaction(
-      { ...save, economy: { ...save.economy, loans: [...save.economy.loans, loan] } },
+      {
+        ...save,
+        economy: { ...save.economy, loans: [...save.economy.loans, loan] },
+      },
       `Loan received · £${amount}m at ${interestRatePercent}% p.a.`,
       "loan",
       amount,
@@ -607,7 +626,11 @@ function App(): JSX.Element {
     notify(`Loan of £${amount}m received over ${termWeeks} weeks.`);
   };
 
-  const repayLoanHandler = (saveId: string, loanId: string, amount: number): void => {
+  const repayLoanHandler = (
+    saveId: string,
+    loanId: string,
+    amount: number,
+  ): void => {
     const save = saves.find((item) => item.id === saveId);
     if (!save || !save.economy.loans) return;
     const loan = save.economy.loans.find((l) => l.id === loanId);
@@ -635,7 +658,10 @@ function App(): JSX.Element {
       item.id === saveId
         ? {
             ...item,
-            dismissedBriefings: [...(item.dismissedBriefings || []), briefingId],
+            dismissedBriefings: [
+              ...(item.dismissedBriefings || []),
+              briefingId,
+            ],
           }
         : item,
     );
@@ -780,7 +806,9 @@ function App(): JSX.Element {
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const imported = JSON.parse(String(reader.result)) as Partial<CareerSave>[];
+        const imported = JSON.parse(
+          String(reader.result),
+        ) as Partial<CareerSave>[];
         if (!Array.isArray(imported)) throw new Error("Invalid save file");
         const normalized = imported.map(normalizeCareerSave);
         setSaves(normalized);
@@ -845,16 +873,16 @@ function App(): JSX.Element {
               onUpgradeStadium={upgradeStadium}
               onRequestLoan={requestLoan}
               onRepayLoan={repayLoanHandler}
-               onAssignScout={assignScout}
-               onHireScout={hireScout}
-               onFireScout={fireScout}
-               onIgnoreScoutTarget={ignoreScoutTarget}
-               onDifficultyChange={updateDifficulty}
-               onTransferStrictnessChange={updateTransferStrictness}
-               onAcceptExternalCoachOffer={acceptExternalCoachOffer}
-               onDeclineExternalCoachOffer={declineExternalCoachOffer}
-               onDismissBriefing={dismissBriefing}
-             />
+              onAssignScout={assignScout}
+              onHireScout={hireScout}
+              onFireScout={fireScout}
+              onIgnoreScoutTarget={ignoreScoutTarget}
+              onDifficultyChange={updateDifficulty}
+              onTransferStrictnessChange={updateTransferStrictness}
+              onAcceptExternalCoachOffer={acceptExternalCoachOffer}
+              onDeclineExternalCoachOffer={declineExternalCoachOffer}
+              onDismissBriefing={dismissBriefing}
+            />
           }
         />
         <Route path="*" element={<Navigate to="/" replace />} />
@@ -877,7 +905,11 @@ interface CareerRouteProps {
   onTacticChange: (saveId: string, tactic: TacticalStyle) => void;
   onHireCoach: (saveId: string, coach: import("./types").Coach) => void;
   onToggleStarter: (saveId: string, player: Player) => void;
-  onAssignSlot: (saveId: string, position: PlayerPosition, playerId?: string) => void;
+  onAssignSlot: (
+    saveId: string,
+    position: PlayerPosition,
+    playerId?: string,
+  ) => void;
   onFormationChange: (saveId: string, formation: Formation) => void;
   onSuggestXI: (saveId: string) => void;
   onSetTransferListing: (
@@ -896,14 +928,22 @@ interface CareerRouteProps {
   onAdvance: (saveId: string, result?: MatchResult) => void;
   onEconomyChange: (saveId: string, economy: ClubEconomy) => void;
   onUpgradeStadium: (saveId: string) => void;
-  onRequestLoan: (saveId: string, amount: number, termWeeks: number, interestRatePercent: number) => void;
+  onRequestLoan: (
+    saveId: string,
+    amount: number,
+    termWeeks: number,
+    interestRatePercent: number,
+  ) => void;
   onRepayLoan: (saveId: string, loanId: string, amount: number) => void;
   onAssignScout: (saveId: string, scoutId: string, league: string) => void;
   onHireScout: (saveId: string, scout: Scout) => void;
   onFireScout: (saveId: string, scoutId: string) => void;
   onIgnoreScoutTarget: (saveId: string, player: Player) => void;
   onDifficultyChange: (saveId: string, difficulty: GameDifficulty) => void;
-  onTransferStrictnessChange: (saveId: string, strictness: TransferStrictness) => void;
+  onTransferStrictnessChange: (
+    saveId: string,
+    strictness: TransferStrictness,
+  ) => void;
   onAcceptExternalCoachOffer: (saveId: string, offer: CoachOffer) => void;
   onDeclineExternalCoachOffer: (saveId: string, offer: CoachOffer) => void;
   onDismissBriefing: (saveId: string, briefingId: string) => void;
@@ -953,10 +993,11 @@ function CareerRoute({
   }));
   const club =
     careerClubs.find((item) => item.id === save.clubId) || careerClubs[0];
-  const saveTable =
-    save.leagueTable?.some((row) => currentClubName(row.club) === club.name)
-      ? save.leagueTable
-      : getSeedLeagueTable(club.country);
+  const saveTable = save.leagueTable?.some(
+    (row) => currentClubName(row.club) === club.name,
+  )
+    ? save.leagueTable
+    : getSeedLeagueTable(club.country);
   return (
     <DashboardPage
       club={club}
@@ -992,29 +1033,27 @@ function CareerRoute({
       onRequestLoan={(amount, termWeeks, interestRatePercent) =>
         onRequestLoan(save.id, amount, termWeeks, interestRatePercent)
       }
-      onRepayLoan={(loanId, amount) =>
-        onRepayLoan(save.id, loanId, amount)
+      onRepayLoan={(loanId, amount) => onRepayLoan(save.id, loanId, amount)}
+      onAssignScout={(scoutId, league) =>
+        onAssignScout(save.id, scoutId, league)
       }
-       onAssignScout={(scoutId, league) =>
-         onAssignScout(save.id, scoutId, league)
-       }
-       onHireScout={(scout) => onHireScout(save.id, scout)}
-       onFireScout={(scoutId) => onFireScout(save.id, scoutId)}
-       onIgnoreScoutTarget={(player) => onIgnoreScoutTarget(save.id, player)}
-       onDifficultyChange={(difficulty) =>
-         onDifficultyChange(save.id, difficulty)
-       }
-       onTransferStrictnessChange={(strictness) =>
-         onTransferStrictnessChange(save.id, strictness)
-       }
-       onAcceptExternalCoachOffer={(offer) =>
-         onAcceptExternalCoachOffer(save.id, offer)
-       }
-       onDeclineExternalCoachOffer={(offer) =>
-         onDeclineExternalCoachOffer(save.id, offer)
-       }
-       onDismissBriefing={(briefingId) => onDismissBriefing(save.id, briefingId)}
-     />
+      onHireScout={(scout) => onHireScout(save.id, scout)}
+      onFireScout={(scoutId) => onFireScout(save.id, scoutId)}
+      onIgnoreScoutTarget={(player) => onIgnoreScoutTarget(save.id, player)}
+      onDifficultyChange={(difficulty) =>
+        onDifficultyChange(save.id, difficulty)
+      }
+      onTransferStrictnessChange={(strictness) =>
+        onTransferStrictnessChange(save.id, strictness)
+      }
+      onAcceptExternalCoachOffer={(offer) =>
+        onAcceptExternalCoachOffer(save.id, offer)
+      }
+      onDeclineExternalCoachOffer={(offer) =>
+        onDeclineExternalCoachOffer(save.id, offer)
+      }
+      onDismissBriefing={(briefingId) => onDismissBriefing(save.id, briefingId)}
+    />
   );
 }
 

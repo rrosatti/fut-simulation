@@ -3,10 +3,7 @@ import type { Club, Player, PlayerPosition, YouthPlayer } from "../types";
 
 const positions: PlayerPosition[] = ["GK", "CB", "DM", "WG", "FW"];
 
-export function promoteYouthPlayer(
-  youth: YouthPlayer,
-  clubId: string,
-): Player {
+export function promoteYouthPlayer(youth: YouthPlayer, clubId: string): Player {
   return {
     id: youth.id,
     name: youth.name,

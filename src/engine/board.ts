@@ -28,29 +28,41 @@ export function updateCoachAttributes(
     positionFactor * 2 +
     (save.boardObjectives.filter((o) => o.completed).length / 3) * 2;
 
-  const nextRating = Math.min(100, Math.max(30, Math.round(coach.rating + ratingDelta)));
+  const nextRating = Math.min(
+    100,
+    Math.max(30, Math.round(coach.rating + ratingDelta)),
+  );
   const nextJobSecurity = Math.min(
     100,
     Math.max(0, Math.round(coach.jobSecurity + jobSecurityDelta)),
   );
-  const salary = Math.round(
-    Math.max(
-      0.2,
-      nextRating * 0.02 + (nextJobSecurity - 50) * 0.004 + positionFactor * 0.2,
-    ) * 10,
-  ) / 10;
+  const salary =
+    Math.round(
+      Math.max(
+        0.2,
+        nextRating * 0.02 +
+          (nextJobSecurity - 50) * 0.004 +
+          positionFactor * 0.2,
+      ) * 10,
+    ) / 10;
 
   return {
     ...coach,
     jobSecurity: nextJobSecurity,
     rating: nextRating,
     salary,
-    contractYears: Math.max(0, coach.contractYears - (save.currentMatchday >= 38 ? 1 : 0)),
+    contractYears: Math.max(
+      0,
+      coach.contractYears - (save.currentMatchday >= 38 ? 1 : 0),
+    ),
   };
 }
 
 export function createBoardObjectives(clubLevel = 65): BoardObjective[] {
-  const positionTarget = Math.min(20, Math.max(1, Math.round(24 - clubLevel / 3)));
+  const positionTarget = Math.min(
+    20,
+    Math.max(1, Math.round(24 - clubLevel / 3)),
+  );
   const pointsTarget = Math.min(40, Math.max(6, Math.round(clubLevel * 0.3)));
   const cupTarget = Math.min(3, Math.max(1, Math.round(clubLevel / 30)));
   return [

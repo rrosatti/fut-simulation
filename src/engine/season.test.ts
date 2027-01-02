@@ -21,7 +21,9 @@ const createTestCareer = (clubId = clubs[0].id) =>
     name: "Test career",
     manager: "Tester",
     clubId,
-    leagueTable: getSeedLeagueTable(clubs.find((c) => c.id === clubId)?.country),
+    leagueTable: getSeedLeagueTable(
+      clubs.find((c) => c.id === clubId)?.country,
+    ),
     cupMatches: createCupBracket(clubs),
     economy: {
       budget: 10,
@@ -36,52 +38,60 @@ const createTestCareer = (clubId = clubs[0].id) =>
     players: seedPlayers,
   });
 
-it("plays three midweek rounds without advancing league standings or duplicating weekly wages", { timeout: 90000 }, () => {
-  const challenger = createCupBracket(clubs)[0].homeClubId!;
-  let save = createTestCareer(challenger);
-  const days: number[] = [];
-  for (let turn = 0; turn < 25; turn += 1) {
-    const match =
-      save.pendingCupRound === "Round of 32"
-        ? save.cupMatches.find((m) => m.round === save.pendingCupRound && m.country === clubs[0].country)
-        : undefined;
-    const manual = match && {
-      homeClub: clubs.find((club) => club.id === match.homeClubId)!.name,
-      awayClub: clubs.find((club) => club.id === match.awayClubId)!.name,
-      homeGoals: 3,
-      awayGoals: 0,
-      homeShots: 6,
-      awayShots: 1,
-      possession: [55, 45] as [number, number],
-    };
-    const advanced = advanceMatchday(save, clubs, manual);
-    if (save.pendingCupRound) {
-      days.push(save.currentMatchday);
-      expect(new Date(save.currentDate).getUTCDay()).toBe(3);
-      expect(advanced.save.leagueTable).toEqual(save.leagueTable);
-      expect(advanced.save.fixtures).toEqual(save.fixtures);
-      expect(
-        advanced.results.every(
-          (result) => result.competition === "Domestic Cup",
-        ),
-      ).toBe(true);
-      if (manual)
+it(
+  "plays three midweek rounds without advancing league standings or duplicating weekly wages",
+  { timeout: 90000 },
+  () => {
+    const challenger = createCupBracket(clubs)[0].homeClubId!;
+    let save = createTestCareer(challenger);
+    const days: number[] = [];
+    for (let turn = 0; turn < 25; turn += 1) {
+      const match =
+        save.pendingCupRound === "Round of 32"
+          ? save.cupMatches.find(
+              (m) =>
+                m.round === save.pendingCupRound &&
+                m.country === clubs[0].country,
+            )
+          : undefined;
+      const manual = match && {
+        homeClub: clubs.find((club) => club.id === match.homeClubId)!.name,
+        awayClub: clubs.find((club) => club.id === match.awayClubId)!.name,
+        homeGoals: 3,
+        awayGoals: 0,
+        homeShots: 6,
+        awayShots: 1,
+        possession: [55, 45] as [number, number],
+      };
+      const advanced = advanceMatchday(save, clubs, manual);
+      if (save.pendingCupRound) {
+        days.push(save.currentMatchday);
+        expect(new Date(save.currentDate).getUTCDay()).toBe(3);
+        expect(advanced.save.leagueTable).toEqual(save.leagueTable);
+        expect(advanced.save.fixtures).toEqual(save.fixtures);
         expect(
-          advanced.save.cupMatches.find(
-            (m) => m.round === save.pendingCupRound && m.country === clubs[0].country,
-          )?.winnerClubId,
-        ).toBe(challenger);
+          advanced.results.every(
+            (result) => result.competition === "Domestic Cup",
+          ),
+        ).toBe(true);
+        if (manual)
+          expect(
+            advanced.save.cupMatches.find(
+              (m) =>
+                m.round === save.pendingCupRound &&
+                m.country === clubs[0].country,
+            )?.winnerClubId,
+          ).toBe(challenger);
+      }
+      save = advanced.save;
     }
-    save = advanced.save;
-  }
-  expect(days).toEqual([6, 12, 18]);
-  expect(
-    save.transactions.filter((entry) => entry.category === "wages"),
-  ).toHaveLength(22);
-  expect(
-    save.leagueTable.every((row) => row.played === 22),
-  ).toBe(true);
-});
+    expect(days).toEqual([6, 12, 18]);
+    expect(
+      save.transactions.filter((entry) => entry.category === "wages"),
+    ).toHaveLength(22);
+    expect(save.leagueTable.every((row) => row.played === 22)).toBe(true);
+  },
+);
 
 it("recovers from a stale pending cup round without rolling over the season", () => {
   const career = createTestCareer();
@@ -100,32 +110,38 @@ it("recovers from a stale pending cup round without rolling over the season", ()
   expect(advanced.save.leagueTable.some((row) => row.played > 0)).toBe(true);
 });
 
-it("pays saved sponsor contracts once per league day and clears them on rollover", { timeout: 180000 }, () => {
-  const career = createTestCareer();
-  const offers = sponsorOffers(80);
-  const economy = offers.reduce(signSponsor, career.economy);
-  expect(signSponsor(economy, offers[0])).toBe(economy);
-  let save = { ...career, economy };
-  for (let turn = 0; turn < 60; turn += 1) {
-    save = advanceMatchday(JSON.parse(JSON.stringify(save)), clubs).save;
-  }
-  expect(save.season).toBe("2026/27");
-  expect(save.lastSeasonSummary).toMatchObject({
-    season: career.season,
-    levelBefore: career.clubLevels[career.clubId],
-    levelAfter: save.clubLevels[career.clubId],
-    objectivesTotal: career.boardObjectives.length,
-  });
-  expect(save.lastSeasonSummary?.youngsters).toHaveLength(3);
-  expect(save.economy.sponsors).toEqual([]);
+it(
+  "pays saved sponsor contracts once per league day and clears them on rollover",
+  { timeout: 180000 },
+  () => {
+    const career = createTestCareer();
+    const offers = sponsorOffers(80);
+    const economy = offers.reduce(signSponsor, career.economy);
+    expect(signSponsor(economy, offers[0])).toBe(economy);
+    let save = { ...career, economy };
+    for (let turn = 0; turn < 60; turn += 1) {
+      save = advanceMatchday(JSON.parse(JSON.stringify(save)), clubs).save;
+    }
+    expect(save.season).toBe("2026/27");
+    expect(save.lastSeasonSummary).toMatchObject({
+      season: career.season,
+      levelBefore: career.clubLevels[career.clubId],
+      levelAfter: save.clubLevels[career.clubId],
+      objectivesTotal: career.boardObjectives.length,
+    });
+    expect(save.lastSeasonSummary?.youngsters).toHaveLength(3);
+    expect(save.economy.sponsors).toEqual([]);
     for (const offer of offers) {
       const payments = save.transactions.filter((entry) =>
         entry.description.startsWith(offer.company),
       );
       expect(payments).toHaveLength(38);
-      expect(payments.every((entry) => entry.amount === offer.payment)).toBe(true);
+      expect(payments.every((entry) => entry.amount === offer.payment)).toBe(
+        true,
+      );
     }
-  });
+  },
+);
 
 describe("transfer window cleanup", () => {
   it("expires active proposals once the transfer window closes", () => {
@@ -195,9 +211,7 @@ describe("player development", () => {
     const young = developed.find(
       (player) => player.clubId === save.clubId && player.age <= 23,
     )!;
-    const seedYoung = save.players.find(
-      (player) => player.id === young.id,
-    )!;
+    const seedYoung = save.players.find((player) => player.id === young.id)!;
     expect(young.level).toBe(seedYoung.level + 1);
     expect(young.marketValue).toBeCloseTo(seedYoung.marketValue * 1.04, 1);
 
@@ -220,9 +234,9 @@ describe("player development", () => {
         save.players,
       );
       for (const veteran of veterans) {
-        expect(
-          declined.find((player) => player.id === veteran.id)!.level,
-        ).toBe(veteran.level - 1);
+        expect(declined.find((player) => player.id === veteran.id)!.level).toBe(
+          veteran.level - 1,
+        );
       }
     }
   });
@@ -238,9 +252,30 @@ describe("end of season recognition", () => {
       playerOfTheSeasonPlayerId: undefined,
     };
     const players = [
-      { ...save.players[0], id: "star-forward", goals: 8, assists: 2, marketValue: 20, age: 26 },
-      { ...save.players[1], id: "solid-playmaker", goals: 4, assists: 8, marketValue: 20, age: 26 },
-      { ...save.players[2], id: "quiet-veteran", goals: 0, assists: 0, marketValue: 20, age: 30 },
+      {
+        ...save.players[0],
+        id: "star-forward",
+        goals: 8,
+        assists: 2,
+        marketValue: 20,
+        age: 26,
+      },
+      {
+        ...save.players[1],
+        id: "solid-playmaker",
+        goals: 4,
+        assists: 8,
+        marketValue: 20,
+        age: 26,
+      },
+      {
+        ...save.players[2],
+        id: "quiet-veteran",
+        goals: 0,
+        assists: 0,
+        marketValue: 20,
+        age: 30,
+      },
     ];
     const recognised = applyEndOfSeasonRecognition(players, awards);
 
@@ -254,9 +289,7 @@ describe("end of season recognition", () => {
     expect(playmaker.superstar).toBe(true);
     expect(playmaker.marketValue).toBe(22);
 
-    const veteran = recognised.find(
-      (player) => player.id === "quiet-veteran",
-    )!;
+    const veteran = recognised.find((player) => player.id === "quiet-veteran")!;
     expect(veteran.superstar).toBe(false);
     expect(veteran.marketValue).toBe(19);
   });

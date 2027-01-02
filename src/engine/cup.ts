@@ -90,8 +90,7 @@ export function reconcileCupState(
   const pending = save.pendingCupRound;
   const ready = pending
     ? matches.some(
-        (match) =>
-          match.round === pending && isCupMatchReady(match, world),
+        (match) => match.round === pending && isCupMatchReady(match, world),
       )
     : false;
   return {

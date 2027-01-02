@@ -50,7 +50,8 @@ export function HomePage({
     selectedCountry === "all"
       ? clubs
       : clubs.filter((item) => item.country === selectedCountry);
-  const club = filteredClubs.find((item) => item.id === selectedClubId) || clubs[0];
+  const club =
+    filteredClubs.find((item) => item.id === selectedClubId) || clubs[0];
   const saveTime = (value: string): string =>
     new Date(value).toLocaleString([], {
       dateStyle: "medium",
@@ -131,7 +132,8 @@ export function HomePage({
                 const firstClub =
                   country === "all"
                     ? clubs[0]
-                    : clubs.find((item) => item.country === country) || clubs[0];
+                    : clubs.find((item) => item.country === country) ||
+                      clubs[0];
                 onCountryChange(country);
                 onClubChange(firstClub.id);
               }}

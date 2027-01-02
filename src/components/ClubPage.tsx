@@ -179,29 +179,54 @@ export function ClubDirectory({
       <table>
         <thead>
           <tr>
-            <th onClick={() => handleSort("name")} style={{ cursor: "pointer" }}>
+            <th
+              onClick={() => handleSort("name")}
+              style={{ cursor: "pointer" }}
+            >
               CLUB{sortKey === "name" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
             </th>
-            <th onClick={() => handleSort("country")} style={{ cursor: "pointer" }}>
-              CTRY{sortKey === "country" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+            <th
+              onClick={() => handleSort("country")}
+              style={{ cursor: "pointer" }}
+            >
+              CTRY
+              {sortKey === "country" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
             </th>
-            <th onClick={() => handleSort("division")} style={{ cursor: "pointer" }}>
-              DIV{sortKey === "division" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+            <th
+              onClick={() => handleSort("division")}
+              style={{ cursor: "pointer" }}
+            >
+              DIV
+              {sortKey === "division" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
             </th>
-            <th onClick={() => handleSort("level")} style={{ cursor: "pointer" }}>
+            <th
+              onClick={() => handleSort("level")}
+              style={{ cursor: "pointer" }}
+            >
               LVL{sortKey === "level" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
             </th>
             <th onClick={() => handleSort("pos")} style={{ cursor: "pointer" }}>
               POS{sortKey === "pos" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
             </th>
-            <th onClick={() => handleSort("points")} style={{ cursor: "pointer" }}>
+            <th
+              onClick={() => handleSort("points")}
+              style={{ cursor: "pointer" }}
+            >
               PTS{sortKey === "points" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
             </th>
-            <th onClick={() => handleSort("squad")} style={{ cursor: "pointer" }}>
-              SQUAD{sortKey === "squad" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+            <th
+              onClick={() => handleSort("squad")}
+              style={{ cursor: "pointer" }}
+            >
+              SQUAD
+              {sortKey === "squad" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
             </th>
-            <th onClick={() => handleSort("stadium")} style={{ cursor: "pointer" }}>
-              STADIUM{sortKey === "stadium" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+            <th
+              onClick={() => handleSort("stadium")}
+              style={{ cursor: "pointer" }}
+            >
+              STADIUM
+              {sortKey === "stadium" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
             </th>
           </tr>
         </thead>
@@ -269,8 +294,7 @@ export function ClubPage({
     clubs.find((item) => item.id === clubId)?.name || "Unknown";
   const recentResults = matchHistory
     .filter(
-      (match) =>
-        match.homeClubId === club.id || match.awayClubId === club.id,
+      (match) => match.homeClubId === club.id || match.awayClubId === club.id,
     )
     .slice(-5)
     .reverse();
@@ -321,9 +345,7 @@ export function ClubPage({
         </div>
         <div>
           <span>Record (W-D-L)</span>
-          <strong>
-            {row ? `${row.won}-${row.drawn}-${row.lost}` : "—"}
-          </strong>
+          <strong>{row ? `${row.won}-${row.drawn}-${row.lost}` : "—"}</strong>
         </div>
         <div>
           <span>Goal difference</span>

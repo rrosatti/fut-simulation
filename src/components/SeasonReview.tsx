@@ -125,14 +125,16 @@ export function SeasonReview({ save, clubs, showHistoryButton }: ReviewProps) {
               <p key={line}>{line}</p>
             ))}
           </>
-        )} {!!summary.youngsters?.length && (
+        )}{" "}
+        {!!summary.youngsters?.length && (
           <>
             <h3>Young players to watch</h3>
             {summary.youngsters.map((line) => (
               <p key={line}>{line}</p>
             ))}
           </>
-        )} <form method="dialog">
+        )}{" "}
+        <form method="dialog">
           <button className="primary">Continue to {save.season}</button>
         </form>
       </dialog>

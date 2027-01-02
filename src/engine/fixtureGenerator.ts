@@ -6,7 +6,9 @@ function generateDivisionFixtures(
   division: number,
 ): Fixture[] {
   if (divisionClubs.length < 2) return [];
-  const rotation: Array<string | null> = [...divisionClubs.map((club) => club.id)];
+  const rotation: Array<string | null> = [
+    ...divisionClubs.map((club) => club.id),
+  ];
   if (rotation.length % 2 !== 0) rotation.push(null);
   const rounds = rotation.length - 1;
   const fixtures: Fixture[] = [];
@@ -47,7 +49,10 @@ function generateDivisionFixtures(
   return fixtures;
 }
 
-export function generateLeagueFixtures(clubs: Club[], country?: string): Fixture[] {
+export function generateLeagueFixtures(
+  clubs: Club[],
+  country?: string,
+): Fixture[] {
   const targetClubs = country
     ? clubs.filter((club) => club.country === country)
     : clubs;
@@ -77,7 +82,6 @@ export function getCountryFixtures(
     clubs.filter((club) => club.country === country).map((club) => club.id),
   );
   return fixtures.filter(
-    (f) =>
-      countryClubIds.has(f.homeClubId) && countryClubIds.has(f.awayClubId),
+    (f) => countryClubIds.has(f.homeClubId) && countryClubIds.has(f.awayClubId),
   );
 }

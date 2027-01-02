@@ -30,95 +30,105 @@ function careerClubs(save: CareerSave): Club[] {
 }
 
 describe("full career regression", () => {
-  it("keeps two seasons with sponsors, scouting, transfers, cup rounds and rollovers consistent", { timeout: 300000 }, () => {
-    const initial = createCareer({
-      name: "Regression save",
-      manager: "Tester",
-      clubId: clubs[0].id,
-      leagueTable: seedLeagueTable,
-      cupMatches: createCupBracket(clubs),
-      economy: {
-        budget: 80,
-        stadiumCapacity: clubs[0].capacity,
-        ticketPrice: 32,
-        advertisingRevenue: 0.8,
-        loans: [],
-      },
-      scouts: seedScouts,
-      coach: seedCoaches[0],
-      fixtures: generateLeagueFixtures(clubs),
-      players: seedPlayers,
-    });
-    let save: CareerSave = {
-      ...initial,
-      economy: sponsorOffers(80).reduce(signSponsor, initial.economy),
-    };
-    let approaches = 0;
-    let incomingResponses = 0;
+  it(
+    "keeps two seasons with sponsors, scouting, transfers, cup rounds and rollovers consistent",
+    { timeout: 300000 },
+    () => {
+      const initial = createCareer({
+        name: "Regression save",
+        manager: "Tester",
+        clubId: clubs[0].id,
+        leagueTable: seedLeagueTable,
+        cupMatches: createCupBracket(clubs),
+        economy: {
+          budget: 80,
+          stadiumCapacity: clubs[0].capacity,
+          ticketPrice: 32,
+          advertisingRevenue: 0.8,
+          loans: [],
+        },
+        scouts: seedScouts,
+        coach: seedCoaches[0],
+        fixtures: generateLeagueFixtures(clubs),
+        players: seedPlayers,
+      });
+      let save: CareerSave = {
+        ...initial,
+        economy: sponsorOffers(80).reduce(signSponsor, initial.economy),
+      };
+      let approaches = 0;
+      let incomingResponses = 0;
 
-    for (let turn = 0; turn < 130; turn += 1) {
-      const world = careerClubs(save);
-      if (turn === 2) {
-        const target = save.players.find(
-          (player) => player.clubId === clubs[1].id && player.position !== "GK",
-        )!;
-        const approached = submitApproach(save, target, world, "transfer");
-        save = approached.save;
-        approaches += 1;
-      }
-      if (turn % 4 === 1) {
-        const target = save.players.find(
-          (player) => player.clubId === clubs[2].id && player.position !== "GK",
-        )!;
-        save = submitApproach(save, target, world, "loan").save;
-      }
-      const pendingIncoming = save.offers.find(
-        (offer) => offer.direction === "incoming" && offer.status === "pending",
-      );
-      if (pendingIncoming && incomingResponses < 3) {
-        save = respondToOffer(
-          save,
-          pendingIncoming,
-          incomingResponses % 2 === 0 ? "countered" : "accepted",
+      for (let turn = 0; turn < 130; turn += 1) {
+        const world = careerClubs(save);
+        if (turn === 2) {
+          const target = save.players.find(
+            (player) =>
+              player.clubId === clubs[1].id && player.position !== "GK",
+          )!;
+          const approached = submitApproach(save, target, world, "transfer");
+          save = approached.save;
+          approaches += 1;
+        }
+        if (turn % 4 === 1) {
+          const target = save.players.find(
+            (player) =>
+              player.clubId === clubs[2].id && player.position !== "GK",
+          )!;
+          save = submitApproach(save, target, world, "loan").save;
+        }
+        const pendingIncoming = save.offers.find(
+          (offer) =>
+            offer.direction === "incoming" && offer.status === "pending",
+        );
+        if (pendingIncoming && incomingResponses < 3) {
+          save = respondToOffer(
+            save,
+            pendingIncoming,
+            incomingResponses % 2 === 0 ? "countered" : "accepted",
+            world,
+            pendingIncoming.amount * 1.05,
+          ).save;
+          incomingResponses += 1;
+        }
+        const advanced = advanceMatchday(
+          JSON.parse(JSON.stringify(save)),
           world,
-          pendingIncoming.amount * 1.05,
-        ).save;
-        incomingResponses += 1;
+        );
+        const managedClub =
+          world.find((club) => club.id === save.clubId) || world[0];
+        const refreshed = refreshBoard(advanced.save, managedClub);
+        const resolved = resolveOffers(refreshed, world);
+        const incoming =
+          !advanced.seasonEnded && !save.pendingCupRound
+            ? generateIncomingOffers(resolved, world)
+            : [];
+        save = { ...resolved, offers: [...resolved.offers, ...incoming] };
+
+        const leagues = scoutingLeagues(careerClubs(save));
+        expect(leagues.length).toBeGreaterThan(0);
+        expect(
+          save.scouts.every((scout) => leagues.includes(scout.assignedLeague)),
+        ).toBe(true);
+        const recommendations = scoutRecommendations(
+          save.scouts,
+          save.players,
+          careerClubs(save),
+          managedClub,
+          save.ignoredScoutTargetIds,
+        );
+        expect(
+          recommendations.every((item) => item.player.clubId !== save.clubId),
+        ).toBe(true);
       }
-      const advanced = advanceMatchday(JSON.parse(JSON.stringify(save)), world);
-      const managedClub =
-        world.find((club) => club.id === save.clubId) || world[0];
-      const refreshed = refreshBoard(advanced.save, managedClub);
-      const resolved = resolveOffers(refreshed, world);
-      const incoming =
-        !advanced.seasonEnded && !save.pendingCupRound
-          ? generateIncomingOffers(resolved, world)
-          : [];
-      save = { ...resolved, offers: [...resolved.offers, ...incoming] };
 
-      const leagues = scoutingLeagues(careerClubs(save));
-      expect(leagues.length).toBeGreaterThan(0);
-      expect(
-        save.scouts.every((scout) => leagues.includes(scout.assignedLeague)),
-      ).toBe(true);
-      const recommendations = scoutRecommendations(
-        save.scouts,
-        save.players,
-        careerClubs(save),
-        managedClub,
-        save.ignoredScoutTargetIds,
-      );
-      expect(
-        recommendations.every((item) => item.player.clubId !== save.clubId),
-      ).toBe(true);
-    }
-
-    expect(save.season).toBe("2027/28");
-    expect(approaches).toBe(1);
-    expect(incomingResponses).toBeGreaterThan(0);
-    expect(save.seasonAwards).toHaveLength(2);
-    expect(save.trophyHistory.length).toBeGreaterThanOrEqual(2);
-    expect(save.lastSeasonSummary?.season).toBe("2026/27");
-    expect(scoutCandidates.length).toBeGreaterThan(seedScouts.length);
-  });
+      expect(save.season).toBe("2027/28");
+      expect(approaches).toBe(1);
+      expect(incomingResponses).toBeGreaterThan(0);
+      expect(save.seasonAwards).toHaveLength(2);
+      expect(save.trophyHistory.length).toBeGreaterThanOrEqual(2);
+      expect(save.lastSeasonSummary?.season).toBe("2026/27");
+      expect(scoutCandidates.length).toBeGreaterThan(seedScouts.length);
+    },
+  );
 });

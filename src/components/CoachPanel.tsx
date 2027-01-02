@@ -94,14 +94,17 @@ export function CoachPanel({
             {coachOffers
               .filter((offer) => offer.status === "pending")
               .map((offer) => {
-                const targetClub = clubs.find((club) => club.id === offer.clubTo);                return (
+                const targetClub = clubs.find(
+                  (club) => club.id === offer.clubTo,
+                );
+                return (
                   <div key={offer.id} className="coach-offer">
                     <strong>
                       {targetClub?.name || offer.clubTo} offer for {coach.name}
                     </strong>
                     <small>{offer.reason}</small>
                     <small>
-                      Fee: £{offer.amount}m · {" "}
+                      Fee: £{offer.amount}m ·{" "}
                       <button
                         className="btn btn-primary"
                         onClick={() => onAcceptCoachOffer(offer)}

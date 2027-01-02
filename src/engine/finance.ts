@@ -8,18 +8,8 @@ import type {
 } from "../types";
 
 const sponsorBrands: Record<SponsorTier, string[]> = {
-  Huge: [
-    "Orbit Rail",
-    "Vantage Air",
-    "Helios Energy",
-    "Meridian Global",
-  ],
-  Big: [
-    "Beacon Foods",
-    "Apex Motors",
-    "Northstar Telecom",
-    "Kestrel Bank",
-  ],
+  Huge: ["Orbit Rail", "Vantage Air", "Helios Energy", "Meridian Global"],
+  Big: ["Beacon Foods", "Apex Motors", "Northstar Telecom", "Kestrel Bank"],
   Mid: [
     "Peak Audio",
     "Clearwater Brewing",
@@ -75,8 +65,9 @@ export function sponsorOffers(
     company: brands[(Math.round(level) + offset * 3 + index) % brands.length],
     placement,
     payment:
-      Math.round(level * placementFactors[placement] * tierFactors[tier] * 100) /
-      100,
+      Math.round(
+        level * placementFactors[placement] * tierFactors[tier] * 100,
+      ) / 100,
     tier,
   }));
 }
@@ -186,7 +177,8 @@ export function applyMatchdayFinance(
     0,
     Math.min(
       1,
-      baseAttendanceRate - priceElasticity * (save.economy.ticketPrice - basePrice),
+      baseAttendanceRate -
+        priceElasticity * (save.economy.ticketPrice - basePrice),
     ),
   );
   const attendance = Math.round(save.economy.stadiumCapacity * attendanceRate);

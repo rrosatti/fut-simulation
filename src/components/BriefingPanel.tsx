@@ -21,7 +21,9 @@ export function BriefingPanel({
         <article key={b.id} className={`briefing-card briefing-${b.kind}`}>
           <div className="briefing-head">
             <span className="briefing-eyebrow">
-              {b.kind === "season" ? "SEASON BRIEFING" : "TRANSFER WINDOW BRIEFING"}
+              {b.kind === "season"
+                ? "SEASON BRIEFING"
+                : "TRANSFER WINDOW BRIEFING"}
               · {b.season}
             </span>
             <h3>{b.title}</h3>

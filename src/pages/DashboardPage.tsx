@@ -86,10 +86,7 @@ interface DashboardPageProps {
   onAssignSlot: (position: PlayerPosition, playerId?: string) => void;
   onFormationChange: (formation: Formation) => void;
   onSuggestXI: () => void;
-  onSetTransferListing: (
-    player: Player,
-    listing: "sale" | "loan",
-  ) => void;
+  onSetTransferListing: (player: Player, listing: "sale" | "loan") => void;
   onRelease: (player: Player) => void;
   onPromoteYouth: (player: YouthPlayer) => void;
   onRespond: (
@@ -100,7 +97,11 @@ interface DashboardPageProps {
   onAdvance: (result?: MatchResult) => void;
   onEconomyChange: (economy: ClubEconomy) => void;
   onUpgradeStadium: () => void;
-  onRequestLoan: (amount: number, termWeeks: number, interestRatePercent: number) => void;
+  onRequestLoan: (
+    amount: number,
+    termWeeks: number,
+    interestRatePercent: number,
+  ) => void;
   onDismissBriefing: (id: string) => void;
   onRepayLoan: (loanId: string, amount: number) => void;
   onAssignScout: (scoutId: string, league: string) => void;
@@ -220,7 +221,8 @@ export function DashboardPage({
   const leagueClubs = useMemo(
     () =>
       clubs.filter(
-        (item) => item.country === club.country && item.division === club.division,
+        (item) =>
+          item.country === club.country && item.division === club.division,
       ),
     [clubs, club.country, club.division],
   );
@@ -430,7 +432,9 @@ export function DashboardPage({
                 : "Balanced"
             }
             managedClubId={club.id}
-            difficultyDelta={difficultyOpponentDelta(save?.difficulty || "Normal")}
+            difficultyDelta={difficultyOpponentDelta(
+              save?.difficulty || "Normal",
+            )}
             onClose={() => setMatchConsoleOpen(false)}
             onComplete={completeMatch}
           />
@@ -725,40 +729,42 @@ export function DashboardPage({
               clubs={clubs}
               coachOffers={save?.coachOffers || []}
               onAcceptCoachOffer={(offer) => onAcceptExternalCoachOffer(offer)}
-              onDeclineCoachOffer={(offer) => onDeclineExternalCoachOffer(offer)}
+              onDeclineCoachOffer={(offer) =>
+                onDeclineExternalCoachOffer(offer)
+              }
             />
           ) : tab === "History" ? (
             <HistoryPanel save={save!} clubs={clubs} />
-           ) : tab === "Awards" ? (
-             <AwardsPanel
-               players={seedPlayers}
-               clubs={clubs}
-               season={save?.season}
-               seasonAwards={save?.seasonAwards || []}
-             />
-           ) : tab === "Rankings" ? (
-             <RankingsPanel
-               clubs={clubs}
-               players={seedPlayers}
-               leagueTable={table}
-               trophyHistory={save?.trophyHistory || []}
-               onPlayerSelect={setSelectedPlayer}
-             />
-           ) : tab === "Clubs" ? (
-             <ClubDirectory
-               clubs={clubs}
-               players={seedPlayers}
-               table={table}
-               onSelectClub={setSelectedClub}
-             />
-           ) : tab === "Settings" ? (
-             <SettingsPanel
-               difficulty={save?.difficulty || "Normal"}
-               transferStrictness={save?.transferStrictness || "Balanced"}
-               onDifficultyChange={onDifficultyChange}
-               onTransferStrictnessChange={onTransferStrictnessChange}
-             />
-           ) : tab === "Finances" ? (
+          ) : tab === "Awards" ? (
+            <AwardsPanel
+              players={seedPlayers}
+              clubs={clubs}
+              season={save?.season}
+              seasonAwards={save?.seasonAwards || []}
+            />
+          ) : tab === "Rankings" ? (
+            <RankingsPanel
+              clubs={clubs}
+              players={seedPlayers}
+              leagueTable={table}
+              trophyHistory={save?.trophyHistory || []}
+              onPlayerSelect={setSelectedPlayer}
+            />
+          ) : tab === "Clubs" ? (
+            <ClubDirectory
+              clubs={clubs}
+              players={seedPlayers}
+              table={table}
+              onSelectClub={setSelectedClub}
+            />
+          ) : tab === "Settings" ? (
+            <SettingsPanel
+              difficulty={save?.difficulty || "Normal"}
+              transferStrictness={save?.transferStrictness || "Balanced"}
+              onDifficultyChange={onDifficultyChange}
+              onTransferStrictnessChange={onTransferStrictnessChange}
+            />
+          ) : tab === "Finances" ? (
             <FinancePanel
               club={club}
               season={save?.season}
@@ -787,26 +793,26 @@ export function DashboardPage({
               onRequestLoan={onRequestLoan}
               onRepayLoan={onRepayLoan}
             />
-            ) : (
-              <div className="coming">
-                <Shield size={30} />
-                <h2>{tab} is ready to be built</h2>
-                <p>
-                  The career foundation is in place. This module will connect to
-                  the same saved world.
-                </p>
-              </div>
-            ))}
-          {selectedPlayerRecord && tab !== "Squad" && tab !== "Scouting" && (
-            <PlayerProfile
-              player={selectedPlayerRecord}
-              clubs={clubs}
-              seasonAwards={save?.seasonAwards || []}
-              season={save?.season}
-              onClose={() => setSelectedPlayer(null)}
-              actions={scoutingProfileActions}
-            />
-          )}
+          ) : (
+            <div className="coming">
+              <Shield size={30} />
+              <h2>{tab} is ready to be built</h2>
+              <p>
+                The career foundation is in place. This module will connect to
+                the same saved world.
+              </p>
+            </div>
+          ))}
+        {selectedPlayerRecord && tab !== "Squad" && tab !== "Scouting" && (
+          <PlayerProfile
+            player={selectedPlayerRecord}
+            clubs={clubs}
+            seasonAwards={save?.seasonAwards || []}
+            season={save?.season}
+            onClose={() => setSelectedPlayer(null)}
+            actions={scoutingProfileActions}
+          />
+        )}
         {selectedClub && (
           <ClubPage
             club={selectedClub}

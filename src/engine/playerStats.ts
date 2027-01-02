@@ -463,7 +463,8 @@ export function applyMatchCondition(
       ),
     );
     const injuryRisk = player.age >= 31 ? 0.18 : player.age <= 23 ? 0.08 : 0.12;
-    const picksUpInjury = minutes > 0 && condition < 65 && Math.random() < injuryRisk;
+    const picksUpInjury =
+      minutes > 0 && condition < 65 && Math.random() < injuryRisk;
 
     return {
       ...player,
@@ -582,10 +583,16 @@ export interface PlayerCareerTotals {
 export function playerCareerTotals(player: Player): PlayerCareerTotals {
   const history = player.seasonHistory || [];
   return {
-    appearances: history.reduce((sum, h) => sum + h.appearances, 0) + (player.appearances || 0),
+    appearances:
+      history.reduce((sum, h) => sum + h.appearances, 0) +
+      (player.appearances || 0),
     goals: history.reduce((sum, h) => sum + h.goals, 0) + player.goals,
     assists: history.reduce((sum, h) => sum + h.assists, 0) + player.assists,
-    cleanSheets: history.reduce((sum, h) => sum + h.cleanSheets, 0) + (player.cleanSheets || 0),
-    goalsConceded: history.reduce((sum, h) => sum + h.goalsConceded, 0) + (player.goalsConceded || 0),
+    cleanSheets:
+      history.reduce((sum, h) => sum + h.cleanSheets, 0) +
+      (player.cleanSheets || 0),
+    goalsConceded:
+      history.reduce((sum, h) => sum + h.goalsConceded, 0) +
+      (player.goalsConceded || 0),
   };
 }

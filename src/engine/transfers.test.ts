@@ -416,7 +416,12 @@ describe("maximum squad size", () => {
       type: "transfer",
       direction: "incoming",
     };
-    const sale = respondToOffer(insertOffer(full, offer), offer, "accepted", clubs);
+    const sale = respondToOffer(
+      insertOffer(full, offer),
+      offer,
+      "accepted",
+      clubs,
+    );
     expect(sale.error).toMatch(/maximum squad size/);
     expect(
       sale.save.players.find((player) => player.id === extra[0].id)?.clubId,
@@ -440,15 +445,13 @@ describe("maximum squad size", () => {
   it("records completed transfers in save.transferHistory", () => {
     const save = createTestSave();
     const target = seedPlayers.find(
-      (player) =>
-        player.clubId === lakeside.id &&
-        player.position !== "GK",
+      (player) => player.clubId === lakeside.id && player.position !== "GK",
     )!;
     const result = submitApproach(save, target, clubs, "transfer");
     expect(result.error).toBeUndefined();
-    expect(
-      result.save.players.find((p) => p.id === target.id)!.clubId,
-    ).toBe(northbridge.id);
+    expect(result.save.players.find((p) => p.id === target.id)!.clubId).toBe(
+      northbridge.id,
+    );
 
     const historyEntry = result.save.transferHistory.find(
       (h) =>
@@ -476,7 +479,9 @@ describe("maximum squad size", () => {
       ],
     };
     const offers = generateIncomingOffers(fullBuyers, clubs);
-    expect(offers.every((offer) => offer.fromClubId !== lakeside.id)).toBe(true);
+    expect(offers.every((offer) => offer.fromClubId !== lakeside.id)).toBe(
+      true,
+    );
   });
 });
 

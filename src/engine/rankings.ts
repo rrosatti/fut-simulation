@@ -34,10 +34,14 @@ export function computeClubRankings(
       const row = tableMap.get(club.name);
       const points = row?.points || 0;
       const trophies = trophyCounts.get(club.id) || 0;
-      const score = (3 - club.division) * 50 + points + trophies * 15 + club.level;
+      const score =
+        (3 - club.division) * 50 + points + trophies * 15 + club.level;
       return { club, points, trophies, score, pos: 0 };
     })
-    .sort((first, second) => second.score - first.score || second.club.level - first.club.level)
+    .sort(
+      (first, second) =>
+        second.score - first.score || second.club.level - first.club.level,
+    )
     .map((item, index) => ({ ...item, pos: index + 1 }));
 }
 

@@ -304,9 +304,7 @@ function development(
   return {
     level,
     marketValue:
-      Math.round(
-        player.marketValue * (levelDelta > 0 ? 1.04 : 0.96) * 10,
-      ) / 10,
+      Math.round(player.marketValue * (levelDelta > 0 ? 1.04 : 0.96) * 10) / 10,
   };
 }
 
@@ -563,8 +561,7 @@ export function advanceMatchday(
       nextDate,
     );
     const retainedAcademy = processYouthDismissals(save.youthAcademy, nextDate);
-    const squadRoom =
-      MAX_SQUAD_SIZE - squadCount(finalPlayers, save.clubId);
+    const squadRoom = MAX_SQUAD_SIZE - squadCount(finalPlayers, save.clubId);
     const promotionCount = Math.min(
       retainedAcademy.length,
       squadRoom,
@@ -588,11 +585,7 @@ export function advanceMatchday(
       (player) =>
         `${player.name} · ${player.position} · Age ${player.age} · Level ${player.level}`,
     );
-    const seasonBriefing = createSeasonBriefing(
-      save,
-      managedClub!,
-      clubs,
-    );
+    const seasonBriefing = createSeasonBriefing(save, managedClub!, clubs);
     const nextSeasonClubs = clubs.map((club) => ({
       ...club,
       division: resolution.divisions[club.id] ?? club.division,
@@ -609,10 +602,7 @@ export function advanceMatchday(
         clubDivisions: resolution.divisions,
         clubLevels: resolution.clubLevels,
         lastSeasonSummary: resolution.summary,
-        briefings: [
-          ...(evaluatedSave.briefings || []),
-          seasonBriefing,
-        ],
+        briefings: [...(evaluatedSave.briefings || []), seasonBriefing],
         trophyHistory: [...(evaluatedSave.trophyHistory || []), ...trophies],
         offers: expireWindowOffers(evaluatedSave.offers),
         leagueTable: resetTable,
@@ -797,9 +787,8 @@ export function advanceMatchday(
   const windowOpen = isTransferWindowOpen(nextDate);
   const windowChanged =
     save.transferWindow !== (windowOpen ? "open" : "closed");
-  const windowBriefing = windowChanged && windowOpen
-    ? createWindowBriefing(save, clubs)
-    : undefined;
+  const windowBriefing =
+    windowChanged && windowOpen ? createWindowBriefing(save, clubs) : undefined;
 
   return {
     save: {

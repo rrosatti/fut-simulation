@@ -1,9 +1,6 @@
 import type { LeagueRow, MatchResult } from "../types";
 
-export function compareLeagueRows(
-  first: LeagueRow,
-  second: LeagueRow,
-): number {
+export function compareLeagueRows(first: LeagueRow, second: LeagueRow): number {
   return (
     second.points - first.points ||
     second.gd - first.gd ||

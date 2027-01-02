@@ -1,10 +1,7 @@
 import { useState } from "react";
 import { Trophy } from "lucide-react";
 import type { Club, LeagueRow, Player, TrophyRecord } from "../types";
-import {
-  computeClubRankings,
-  computePlayerRankings,
-} from "../engine/rankings";
+import { computeClubRankings, computePlayerRankings } from "../engine/rankings";
 import { ClubBadge } from "./ClubBadge";
 import "../awards.css";
 

@@ -17,9 +17,7 @@ function roundMatches(
   round: CupRound,
 ): CupMatch[] {
   return matches
-    .filter(
-      (m) => (m.country ?? "") === (country ?? "") && m.round === round,
-    )
+    .filter((m) => (m.country ?? "") === (country ?? "") && m.round === round)
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
@@ -51,15 +49,8 @@ export function propagateCupWinners(matches: CupMatch[]): CupMatch[] {
   return next;
 }
 
-export function isCupMatchReady(
-  match: CupMatch,
-  clubs?: Club[],
-): boolean {
-  if (
-    match.status !== "scheduled" ||
-    !match.homeClubId ||
-    !match.awayClubId
-  ) {
+export function isCupMatchReady(match: CupMatch, clubs?: Club[]): boolean {
+  if (match.status !== "scheduled" || !match.homeClubId || !match.awayClubId) {
     return false;
   }
   if (!clubs) return true;
@@ -106,7 +97,7 @@ const CUP_ROUND_DAY: Record<CupRound, number> = {
   "Round of 16": 12,
   "Quarter-final": 18,
   "Semi-final": 24,
-  "Final": 30,
+  Final: 30,
 };
 
 export function cupAfterMatchday(
@@ -125,8 +116,7 @@ export function simulateCupRound(
     home: Club,
     away: Club,
     _match?: CupMatch,
-  ): { homeGoals: number; awayGoals: number } =>
-    simulateMatch(home, away),
+  ): { homeGoals: number; awayGoals: number } => simulateMatch(home, away),
 ): CupMatch[] {
   const round = findReadyCupRound(matches, clubs);
   if (!round) return matches;

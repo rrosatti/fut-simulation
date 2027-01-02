@@ -37,7 +37,11 @@ interface FinancePanelProps {
   transactions?: FinanceTransaction[];
   onTicketPriceChange: (price: number) => void;
   onUpgradeStadium: () => void;
-  onRequestLoan?: (amount: number, termWeeks: number, interestRatePercent: number) => void;
+  onRequestLoan?: (
+    amount: number,
+    termWeeks: number,
+    interestRatePercent: number,
+  ) => void;
   onRepayLoan?: (loanId: string, amount: number) => void;
 }
 
@@ -277,7 +281,9 @@ export function FinancePanel({
             <div className="loan-item" key={loan.id}>
               <div>
                 <strong>Loan of £{loan.amount}m</strong>
-                <small>{loan.interestRate}% p.a. · {loan.remainingWeeks} weeks left</small>
+                <small>
+                  {loan.interestRate}% p.a. · {loan.remainingWeeks} weeks left
+                </small>
               </div>
               <div>
                 <b className="negative">

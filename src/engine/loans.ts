@@ -47,7 +47,8 @@ export function applyLoanRepayment(
   amount: number,
 ): { loan?: FinancialLoan; repayment: number } {
   const repayment = Math.min(amount, loan.remainingBalance);
-  const remainingBalance = Math.round((loan.remainingBalance - repayment) * 100) / 100;
+  const remainingBalance =
+    Math.round((loan.remainingBalance - repayment) * 100) / 100;
   if (remainingBalance <= 0) return { repayment };
   return {
     repayment,

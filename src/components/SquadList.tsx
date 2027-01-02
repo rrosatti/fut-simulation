@@ -31,10 +31,7 @@ interface SquadListProps {
   onFormationChange: (formation: Formation) => void;
   onPlayerSelect: (player: Player) => void;
   onSuggestXI?: () => void;
-  onSetTransferListing?: (
-    player: Player,
-    listing: "sale" | "loan",
-  ) => void;
+  onSetTransferListing?: (player: Player, listing: "sale" | "loan") => void;
   onRelease?: (player: Player) => void;
 }
 
@@ -109,8 +106,8 @@ export function SquadList({
       result = result.filter((p) => p.name.toLowerCase().includes(q));
     }
     if (posFilter !== "all") {
-      result = result.filter((p) =>
-        (assignedPositions.get(p.id) || p.position) === posFilter,
+      result = result.filter(
+        (p) => (assignedPositions.get(p.id) || p.position) === posFilter,
       );
     }
     result.sort((a, b) => {
@@ -193,184 +190,245 @@ export function SquadList({
         {FORMATION_SLOTS[formation].map((slot) => slot.position).join(" · ")}
       </p>
       <div className="squad-table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th onClick={() => handleSort("name")} style={{ cursor: "pointer" }}>
-              PLAYER{sortKey === "name" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
-            </th>
-            <th>XI</th>
-            <th>POS</th>
-            <th onClick={() => handleSort("age")} style={{ cursor: "pointer" }}>
-              AGE{sortKey === "age" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
-            </th>
-            <th onClick={() => handleSort("level")} style={{ cursor: "pointer" }}>
-              LVL{sortKey === "level" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
-            </th>
-            <th onClick={() => handleSort("condition")} style={{ cursor: "pointer" }}>
-              FIT{sortKey === "condition" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
-            </th>
-            <th onClick={() => handleSort("morale")} style={{ cursor: "pointer" }}>
-              MORALE{sortKey === "morale" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
-            </th>
-            <th>CARDS</th>
-            <th onClick={() => handleSort("goals")} style={{ cursor: "pointer" }}>
-              G{sortKey === "goals" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
-            </th>
-            <th onClick={() => handleSort("assists")} style={{ cursor: "pointer" }}>
-              A{sortKey === "assists" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
-            </th>
-            <th onClick={() => handleSort("marketValue")} style={{ cursor: "pointer" }}>
-              VALUE{sortKey === "marketValue" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
-            </th>
-            <th>LIST</th>
-            <th onClick={() => handleSort("contract")} style={{ cursor: "pointer" }}>
-              CONTRACT{sortKey === "contract" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
-            </th>
-            <th>STATUS</th>
-          </tr>
-        </thead>
-        <tbody>
-          {filtered.map((player) => {
-            const assignedPosition = assignedPositions.get(player.id);
-            const effectiveLevel = assignedPosition
-              ? playerLevelAtPosition(player, assignedPosition)
-              : player.level;
-            return (
-              <tr key={player.id}>
-                <td>
-                  <button
-                    className="player-name-button"
-                    onClick={() => onPlayerSelect(player)}
-                  >
-                    <strong>{player.name}</strong>
-                  </button>
-                  {player.superstar && (
-                    <span className="superstar">SUPERSTAR</span>
-                  )}
-                  {isVersatile(player) && (
-                    <span className="coringa-badge">CORINGA</span>
-                  )}
-                </td>
-                <td>
-                  <button
-                    className={`starter-button ${startingXI.includes(player.id) ? "selected" : ""}`}
-                    onClick={() => onToggleStarter(player)}
-                  >
-                    {startingXI.includes(player.id) ? "Starter" : "Bench"}
-                  </button>
-                </td>
-                <td>
-                  <span className="position-pill">
-                    {assignedPosition || player.position}
-                  </span>
-                  {assignedPosition && assignedPosition !== player.position && (
-                    <small className="natural-position">
-                      Natural {player.position}
-                    </small>
-                  )}
-                </td>
-                <td>{player.age}</td>
-                <td>
-                  <b>{effectiveLevel}</b>
-                </td>
-                <td className={player.condition < 70 ? "injured" : "available"}>
-                  {player.condition}%
-                </td>
-                <td
-                  className={
-                    player.morale < 50
-                      ? "injured"
-                      : player.morale >= 80
-                        ? "available"
-                        : "morale-neutral"
-                  }
-                >
-                  {player.morale}%
-                </td>
-                <td
-                  className={
-                    player.suspensionWeeks > 0
-                      ? "injured"
-                      : player.redCards > 0 || player.yellowCards > 0
-                        ? "morale-neutral"
-                        : ""
-                  }
-                >
-                  {player.yellowCards}Y / {player.redCards}R ·{" "}
-                  {cardStatus(player)}
-                </td>
-                <td>{player.position === 'GK' ? `${player.cleanSheets} (${playerCareerTotals(player).cleanSheets} CS)` : `${player.goals} (${playerCareerTotals(player).goals})`}</td>
-                <td>{player.position === 'GK' ? `${player.goalsConceded} (${playerCareerTotals(player).goalsConceded} GC)` : `${player.assists} (${playerCareerTotals(player).assists})`}</td>
-                <td>£{player.marketValue}m</td>
-                <td>
-                  {onSetTransferListing && (
-                    <div className="listing-actions">
-                      <button
-                        className={player.transferListing === "sale" ? "primary" : ""}
-                        onClick={() => onSetTransferListing(player, "sale")}
-                      >
-                        Sale
-                      </button>
-                      <button
-                        className={player.transferListing === "loan" ? "primary" : ""}
-                        onClick={() => onSetTransferListing(player, "loan")}
-                      >
-                        Loan
-                      </button>
-                      {onRelease && (
-                        <button
-                          className="release-button"
-                          onClick={() => onRelease(player)}
-                        >
-                          Release
-                        </button>
+        <table>
+          <thead>
+            <tr>
+              <th
+                onClick={() => handleSort("name")}
+                style={{ cursor: "pointer" }}
+              >
+                PLAYER
+                {sortKey === "name" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+              </th>
+              <th>XI</th>
+              <th>POS</th>
+              <th
+                onClick={() => handleSort("age")}
+                style={{ cursor: "pointer" }}
+              >
+                AGE{sortKey === "age" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+              </th>
+              <th
+                onClick={() => handleSort("level")}
+                style={{ cursor: "pointer" }}
+              >
+                LVL
+                {sortKey === "level" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+              </th>
+              <th
+                onClick={() => handleSort("condition")}
+                style={{ cursor: "pointer" }}
+              >
+                FIT
+                {sortKey === "condition"
+                  ? sortDir === "asc"
+                    ? " ▲"
+                    : " ▼"
+                  : ""}
+              </th>
+              <th
+                onClick={() => handleSort("morale")}
+                style={{ cursor: "pointer" }}
+              >
+                MORALE
+                {sortKey === "morale" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+              </th>
+              <th>CARDS</th>
+              <th
+                onClick={() => handleSort("goals")}
+                style={{ cursor: "pointer" }}
+              >
+                G{sortKey === "goals" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+              </th>
+              <th
+                onClick={() => handleSort("assists")}
+                style={{ cursor: "pointer" }}
+              >
+                A
+                {sortKey === "assists" ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+              </th>
+              <th
+                onClick={() => handleSort("marketValue")}
+                style={{ cursor: "pointer" }}
+              >
+                VALUE
+                {sortKey === "marketValue"
+                  ? sortDir === "asc"
+                    ? " ▲"
+                    : " ▼"
+                  : ""}
+              </th>
+              <th>LIST</th>
+              <th
+                onClick={() => handleSort("contract")}
+                style={{ cursor: "pointer" }}
+              >
+                CONTRACT
+                {sortKey === "contract"
+                  ? sortDir === "asc"
+                    ? " ▲"
+                    : " ▼"
+                  : ""}
+              </th>
+              <th>STATUS</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((player) => {
+              const assignedPosition = assignedPositions.get(player.id);
+              const effectiveLevel = assignedPosition
+                ? playerLevelAtPosition(player, assignedPosition)
+                : player.level;
+              return (
+                <tr key={player.id}>
+                  <td>
+                    <button
+                      className="player-name-button"
+                      onClick={() => onPlayerSelect(player)}
+                    >
+                      <strong>{player.name}</strong>
+                    </button>
+                    {player.superstar && (
+                      <span className="superstar">SUPERSTAR</span>
+                    )}
+                    {isVersatile(player) && (
+                      <span className="coringa-badge">CORINGA</span>
+                    )}
+                  </td>
+                  <td>
+                    <button
+                      className={`starter-button ${startingXI.includes(player.id) ? "selected" : ""}`}
+                      onClick={() => onToggleStarter(player)}
+                    >
+                      {startingXI.includes(player.id) ? "Starter" : "Bench"}
+                    </button>
+                  </td>
+                  <td>
+                    <span className="position-pill">
+                      {assignedPosition || player.position}
+                    </span>
+                    {assignedPosition &&
+                      assignedPosition !== player.position && (
+                        <small className="natural-position">
+                          Natural {player.position}
+                        </small>
                       )}
-                    </div>
-                  )}
-                </td>
-                <td>
-                  <span
+                  </td>
+                  <td>{player.age}</td>
+                  <td>
+                    <b>{effectiveLevel}</b>
+                  </td>
+                  <td
+                    className={player.condition < 70 ? "injured" : "available"}
+                  >
+                    {player.condition}%
+                  </td>
+                  <td
                     className={
-                      player.contractYearsRemaining <= 1
-                        ? "contract-warning"
-                        : "contract-ok"
+                      player.morale < 50
+                        ? "injured"
+                        : player.morale >= 80
+                          ? "available"
+                          : "morale-neutral"
                     }
                   >
-                    {player.contractYearsRemaining} yr
-                    {player.contractYearsRemaining === 1 ? "" : "s"}
-                  </span>
-                  {player.contractYearsRemaining <= 1 && (
-                    <button
-                      className="renew-button"
-                      onClick={() => onRenew(player)}
-                    >
-                      Renew
-                    </button>
-                  )}
-                </td>
-                <td
-                  className={
-                    player.injured || player.suspensionWeeks > 0
-                      ? "injured"
-                      : player.contractYearsRemaining === 0
+                    {player.morale}%
+                  </td>
+                  <td
+                    className={
+                      player.suspensionWeeks > 0
                         ? "injured"
-                        : "available"
-                  }
-                >
-                  {player.injured
-                    ? "Injured"
-                    : player.suspensionWeeks > 0
-                      ? `Suspended (${player.suspensionWeeks}w)`
-                      : player.contractYearsRemaining === 0
-                        ? "Contract expired"
-                        : "Available"}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                        : player.redCards > 0 || player.yellowCards > 0
+                          ? "morale-neutral"
+                          : ""
+                    }
+                  >
+                    {player.yellowCards}Y / {player.redCards}R ·{" "}
+                    {cardStatus(player)}
+                  </td>
+                  <td>
+                    {player.position === "GK"
+                      ? `${player.cleanSheets} (${playerCareerTotals(player).cleanSheets} CS)`
+                      : `${player.goals} (${playerCareerTotals(player).goals})`}
+                  </td>
+                  <td>
+                    {player.position === "GK"
+                      ? `${player.goalsConceded} (${playerCareerTotals(player).goalsConceded} GC)`
+                      : `${player.assists} (${playerCareerTotals(player).assists})`}
+                  </td>
+                  <td>£{player.marketValue}m</td>
+                  <td>
+                    {onSetTransferListing && (
+                      <div className="listing-actions">
+                        <button
+                          className={
+                            player.transferListing === "sale" ? "primary" : ""
+                          }
+                          onClick={() => onSetTransferListing(player, "sale")}
+                        >
+                          Sale
+                        </button>
+                        <button
+                          className={
+                            player.transferListing === "loan" ? "primary" : ""
+                          }
+                          onClick={() => onSetTransferListing(player, "loan")}
+                        >
+                          Loan
+                        </button>
+                        {onRelease && (
+                          <button
+                            className="release-button"
+                            onClick={() => onRelease(player)}
+                          >
+                            Release
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </td>
+                  <td>
+                    <span
+                      className={
+                        player.contractYearsRemaining <= 1
+                          ? "contract-warning"
+                          : "contract-ok"
+                      }
+                    >
+                      {player.contractYearsRemaining} yr
+                      {player.contractYearsRemaining === 1 ? "" : "s"}
+                    </span>
+                    {player.contractYearsRemaining <= 1 && (
+                      <button
+                        className="renew-button"
+                        onClick={() => onRenew(player)}
+                      >
+                        Renew
+                      </button>
+                    )}
+                  </td>
+                  <td
+                    className={
+                      player.injured || player.suspensionWeeks > 0
+                        ? "injured"
+                        : player.contractYearsRemaining === 0
+                          ? "injured"
+                          : "available"
+                    }
+                  >
+                    {player.injured
+                      ? "Injured"
+                      : player.suspensionWeeks > 0
+                        ? `Suspended (${player.suspensionWeeks}w)`
+                        : player.contractYearsRemaining === 0
+                          ? "Contract expired"
+                          : "Available"}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
     </div>
   );

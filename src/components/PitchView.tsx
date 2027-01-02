@@ -55,9 +55,9 @@ export function PitchView({
                   : "Vacant";
                 const unavailable = Boolean(
                   player &&
-                    (player.injured ||
-                      player.suspensionWeeks > 0 ||
-                      player.condition < 65),
+                  (player.injured ||
+                    player.suspensionWeeks > 0 ||
+                    player.condition < 65),
                 );
                 const options = players.filter(
                   (candidate) =>
@@ -102,13 +102,17 @@ export function PitchView({
                         aria-label={`Select ${slot.position}`}
                         value={player?.id || ""}
                         onChange={(event) =>
-                          onAssignSlot(slot.position, event.target.value || undefined)
+                          onAssignSlot(
+                            slot.position,
+                            event.target.value || undefined,
+                          )
                         }
                       >
                         <option value="">Vacant</option>
                         {options.map((candidate) => (
                           <option key={candidate.id} value={candidate.id}>
-                            {candidate.name} ({candidate.position} {candidate.level})
+                            {candidate.name} ({candidate.position}{" "}
+                            {candidate.level})
                           </option>
                         ))}
                       </select>
@@ -121,9 +125,7 @@ export function PitchView({
         })}
       </div>
       <p className="pitch-note">
-        {FORMATION_SLOTS[formation]
-          .map((slot) => slot.position)
-          .join(" · ")}
+        {FORMATION_SLOTS[formation].map((slot) => slot.position).join(" · ")}
       </p>
     </div>
   );

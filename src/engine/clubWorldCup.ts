@@ -2,7 +2,10 @@ import type { Club, CupMatch, LeagueRow } from "../types";
 import { settlePenaltyShootout } from "./cupSimulation";
 import { compareLeagueRows } from "./leagueTable";
 
-type PlayMatch = (home: Club, away: Club) => { homeGoals: number; awayGoals: number };
+type PlayMatch = (
+  home: Club,
+  away: Club,
+) => { homeGoals: number; awayGoals: number };
 
 const defaultPlay: PlayMatch = (home, away) =>
   home.level >= away.level
@@ -66,7 +69,10 @@ export function createClubWorldCup(
     const selected = rankedClibs.slice(0, 2);
     qualifiedByCountry[country] = selected.map((c) => c.id);
   }
-  const totalQualified = Object.values(qualifiedByCountry).reduce((sum, arr) => sum + arr.length, 0);
+  const totalQualified = Object.values(qualifiedByCountry).reduce(
+    (sum, arr) => sum + arr.length,
+    0,
+  );
 
   if (totalQualified < 2) return [];
 

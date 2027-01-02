@@ -152,9 +152,7 @@ function onPitchPlayers(
 
   const onPitchIds = new Set(
     [
-      ...startingXI.filter(
-        (id) => !redCardedIds.has(id) && !subOffIds.has(id),
-      ),
+      ...startingXI.filter((id) => !redCardedIds.has(id) && !subOffIds.has(id)),
       ...subOnIds,
     ].filter((id) => !redCardedIds.has(id)),
   );

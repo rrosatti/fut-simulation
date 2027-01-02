@@ -113,15 +113,15 @@ describe("canAddPlayerToStartingXI", () => {
       createTestPlayer("gk-2", "home", "GK", 70),
       createTestPlayer("cb", "home", "CB", 80),
     ];
-    expect(canRemovePlayerFromStartingXI(players, ["gk", "cb"], players[0])).toBe(
-      false,
-    );
+    expect(
+      canRemovePlayerFromStartingXI(players, ["gk", "cb"], players[0]),
+    ).toBe(false);
     expect(
       canRemovePlayerFromStartingXI(players, ["gk", "gk-2"], players[0]),
     ).toBe(true);
-    expect(canRemovePlayerFromStartingXI(players, ["gk", "cb"], players[2])).toBe(
-      true,
-    );
+    expect(
+      canRemovePlayerFromStartingXI(players, ["gk", "cb"], players[2]),
+    ).toBe(true);
   });
 
   it("replaces a pitch slot with a bench player and keeps the goalkeeper requirement", () => {
@@ -132,13 +132,7 @@ describe("canAddPlayerToStartingXI", () => {
       createTestPlayer("fw-2", "home", "FW", 76),
     ];
     const xi = ["gk", "fw"];
-    const swapped = replaceStartingSlot(
-      players,
-      "4-3-3",
-      xi,
-      "FW",
-      "fw-2",
-    );
+    const swapped = replaceStartingSlot(players, "4-3-3", xi, "FW", "fw-2");
     expect(swapped.startingXI).toEqual(["gk", "fw-2"]);
     expect(
       replaceStartingSlot(players, "4-3-3", xi, "FW", "gk-2").error,
@@ -146,10 +140,9 @@ describe("canAddPlayerToStartingXI", () => {
     expect(replaceStartingSlot(players, "4-3-3", xi, "GK").error).toMatch(
       /must include a goalkeeper/,
     );
-    expect(replaceStartingSlot(players, "4-3-3", xi, "GK", "gk-2").startingXI).toEqual([
-      "fw",
-      "gk-2",
-    ]);
+    expect(
+      replaceStartingSlot(players, "4-3-3", xi, "GK", "gk-2").startingXI,
+    ).toEqual(["fw", "gk-2"]);
   });
 
   it("allows adding while the positional line has space", () => {

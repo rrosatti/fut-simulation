@@ -57,8 +57,12 @@ export function normalizeCareerSave(save: Partial<CareerSave>): CareerSave {
     currentDate: save.currentDate || "2025-08-16",
     cupMatches: cupState.cupMatches.map((match) => ({
       ...match,
-      homeLabel: match.homeLabel ? currentClubName(match.homeLabel) : match.homeLabel,
-      awayLabel: match.awayLabel ? currentClubName(match.awayLabel) : match.awayLabel,
+      homeLabel: match.homeLabel
+        ? currentClubName(match.homeLabel)
+        : match.homeLabel,
+      awayLabel: match.awayLabel
+        ? currentClubName(match.awayLabel)
+        : match.awayLabel,
     })),
     pendingCupRound: cupState.pendingCupRound,
     clubWorldCupMatches: save.clubWorldCupMatches || [],
@@ -160,9 +164,7 @@ export function listSaves(): CareerSave[] {
 
 export function saveCareers(saves: CareerSave[]): void {
   const updatedAt = new Date().toISOString();
-  const payload = JSON.stringify(
-    saves.map((save) => ({ ...save, updatedAt })),
-  );
+  const payload = JSON.stringify(saves.map((save) => ({ ...save, updatedAt })));
   localStorage.setItem(
     SAVES_STORAGE_KEY,
     COMPRESSED_PREFIX + LZString.compressToBase64(payload),
@@ -171,12 +173,11 @@ export function saveCareers(saves: CareerSave[]): void {
 
 export function saveCareersFast(saves: CareerSave[]): void {
   const updatedAt = new Date().toISOString();
-  const payload = JSON.stringify(
-    saves.map((save) => ({ ...save, updatedAt })),
-  );
+  const payload = JSON.stringify(saves.map((save) => ({ ...save, updatedAt })));
   try {
     localStorage.setItem(SAVES_STORAGE_KEY, payload);
   } catch {
+    localStorage.removeItem(SAVES_STORAGE_KEY);
     localStorage.setItem(
       SAVES_STORAGE_KEY,
       COMPRESSED_PREFIX + LZString.compressToBase64(payload),

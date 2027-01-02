@@ -137,7 +137,8 @@ describe("cup scheduling and winner propagation", () => {
     expect(
       bracket
         .filter(
-          (match) => match.round === "Round of 32" && match.country === "England",
+          (match) =>
+            match.round === "Round of 32" && match.country === "England",
         )
         .every((match) => match.status === "played"),
     ).toBe(true);
