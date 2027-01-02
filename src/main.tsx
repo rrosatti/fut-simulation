@@ -16,9 +16,7 @@ import {
   createCareer,
   listSaves,
   normalizeCareerSave,
-  saveCareers,
   saveCareersFast,
-  SAVES_STORAGE_KEY,
 } from "./data/saves";
 import { advanceMatchday } from "./engine/season";
 import { createCupBracket } from "./engine/cup";
@@ -74,47 +72,8 @@ import type {
   TransferStrictness,
 } from "./types";
 
-let persistTimer: number | undefined;
-let saveWorker: Worker | undefined;
-let pendingSavesForFlush: CareerSave[] | undefined;
-let lastSavesForFlush: CareerSave[] | undefined;
-
 function persistSaves(next: CareerSave[]): void {
-  lastSavesForFlush = next;
-  pendingSavesForFlush = next;
-  if (persistTimer !== undefined) {
-    window.clearTimeout(persistTimer);
-  }
-  persistTimer = window.setTimeout(() => {
-    persistTimer = undefined;
-    pendingSavesForFlush = undefined;
-    try {
-      if (!saveWorker) {
-        saveWorker = new Worker(
-          new URL("./data/saveWorker.ts", import.meta.url),
-          { type: "module" },
-        );
-        saveWorker.onmessage = (event: MessageEvent<string>) => {
-          localStorage.setItem(SAVES_STORAGE_KEY, event.data);
-        };
-      }
-      saveWorker.postMessage(next);
-    } catch {
-      saveCareers(next);
-      lastSavesForFlush = undefined;
-    }
-  }, 400);
-}
-
-if (typeof window !== "undefined") {
-  window.addEventListener("beforeunload", () => {
-    if (lastSavesForFlush) {
-      if (persistTimer !== undefined) window.clearTimeout(persistTimer);
-      saveCareersFast(lastSavesForFlush);
-      lastSavesForFlush = undefined;
-      pendingSavesForFlush = undefined;
-    }
-  });
+  saveCareersFast(next);
 }
 
 function getCareerClubs(save: CareerSave): Club[] {
