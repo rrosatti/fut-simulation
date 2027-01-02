@@ -5,7 +5,7 @@ import { SettingsPanel } from "../components/SettingsPanel";
 import { RankingsPanel } from "../components/RankingsPanel";
 import { formatMoneyMillions } from "../format";
 import { difficultyOpponentDelta } from "../engine/difficulty";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowLeftRight,
@@ -185,48 +185,84 @@ export function DashboardPage({
     ["Settings", Sliders],
   ];
   const currentMatchday = save?.currentMatchday || 1;
-  const fixtures = save?.fixtures || generateLeagueFixtures(clubs);
-  const cup = save?.pendingCupRound;
-  const nextFixture = cup
-    ? save.cupMatches.find(
-        (match) =>
-          match.round === cup &&
-          match.status === "scheduled" &&
-          (match.homeClubId === club.id || match.awayClubId === club.id),
-      )
-    : fixtures.find(
-        (fixture) =>
-          fixture.matchday === currentMatchday &&
-          !fixture.played &&
-          (fixture.homeClubId === club.id || fixture.awayClubId === club.id),
-      );
-  const homeClub =
-    clubs.find((item) => item.id === nextFixture?.homeClubId) || club;
-  const awayClub =
-    clubs.find((item) => item.id === nextFixture?.awayClubId) || clubs[1];
-  const opponent = homeClub.id === club.id ? awayClub : homeClub;
-  const leagueClubs = clubs.filter(
-    (item) => item.country === club.country && item.division === club.division,
+  const fixtures = useMemo(
+    () => save?.fixtures || generateLeagueFixtures(clubs),
+    [save?.fixtures, clubs],
   );
-  const displayTable = table
-    .filter((row) => leagueClubs.some((c) => c.name === row.club))
-    .map((row, index) => ({ ...row, pos: index + 1 }));
-  const standing = displayTable.find((row) => row.club === club.name);
-  const cupMatches = save?.cupMatches || createCupBracket(clubs);
-  const seedPlayers = save?.players || defaultPlayers;
+  const cup = save?.pendingCupRound;
+  const nextFixture = useMemo(
+    () =>
+      cup
+        ? save.cupMatches.find(
+            (match) =>
+              match.round === cup &&
+              match.status === "scheduled" &&
+              (match.homeClubId === club.id || match.awayClubId === club.id),
+          )
+        : fixtures.find(
+            (fixture) =>
+              fixture.matchday === currentMatchday &&
+              !fixture.played &&
+              (fixture.homeClubId === club.id ||
+                fixture.awayClubId === club.id),
+          ),
+    [cup, save?.cupMatches, fixtures, currentMatchday, club.id],
+  );
+  const homeClub = useMemo(
+    () => clubs.find((item) => item.id === nextFixture?.homeClubId) || club,
+    [clubs, nextFixture?.homeClubId, club],
+  );
+  const awayClub = useMemo(
+    () => clubs.find((item) => item.id === nextFixture?.awayClubId) || clubs[1],
+    [clubs, nextFixture?.awayClubId],
+  );
+  const opponent = homeClub.id === club.id ? awayClub : homeClub;
+  const leagueClubs = useMemo(
+    () =>
+      clubs.filter(
+        (item) => item.country === club.country && item.division === club.division,
+      ),
+    [clubs, club.country, club.division],
+  );
+  const displayTable = useMemo(
+    () =>
+      table
+        .filter((row) => leagueClubs.some((c) => c.name === row.club))
+        .map((row, index) => ({ ...row, pos: index + 1 })),
+    [table, leagueClubs],
+  );
+  const standing = useMemo(
+    () => displayTable.find((row) => row.club === club.name),
+    [displayTable, club.name],
+  );
+  const cupMatches = useMemo(
+    () => save?.cupMatches || createCupBracket(clubs),
+    [save?.cupMatches, clubs],
+  );
+  const seedPlayers = useMemo(
+    () => save?.players || defaultPlayers,
+    [save?.players],
+  );
   const selectedPlayerRecord = selectedPlayer
     ? seedPlayers.find((player) => player.id === selectedPlayer.id) ||
       selectedPlayer
     : null;
-  const squad = seedPlayers.filter((player) => player.clubId === club.id);
-  const economy = save?.economy || {
-    budget: club.budget,
-    stadiumCapacity: club.capacity,
-    ticketPrice: 32,
-    advertisingRevenue: 0.8,
-    loans: [],
-  };
-  const scouts: Scout[] = save?.scouts || [];
+  const squad = useMemo(
+    () => seedPlayers.filter((player) => player.clubId === club.id),
+    [seedPlayers, club.id],
+  );
+  const economy = useMemo(
+    () =>
+      save?.economy || {
+        budget: club.budget,
+        stadiumCapacity: club.capacity,
+        ticketPrice: 32,
+        advertisingRevenue: 0.8,
+        loans: [],
+      },
+    [save?.economy, club.budget, club.capacity],
+  );
+  const scouts: Scout[] = useMemo(() => save?.scouts || [], [save?.scouts]);
   const transferWindowOpen = isTransferWindowOpen(
     save?.currentDate || "2025-08-16",
   );
