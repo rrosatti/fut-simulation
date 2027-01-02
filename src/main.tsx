@@ -17,6 +17,7 @@ import {
   listSaves,
   normalizeCareerSave,
   saveCareers,
+  saveCareersFast,
   SAVES_STORAGE_KEY,
 } from "./data/saves";
 import { advanceMatchday } from "./engine/season";
@@ -109,7 +110,7 @@ if (typeof window !== "undefined") {
   window.addEventListener("beforeunload", () => {
     if (lastSavesForFlush) {
       if (persistTimer !== undefined) window.clearTimeout(persistTimer);
-      saveCareers(lastSavesForFlush);
+      saveCareersFast(lastSavesForFlush);
       lastSavesForFlush = undefined;
       pendingSavesForFlush = undefined;
     }

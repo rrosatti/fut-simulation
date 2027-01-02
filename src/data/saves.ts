@@ -169,6 +169,14 @@ export function saveCareers(saves: CareerSave[]): void {
   );
 }
 
+export function saveCareersFast(saves: CareerSave[]): void {
+  const updatedAt = new Date().toISOString();
+  const payload = JSON.stringify(
+    saves.map((save) => ({ ...save, updatedAt })),
+  );
+  localStorage.setItem(SAVES_STORAGE_KEY, payload);
+}
+
 export function createCareer({
   name,
   manager,
