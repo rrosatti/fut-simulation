@@ -13,13 +13,17 @@ import { createYouthAcademy } from "../engine/youth";
 import { autoPickStartingXI } from "../engine/formations";
 import { normalizeScoutLeague } from "../engine/scouting";
 import { selectRetiringPlayers } from "../engine/retirements";
+import { currentClubName } from "./clubMigration";
 
 const STORAGE_KEY = "fut-simulator-saves";
 const COMPRESSED_PREFIX = "lz:";
 
 export function normalizeCareerSave(save: Partial<CareerSave>): CareerSave {
   const managedClub = clubs.find((club) => club.id === save.clubId);
-  const savedTable = save.leagueTable;
+  const savedTable = save.leagueTable?.map((row) => ({
+    ...row,
+    club: currentClubName(row.club),
+  }));
   const leagueTable =
     savedTable?.length &&
     (managedClub
@@ -39,7 +43,11 @@ export function normalizeCareerSave(save: Partial<CareerSave>): CareerSave {
   return {
     ...save,
     updatedAt: save.updatedAt || save.createdAt || new Date().toISOString(),
-    matchHistory: save.matchHistory || [],
+    matchHistory: (save.matchHistory || []).map((match) => ({
+      ...match,
+      homeClub: currentClubName(match.homeClub),
+      awayClub: currentClubName(match.awayClub),
+    })),
     leagueTable,
     offers: (save.offers || []).map((offer) => ({
       ...offer,
@@ -47,7 +55,11 @@ export function normalizeCareerSave(save: Partial<CareerSave>): CareerSave {
     })),
     currentMatchday: save.currentMatchday || 1,
     currentDate: save.currentDate || "2025-08-16",
-    cupMatches: cupState.cupMatches,
+    cupMatches: cupState.cupMatches.map((match) => ({
+      ...match,
+      homeLabel: match.homeLabel ? currentClubName(match.homeLabel) : match.homeLabel,
+      awayLabel: match.awayLabel ? currentClubName(match.awayLabel) : match.awayLabel,
+    })),
     pendingCupRound: cupState.pendingCupRound,
     clubWorldCupMatches: save.clubWorldCupMatches || [],
     economy: save.economy || {
@@ -88,12 +100,24 @@ export function normalizeCareerSave(save: Partial<CareerSave>): CareerSave {
       createYouthAcademy(
         clubs.find((club) => club.id === save.clubId) || clubs[0],
       ),
-    fixtures:
+    fixtures: (
       save.fixtures ||
       (() => {
         const allFixtures = generateLeagueFixtures(clubs);
         return allFixtures;
-      })(),
+      })()
+    ).map((fixture) =>
+      fixture.result
+        ? {
+            ...fixture,
+            result: {
+              ...fixture.result,
+              homeClub: currentClubName(fixture.result.homeClub),
+              awayClub: currentClubName(fixture.result.awayClub),
+            },
+          }
+        : fixture,
+    ),
     seasonAwards: save.seasonAwards || [],
     transactions: save.transactions || [],
     ignoredScoutTargetIds: save.ignoredScoutTargetIds || [],

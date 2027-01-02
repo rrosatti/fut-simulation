@@ -1,8 +1,55 @@
 import { describe, expect, it } from "vitest";
-import { applyMatchdayFinance, applyTransactions } from "./finance";
+import {
+  applyMatchdayFinance,
+  applyTransactions,
+  sponsorOffers,
+  sponsorTierForLevel,
+} from "./finance";
 import { seedCoaches } from "../data/coaches";
 import { seedScouts } from "../data/scouts";
 import { seedPlayers } from "../data/players";
+
+describe("sponsorOffers", () => {
+  it("matches brand tier and payment scale to club level", () => {
+    expect(sponsorTierForLevel(87)).toBe("Huge");
+    expect(sponsorTierForLevel(68)).toBe("Big");
+    expect(sponsorTierForLevel(55)).toBe("Mid");
+    expect(sponsorTierForLevel(45)).toBe("Small");
+
+    const huge = sponsorOffers(87, "2025/26");
+    const small = sponsorOffers(45, "2025/26");
+    expect(huge.map((offer) => offer.tier)).toEqual([
+      "Huge",
+      "Huge",
+      "Huge",
+    ]);
+    expect(small.map((offer) => offer.tier)).toEqual([
+      "Small",
+      "Small",
+      "Small",
+    ]);
+    expect(huge[0].payment).toBeGreaterThan(small[0].payment);
+    expect(huge.map((offer) => offer.company)).toEqual([
+      "Meridian Global",
+      "Orbit Rail",
+      "Vantage Air",
+    ]);
+    expect(small.map((offer) => offer.company)).toEqual([
+      "Copper Kettle Coffee",
+      "Meadowline News",
+      "Brightside Bakery",
+    ]);
+  });
+
+  it("rotates brands across seasons without duplicating a placement offer", () => {
+    const first = sponsorOffers(78, "2025/26");
+    const next = sponsorOffers(78, "2026/27");
+    expect(new Set(first.map((o) => o.company)).size).toBe(3);
+    expect(new Set(next.map((o) => o.company)).size).toBe(3);
+    expect(next[0].company).not.toBe(first[0].company);
+    expect(next[0].payment).toBe(first[0].payment);
+  });
+});
 
 describe("applyTransactions", () => {
   it("records entries with running balances", () => {

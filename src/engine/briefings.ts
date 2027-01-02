@@ -18,9 +18,9 @@ export function createSeasonBriefing(
     .map(({ player, club: playerClub }) =>
       `${player.name} · ${playerClub?.name ?? "Unknown"} · ${player.position} · Level ${player.level}`
     );
-  const sponsorOffersList = sponsorOffers(club.level);
+  const sponsorOffersList = sponsorOffers(club.level, save.season);
   const activeSponsors = (save.economy.sponsors || []).map((s) =>
-    `${s.company} · ${s.placement}`,
+    `${s.company} · ${s.placement}${s.tier ? ` · ${s.tier}` : ""}`,
   );
   return {
     id: `season-${save.season}`,
@@ -30,7 +30,9 @@ export function createSeasonBriefing(
     kind: "season",
     scoutTargets: shortlist,
     adContracts: [
-      ...sponsorOffersList.map((o) => `${o.company} · ${o.placement}`),
+      ...sponsorOffersList.map(
+        (o) => `${o.company} · ${o.placement}${o.tier ? ` · ${o.tier}` : ""}`,
+      ),
       ...activeSponsors,
     ],
   };
@@ -55,7 +57,7 @@ export function createWindowBriefing(
     .map(({ player, club: playerClub }) =>
       `${player.name} · ${playerClub?.name ?? "Unknown"} · ${player.position} · Level ${player.level}`
     );
-  const sponsorOffersList = sponsorOffers(club.level);
+  const sponsorOffersList = sponsorOffers(club.level, save.season);
   return {
     id: `window-${save.season}`,
     season: save.season,
@@ -63,6 +65,8 @@ export function createWindowBriefing(
     title: `Transfer window briefing`,
     kind: "window",
     scoutTargets: shortlist,
-    adContracts: sponsorOffersList.map((o) => `${o.company} · ${o.placement}`),
+    adContracts: sponsorOffersList.map(
+      (o) => `${o.company} · ${o.placement}${o.tier ? ` · ${o.tier}` : ""}`,
+    ),
   };
 }

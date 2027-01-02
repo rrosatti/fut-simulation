@@ -101,12 +101,21 @@ describe("fresh career seed data", () => {
     ).toBeGreaterThan(40);
   });
 
-  it("uses country-specific club suffixes for generated clubs", () => {
-    expect(clubs.find((club) => club.id === "esp-1-1")?.name).toMatch(/ CF$/);
-    expect(clubs.find((club) => club.id === "ita-1-1")?.name).toMatch(
-      / Calcio$/,
+  it("uses real club names for division 1 and division 2 in every country", () => {
+    expect(clubs.find((club) => club.id === "eng-1-7")?.name).toBe("Chelsea");
+    expect(clubs.find((club) => club.id === "esp-1-1")?.name).toBe("Real Madrid");
+    expect(clubs.find((club) => club.id === "ita-1-1")?.name).toBe("Inter");
+    expect(clubs.find((club) => club.id === "ger-1-1")?.name).toBe(
+      "Bayern München",
     );
-    expect(clubs.find((club) => club.id === "ger-1-1")?.name).toMatch(/ SV$/);
-    expect(clubs.find((club) => club.id === "esp-2-1")?.name).toMatch(/ B$/);
+    expect(clubs.find((club) => club.id === "esp-2-1")?.name).toBe(
+      "Deportivo La Coruña",
+    );
+    expect(clubs.find((club) => club.id === "por-1-1")?.name).toBe("Sporting CP");
+    expect(clubs.find((club) => club.id === "por-2-1")?.name).toBe(
+      "Paços de Ferreira",
+    );
+    expect(clubs.filter((club) => club.country === "Portugal")).toHaveLength(40);
+    expect(new Set(clubs.map((club) => club.name)).size).toBeGreaterThan(300);
   });
 });

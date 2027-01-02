@@ -165,10 +165,13 @@ export interface FinanceTransaction {
   balanceAfter: number;
 }
 
+export type SponsorTier = "Huge" | "Big" | "Mid" | "Small";
+
 export interface SponsorContract {
   company: string;
   placement: "Shirt" | "Stadium boards" | "Matchday";
   payment: number;
+  tier?: SponsorTier;
 }
 
 export interface FinancialLoan {

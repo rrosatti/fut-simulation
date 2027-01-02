@@ -725,6 +725,7 @@ export function DashboardPage({
            ) : tab === "Finances" ? (
             <FinancePanel
               club={club}
+              season={save?.season}
               onSignSponsor={(offer) =>
                 onEconomyChange(signSponsor(economy, offer))
               }

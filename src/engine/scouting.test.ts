@@ -17,7 +17,7 @@ const redmont = clubs[2];
 const oakvale = clubs[3];
 const harbor = clubs[4];
 
-// Full set: 7 countries × 2 divisions = 14 leagues
+// Full set: 8 countries × 2 divisions = 16 leagues
 const divisionOne = clubLeague(northbridge);
 const divisionTwo = clubLeague(oakvale);
 
@@ -31,30 +31,31 @@ const scout: Scout = {
 
 describe("scoutingLeagues", () => {
   it("derives unique leagues from the clubs in the world", () => {
-    // 7 countries × 2 divisions = 14 leagues
-    expect(scoutingLeagues(clubs).length).toBe(14);
+    // 8 countries × 2 divisions = 16 leagues
+    expect(scoutingLeagues(clubs).length).toBe(16);
     // England should still be among them
     expect(scoutingLeagues(clubs)).toContain(divisionOne);
     expect(scoutingLeagues(clubs)).toContain(divisionTwo);
   });
 
   it("reflects division changes after promotion or relegation", () => {
-    // Promote all clubs to division 1 - one league per country (7 countries)
+    // Promote all clubs to division 1 - one league per country (8 countries)
     const promoted = clubs.map((club) => ({ ...club, division: 1 }));
-    expect(scoutingLeagues(promoted).length).toBe(7);
+    expect(scoutingLeagues(promoted).length).toBe(8);
     expect(scoutingLeagues(promoted)).toContain(divisionOne);
   });
 
   it("maps legacy country assignments into a playable league", () => {
     // England maps to England Div 1
     expect(normalizeScoutLeague("England", clubs)).toBe(divisionOne);
-    // All 7 countries map to their Division 1
+    // All 8 countries map to their Division 1
     expect(normalizeScoutLeague("Spain", clubs)).toBe("Spain · Division 1");
     expect(normalizeScoutLeague("France", clubs)).toBe("France · Division 1");
     expect(normalizeScoutLeague("Germany", clubs)).toBe("Germany · Division 1");
     expect(normalizeScoutLeague("Italy", clubs)).toBe("Italy · Division 1");
     expect(normalizeScoutLeague("Netherlands", clubs)).toBe("Netherlands · Division 1");
     expect(normalizeScoutLeague("Brazil", clubs)).toBe("Brazil · Division 1");
+    expect(normalizeScoutLeague("Portugal", clubs)).toBe("Portugal · Division 1");
     // Legacy divisionTwo still maps correctly
     expect(normalizeScoutLeague(divisionTwo, clubs)).toBe(divisionTwo);
   });

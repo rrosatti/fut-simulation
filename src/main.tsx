@@ -11,6 +11,7 @@ import {
 import "./styles.css";
 import { clubs } from "./data/clubs";
 import { getSeedLeagueTable } from "./data/league";
+import { currentClubName } from "./data/clubMigration";
 import {
   createCareer,
   listSaves,
@@ -549,7 +550,7 @@ function App(): JSX.Element {
     const managedClub =
       careerClubs.find((club) => club.id === save.clubId) || careerClubs[0];
     const effectiveSave =
-      save.leagueTable?.some((row) => row.club === managedClub.name)
+      save.leagueTable?.some((row) => currentClubName(row.club) === managedClub.name)
         ? save
         : { ...save, leagueTable: getSeedLeagueTable(managedClub.country) };
     const advanced = advanceMatchday(effectiveSave, careerClubs, manualResult);
@@ -960,7 +961,7 @@ function CareerRoute({
   const club =
     careerClubs.find((item) => item.id === save.clubId) || careerClubs[0];
   const saveTable =
-    save.leagueTable?.some((row) => row.club === club.name)
+    save.leagueTable?.some((row) => currentClubName(row.club) === club.name)
       ? save.leagueTable
       : getSeedLeagueTable(club.country);
   return (

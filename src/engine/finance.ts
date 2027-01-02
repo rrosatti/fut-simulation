@@ -3,27 +3,82 @@ import type {
   FinanceCategory,
   FinanceTransaction,
   SponsorContract,
+  SponsorTier,
   ClubEconomy,
 } from "../types";
 
-export function sponsorOffers(level: number): SponsorContract[] {
-  return [
-    {
-      company: "Orbit Rail",
-      placement: "Shirt",
-      payment: Math.round(level * 0.6) / 100,
-    },
-    {
-      company: "Beacon Foods",
-      placement: "Stadium boards",
-      payment: Math.round(level * 0.4) / 100,
-    },
-    {
-      company: "Peak Audio",
-      placement: "Matchday",
-      payment: Math.round(level * 0.2) / 100,
-    },
+const sponsorBrands: Record<SponsorTier, string[]> = {
+  Huge: [
+    "Orbit Rail",
+    "Vantage Air",
+    "Helios Energy",
+    "Meridian Global",
+  ],
+  Big: [
+    "Beacon Foods",
+    "Apex Motors",
+    "Northstar Telecom",
+    "Kestrel Bank",
+  ],
+  Mid: [
+    "Peak Audio",
+    "Clearwater Brewing",
+    "Harbor Logistics",
+    "Atlas Apparel",
+  ],
+  Small: [
+    "Crown Print",
+    "Copper Kettle Coffee",
+    "Meadowline News",
+    "Brightside Bakery",
+  ],
+};
+
+const tierFactors: Record<SponsorTier, number> = {
+  Huge: 1.6,
+  Big: 1.2,
+  Mid: 0.9,
+  Small: 0.65,
+};
+
+const placementFactors: Record<SponsorContract["placement"], number> = {
+  Shirt: 0.6,
+  "Stadium boards": 0.4,
+  Matchday: 0.2,
+};
+
+export function sponsorTierForLevel(level: number): SponsorTier {
+  if (level >= 75) return "Huge";
+  if (level >= 62) return "Big";
+  if (level >= 52) return "Mid";
+  return "Small";
+}
+
+export function seasonOffset(season?: string): number {
+  const match = season?.match(/^(\d{4})/);
+  return match ? Number(match[1]) - 2025 : 0;
+}
+
+export function sponsorOffers(
+  level: number,
+  season?: string,
+): SponsorContract[] {
+  const tier = sponsorTierForLevel(level);
+  const brands = sponsorBrands[tier];
+  const offset = seasonOffset(season);
+  const placements: SponsorContract["placement"][] = [
+    "Shirt",
+    "Stadium boards",
+    "Matchday",
   ];
+  return placements.map((placement, index) => ({
+    company: brands[(Math.round(level) + offset * 3 + index) % brands.length],
+    placement,
+    payment:
+      Math.round(level * placementFactors[placement] * tierFactors[tier] * 100) /
+      100,
+    tier,
+  }));
 }
 
 export function signSponsor(

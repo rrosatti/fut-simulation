@@ -24,6 +24,7 @@ import "../finance.css";
 
 interface FinancePanelProps {
   club: Club;
+  season?: string;
   remainingMatches: number;
   onSignSponsor: (offer: ReturnType<typeof sponsorOffers>[number]) => void;
   players: Player[];
@@ -42,6 +43,7 @@ interface FinancePanelProps {
 
 export function FinancePanel({
   club,
+  season,
   onSignSponsor,
   remainingMatches,
   players,
@@ -152,14 +154,17 @@ export function FinancePanel({
           </div>
         </div>
         <div className="finance-grid finance-sponsorship-grid">
-          {sponsorOffers(club.level).map((offer) => {
+          {sponsorOffers(club.level, season).map((offer) => {
             const active = economy.sponsors?.find(
               (contract) => contract.placement === offer.placement,
             );
             const contract = active ?? offer;
             return (
               <div className="finance-card" key={offer.placement}>
-                <span>{contract.placement}</span>
+                <span>
+                  {contract.placement}
+                  {contract.tier ? ` · ${contract.tier}` : ""}
+                </span>
                 <strong>{contract.company}</strong>
                 <small>
                   {formatMoneyMillions(contract.payment)} per league matchday

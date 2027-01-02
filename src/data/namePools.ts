@@ -76,6 +76,16 @@ const namePools: Record<string, NamePool> = {
       "Moreira"
     ],
   },
+  Portugal: {
+    first: [
+      "João", "Tiago", "Rafael", "Miguel", "Diogo", "Gonçalo", "Tomás", "Duarte",
+      "Rui", "Pedro", "André", "Bruno", "Ricardo", "Filipe", "Nuno", "Vasco",
+    ],
+    last: [
+      "Silva", "Santos", "Ferreira", "Pereira", "Oliveira", "Costa", "Rodrigues", "Martins",
+      "Jesus", "Sousa", "Gonçalves", "Gomes", "Lopes", "Marques", "Alves"
+    ],
+  },
 };
 
 export function playerNameFor(
