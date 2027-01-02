@@ -689,7 +689,7 @@ export function advanceMatchday(
         competition: cup ? "Domestic Cup" : "League",
       };
     }
-    return {
+    const result = {
       ...simulateMatch(
         home,
         away,
@@ -705,6 +705,16 @@ export function advanceMatchday(
       matchday: save.currentMatchday,
       competition: cup ? "Domestic Cup" : "League",
     };
+    if (
+      !isManagedCountry &&
+      home.id !== save.clubId &&
+      away.id !== save.clubId
+    ) {
+      result.events = [];
+      result.substitutions = [];
+      result.segments = [];
+    }
+    return result;
   });
   const resultByFixtureId = new Map(
     fixtures.map((fixture, index) => [fixture.id, results[index]]),
