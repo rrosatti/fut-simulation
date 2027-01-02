@@ -288,12 +288,14 @@ export function SquadList({
                     >
                       <strong>{player.name}</strong>
                     </button>
-                    {player.superstar && (
-                      <span className="superstar">SUPERSTAR</span>
-                    )}
-                    {isVersatile(player) && (
-                      <span className="coringa-badge">CORINGA</span>
-                    )}
+                    <div className="badges-container">
+                      {player.superstar && (
+                        <span className="superstar">SUPERSTAR</span>
+                      )}
+                      {isVersatile(player) && (
+                        <span className="coringa-badge">CORINGA</span>
+                      )}
+                    </div>
                   </td>
                   <td>
                     <button

@@ -66,14 +66,20 @@
     color: #d04c5b;
 }
 
+.badges-container {
+  display: flex;
+}
+
 .superstar {
   color: #b1832f;
   font: 9px 'DM Mono';
+  flex: 1;
 }
 
 .coringa-badge {
   color: #487d9c;
   font: 9px 'DM Mono';
+  flex: 1;
 }
 
 .position-pill {
