@@ -15,7 +15,7 @@ import { normalizeScoutLeague } from "../engine/scouting";
 import { selectRetiringPlayers } from "../engine/retirements";
 import { currentClubName } from "./clubMigration";
 
-const STORAGE_KEY = "fut-simulator-saves";
+export const SAVES_STORAGE_KEY = "fut-simulator-saves";
 const COMPRESSED_PREFIX = "lz:";
 
 export function normalizeCareerSave(save: Partial<CareerSave>): CareerSave {
@@ -146,7 +146,7 @@ export function normalizeCareerSave(save: Partial<CareerSave>): CareerSave {
 
 export function listSaves(): CareerSave[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(SAVES_STORAGE_KEY);
     if (!raw) return [];
     const payload = raw.startsWith(COMPRESSED_PREFIX)
       ? LZString.decompressFromBase64(raw.slice(COMPRESSED_PREFIX.length))
@@ -164,7 +164,7 @@ export function saveCareers(saves: CareerSave[]): void {
     saves.map((save) => ({ ...save, updatedAt })),
   );
   localStorage.setItem(
-    STORAGE_KEY,
+    SAVES_STORAGE_KEY,
     COMPRESSED_PREFIX + LZString.compressToBase64(payload),
   );
 }
