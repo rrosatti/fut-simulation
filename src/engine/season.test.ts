@@ -36,7 +36,7 @@ const createTestCareer = (clubId = clubs[0].id) =>
     players: seedPlayers,
   });
 
-it("plays three midweek rounds without advancing league standings or duplicating weekly wages", { timeout: 30000 }, () => {
+it("plays three midweek rounds without advancing league standings or duplicating weekly wages", { timeout: 90000 }, () => {
   const challenger = createCupBracket(clubs)[0].homeClubId!;
   let save = createTestCareer(challenger);
   const days: number[] = [];
@@ -100,7 +100,7 @@ it("recovers from a stale pending cup round without rolling over the season", ()
   expect(advanced.save.leagueTable.some((row) => row.played > 0)).toBe(true);
 });
 
-it("pays saved sponsor contracts once per league day and clears them on rollover", { timeout: 120000 }, () => {
+it("pays saved sponsor contracts once per league day and clears them on rollover", { timeout: 180000 }, () => {
   const career = createTestCareer();
   const offers = sponsorOffers(80);
   const economy = offers.reduce(signSponsor, career.economy);

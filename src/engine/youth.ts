@@ -1,13 +1,6 @@
+import { youthNameFor } from "../data/namePools";
 import type { Club, Player, PlayerPosition, YouthPlayer } from "../types";
 
-const names = [
-  "Luca Bell",
-  "Samir Cole",
-  "Theo Grant",
-  "Nico Vale",
-  "Rafi Moore",
-  "Evan Stone",
-];
 const positions: PlayerPosition[] = ["GK", "CB", "DM", "WG", "FW"];
 
 export function promoteYouthPlayer(
@@ -49,7 +42,7 @@ export function createYouthAcademy(
   return [0, 1, 2].map(
     (index): YouthPlayer => ({
       id: `${club.id}-academy-${intakeKey}-${index + 1}`,
-      name: names[(index + club.level) % names.length],
+      name: youthNameFor(club.country, index, club.level),
       clubId: club.id,
       position: positions[(index + club.level) % positions.length],
       age: 16 + index,

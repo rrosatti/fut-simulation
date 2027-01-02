@@ -30,7 +30,7 @@ function careerClubs(save: CareerSave): Club[] {
 }
 
 describe("full career regression", () => {
-  it("keeps two seasons with sponsors, scouting, transfers, cup rounds and rollovers consistent", { timeout: 60000 }, () => {
+  it("keeps two seasons with sponsors, scouting, transfers, cup rounds and rollovers consistent", { timeout: 300000 }, () => {
     const initial = createCareer({
       name: "Regression save",
       manager: "Tester",

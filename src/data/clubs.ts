@@ -1,6 +1,8 @@
 // Seed data for the first playable slice. Keep this module independent from UI code
 // so it can be replaced by an approved real-data import in a later milestone.
-export const clubs: Club[] = [
+import type { Club } from "../types";
+
+const seededClubs: Club[] = [
   {
     id: "northbridge",
     name: "Northbridge FC",
@@ -3362,4 +3364,23 @@ export const clubs: Club[] = [
     short: "VIB",
   },
 ];
-import type { Club } from "../types";
+
+const countryClubSuffix: Record<string, { first: string; second: string }> = {
+  esp: { first: " CF", second: " B" },
+  fra: { first: " FC", second: " B" },
+  ger: { first: " SV", second: " II" },
+  ita: { first: " Calcio", second: " B" },
+  ned: { first: " FC", second: " II" },
+};
+
+export const clubs: Club[] = seededClubs.map((club) => {
+  const style = countryClubSuffix[club.id.split("-")[0]];
+  if (!style) return club;
+  if (club.division === 1 && club.name.endsWith(" FC")) {
+    return { ...club, name: `${club.name.slice(0, -3)}${style.first}` };
+  }
+  if (club.division === 2 && club.name.endsWith(" II")) {
+    return { ...club, name: `${club.name.slice(0, -3)}${style.second}` };
+  }
+  return club;
+});

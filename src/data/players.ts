@@ -1,32 +1,7 @@
 import { clubs } from "./clubs";
+import { playerNameFor } from "./namePools";
 import type { Player, PlayerPosition } from "../types";
 
-const names = [
-  "Elliot Ward",
-  "Milo Santos",
-  "Jon Bell",
-  "Tariq Vale",
-  "Noah Mercer",
-  "Rui Costa",
-  "Cameron Dale",
-  "Isaac Moore",
-  "Andre Silva",
-  "Kofi Mensah",
-  "Lars Berg",
-  "Mateo Reyes",
-  "Owen Fletcher",
-  "Dev Patel",
-  "Marco Rossi",
-  "Ibrahim Toure",
-  "Jasper Quinn",
-  "Ravi Nair",
-  "Tomas Vrba",
-  "Hugo Lindberg",
-  "Callum Reed",
-  "Nico Sato",
-  "Sam Okafor",
-  "Levi Frost",
-];
 const positions: PlayerPosition[] = [
   "GK",
   "CB",
@@ -84,7 +59,7 @@ export const seedPlayers: Player[] = clubs.flatMap((club, clubIndex) =>
     );
     return {
       id: `${club.id}-${position.toLowerCase()}-${playerIndex + 1}`,
-      name: names[(clubIndex * 2 + playerIndex) % names.length],
+      name: playerNameFor(club.country, clubIndex, playerIndex),
       clubId: club.id,
       position,
       age: 18 + ((clubIndex + playerIndex * 3) % 15),

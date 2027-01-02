@@ -80,4 +80,33 @@ describe("fresh career seed data", () => {
       },
     );
   });
+
+  it("generates country-specific player names with unique names per squad", () => {
+    const brazilClub = clubs.find((club) => club.country === "Brazil")!;
+    const spanishClub = clubs.find((club) => club.country === "Spain")!;
+    const brazilSquad = seedPlayers.filter(
+      (player) => player.clubId === brazilClub.id,
+    );
+    const spanishSquad = seedPlayers.filter(
+      (player) => player.clubId === spanishClub.id,
+    );
+    expect(brazilSquad.some((player) => player.name.includes("Silva"))).toBe(
+      true,
+    );
+    expect(spanishSquad.some((player) => player.name.includes("Reyes"))).toBe(
+      true,
+    );
+    expect(
+      new Set(seedPlayers.map((player) => player.name)).size,
+    ).toBeGreaterThan(40);
+  });
+
+  it("uses country-specific club suffixes for generated clubs", () => {
+    expect(clubs.find((club) => club.id === "esp-1-1")?.name).toMatch(/ CF$/);
+    expect(clubs.find((club) => club.id === "ita-1-1")?.name).toMatch(
+      / Calcio$/,
+    );
+    expect(clubs.find((club) => club.id === "ger-1-1")?.name).toMatch(/ SV$/);
+    expect(clubs.find((club) => club.id === "esp-2-1")?.name).toMatch(/ B$/);
+  });
 });
