@@ -174,7 +174,14 @@ export function saveCareersFast(saves: CareerSave[]): void {
   const payload = JSON.stringify(
     saves.map((save) => ({ ...save, updatedAt })),
   );
-  localStorage.setItem(SAVES_STORAGE_KEY, payload);
+  try {
+    localStorage.setItem(SAVES_STORAGE_KEY, payload);
+  } catch {
+    localStorage.setItem(
+      SAVES_STORAGE_KEY,
+      COMPRESSED_PREFIX + LZString.compressToBase64(payload),
+    );
+  }
 }
 
 export function createCareer({
