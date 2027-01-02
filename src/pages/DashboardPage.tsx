@@ -211,7 +211,7 @@ export function DashboardPage({
   const displayTable = table
     .filter((row) => leagueClubs.some((c) => c.name === row.club))
     .map((row, index) => ({ ...row, pos: index + 1 }));
-  const standing = table.find((row) => row.club === club.name);
+  const standing = displayTable.find((row) => row.club === club.name);
   const cupMatches = save?.cupMatches || createCupBracket(clubs);
   const seedPlayers = save?.players || defaultPlayers;
   const selectedPlayerRecord = selectedPlayer

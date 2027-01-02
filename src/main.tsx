@@ -546,9 +546,13 @@ function App(): JSX.Element {
     const save = saves.find((item) => item.id === saveId);
     if (!save) return;
     const careerClubs = getCareerClubs(save);
-    const advanced = advanceMatchday(save, careerClubs, manualResult);
     const managedClub =
       careerClubs.find((club) => club.id === save.clubId) || careerClubs[0];
+    const effectiveSave =
+      save.leagueTable?.some((row) => row.club === managedClub.name)
+        ? save
+        : { ...save, leagueTable: getSeedLeagueTable(managedClub.country) };
+    const advanced = advanceMatchday(effectiveSave, careerClubs, manualResult);
     const refreshed = refreshBoard(advanced.save, managedClub);
     const nextManagedLevel =
       refreshed.clubLevels?.[managedClub.id] ?? managedClub.level;
@@ -955,12 +959,16 @@ function CareerRoute({
   }));
   const club =
     careerClubs.find((item) => item.id === save.clubId) || careerClubs[0];
+  const saveTable =
+    save.leagueTable?.some((row) => row.club === club.name)
+      ? save.leagueTable
+      : getSeedLeagueTable(club.country);
   return (
     <DashboardPage
       club={club}
       manager={save.manager}
       save={save}
-      table={save.leagueTable || table}
+      table={saveTable || table}
       clubs={careerClubs}
       onHome={onHome}
       onToast={onToast}
