@@ -326,7 +326,11 @@ export function replaceStartingSlot(
     return { error: `${replacement.name} cannot play ${position}.` };
   if (remaining.length >= slots.length)
     return { error: "The starting XI is already full." };
-  if (slot.line === "GK" && !hasGoalkeeper(remaining) && !isGoalkeeperOption(replacement))
+  if (
+    slot.line === "GK" &&
+    !hasGoalkeeper(remaining) &&
+    !isGoalkeeperOption(replacement)
+  )
     return { error: "The starting XI must include a goalkeeper." };
 
   return { startingXI: [...remaining, replacement.id] };
