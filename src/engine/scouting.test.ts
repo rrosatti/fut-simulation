@@ -54,7 +54,7 @@ describe("scoutingLeagues", () => {
     expect(normalizeScoutLeague("Germany", clubs)).toBe("Germany · Division 1");
     expect(normalizeScoutLeague("Italy", clubs)).toBe("Italy · Division 1");
     expect(normalizeScoutLeague("Netherlands", clubs)).toBe("Netherlands · Division 1");
-    expect(normalizeScoutLeague("USA", clubs)).toBe("USA · Division 1");
+    expect(normalizeScoutLeague("Brazil", clubs)).toBe("Brazil · Division 1");
     // Legacy divisionTwo still maps correctly
     expect(normalizeScoutLeague(divisionTwo, clubs)).toBe(divisionTwo);
   });
