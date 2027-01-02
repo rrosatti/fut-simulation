@@ -19,7 +19,7 @@ export function CupBracket({
   clubs,
   eyebrow = "Domestic cup · knockout draw",
   title = "Cup bracket",
-  subtitle = "Midweek after league days 3, 6 and 9",
+  subtitle = "Cup rounds are played midweek after league days 6, 12, 18, 24 and 30",
   rounds = ["Quarter-final", "Semi-final", "Final"],
   onSimulateRound,
   simulateLabel = "Simulate round",

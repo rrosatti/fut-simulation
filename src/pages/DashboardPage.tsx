@@ -319,7 +319,9 @@ export function DashboardPage({
             <X size={15} />
             Exit to start
           </button>
-          <small>{save?.matchHistory.length || 0} matches saved</small>
+          {save?.matchHistory.length ? (
+            <small>{save.matchHistory.length} matches saved</small>
+          ) : null}
         </div>
       </aside>
       <section className="dash-content">

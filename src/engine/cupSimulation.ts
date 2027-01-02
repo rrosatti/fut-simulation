@@ -99,13 +99,23 @@ export function settlePenaltyShootout(
   };
 }
 
+// Cups are played mid-week across the whole season. Each round becomes ready
+// after an additional 6 league matchdays.
+const CUP_ROUND_DAY: Record<CupRound, number> = {
+  "Round of 32": 6,
+  "Round of 16": 12,
+  "Quarter-final": 18,
+  "Semi-final": 24,
+  "Final": 30,
+};
+
 export function cupAfterMatchday(
   matches: CupMatch[],
   day: number,
   clubs?: Club[],
 ): CupRound | undefined {
   const round = findReadyCupRound(matches, clubs);
-  return round && day >= (ROUND_ORDER.indexOf(round) + 1) * 3 ? round : undefined;
+  return round && day >= CUP_ROUND_DAY[round] ? round : undefined;
 }
 
 export function simulateCupRound(

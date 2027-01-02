@@ -71,6 +71,17 @@ import type {
   TransferStrictness,
 } from "./types";
 
+let persistTimer: number | undefined;
+function persistSaves(next: CareerSave[]): void {
+  if (persistTimer !== undefined) {
+    window.clearTimeout(persistTimer);
+  }
+  persistTimer = window.setTimeout(() => {
+    persistTimer = undefined;
+    saveCareers(next);
+  }, 250);
+}
+
 function getCareerClubs(save: CareerSave): Club[] {
   return clubs.map((club) => ({
     ...club,
@@ -143,7 +154,7 @@ function App(): JSX.Element {
     });
     const next = [item, ...saves];
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
     navigate(`/career/${item.id}`);
   };
   const openSave = (item: CareerSave): void => {
@@ -159,7 +170,7 @@ function App(): JSX.Element {
       return;
     const next = saves.filter((item) => item.id !== saveId);
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
     notify("Career save deleted.");
   };
   const submitApproachFor = (
@@ -186,7 +197,7 @@ function App(): JSX.Element {
     );
     const next = saves.map((item) => (item.id === saveId ? result.save : item));
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
   };
   const submitOffer = (saveId: string, player: Player): void =>
     submitApproachFor(saveId, player, "transfer");
@@ -220,7 +231,7 @@ function App(): JSX.Element {
         : item,
     );
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
     notify(`${player.name} renewed for three seasons.`);
   };
   const updateTraining = (
@@ -231,7 +242,7 @@ function App(): JSX.Element {
       item.id === saveId ? { ...item, trainingIntensity } : item,
     );
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
     notify(`${trainingIntensity} training selected.`);
   };
   const updateTactic = (saveId: string, tacticalStyle: TacticalStyle): void => {
@@ -239,7 +250,7 @@ function App(): JSX.Element {
       item.id === saveId ? { ...item, tacticalStyle } : item,
     );
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
     notify(`${tacticalStyle} tactic selected.`);
   };
   const hireCoach = (saveId: string, coach: import("./types").Coach): void => {
@@ -270,7 +281,7 @@ function App(): JSX.Element {
         : item,
     );
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
     notify(`${coach.name} appointed as head coach.`);
   };
   const acceptExternalCoachOffer = (saveId: string, offer: CoachOffer): void => {
@@ -280,7 +291,7 @@ function App(): JSX.Element {
     const updated = applyAcceptedCoachOffer(save, offer, careerClubs);
     const next = saves.map((item) => (item.id === saveId ? updated : item));
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
     notify(`${save.coach.name} accepted the offer.`);
   };
   const declineExternalCoachOffer = (saveId: string, offer: CoachOffer): void => {
@@ -295,7 +306,7 @@ function App(): JSX.Element {
         : item,
     );
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
     notify("Coach offer declined.");
   };
   const updateDifficulty = (
@@ -306,7 +317,7 @@ function App(): JSX.Element {
       item.id === saveId ? { ...item, difficulty } : item,
     );
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
     notify(`Difficulty set to ${difficulty}.`);
   };
   const updateTransferStrictness = (
@@ -317,7 +328,7 @@ function App(): JSX.Element {
       item.id === saveId ? { ...item, transferStrictness } : item,
     );
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
     notify(`Transfer strictness set to ${transferStrictness}.`);
   };
   const updateStartingXI = (saveId: string, player: Player): void => {
@@ -350,7 +361,7 @@ function App(): JSX.Element {
       item.id === saveId ? { ...item, startingXI } : item,
     );
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
   };
   const suggestXI = (saveId: string): void => {
     const save = saves.find((item) => item.id === saveId);
@@ -364,7 +375,7 @@ function App(): JSX.Element {
       item.id === saveId ? { ...item, startingXI } : item,
     );
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
     notify("Best available XI selected.");
   };
   const setTransferListing = (
@@ -387,7 +398,7 @@ function App(): JSX.Element {
         : item,
     );
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
     notify(
       transferListing
         ? `${player.name} listed for ${listing === "sale" ? "transfer" : "loan"}.`
@@ -412,7 +423,7 @@ function App(): JSX.Element {
       item.id === saveId ? result.save : item,
     );
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
     notify(`${player.name} released from the club.`);
   };
   const assignStartingSlot = (
@@ -438,7 +449,7 @@ function App(): JSX.Element {
       item.id === saveId ? { ...item, startingXI: result.startingXI! } : item,
     );
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
     notify(
       playerId
         ? `Starting ${position} updated.`
@@ -461,7 +472,7 @@ function App(): JSX.Element {
         : item,
     );
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
     notify(`${formation} selected — starting XI rebuilt.`);
   };
   const promoteYouth = (saveId: string, youth: YouthPlayer): void => {
@@ -482,7 +493,7 @@ function App(): JSX.Element {
         : item,
     );
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
     notify(`${youth.name} promoted to the first team.`);
   };
   const respondToOffer = (
@@ -510,7 +521,7 @@ function App(): JSX.Element {
     };
     const next = saves.map((item) => (item.id === saveId ? result.save : item));
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
     const player = result.save.players.find(
       (item) => item.id === offer.playerId,
     );
@@ -570,7 +581,7 @@ function App(): JSX.Element {
         : item,
     );
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
     notify(
       advanced.seasonEnded
         ? `${save.season} complete. Welcome to ${advanced.save.season}.`
@@ -582,7 +593,7 @@ function App(): JSX.Element {
       item.id === saveId ? { ...item, economy } : item,
     );
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
   };
 
   const requestLoan = (saveId: string, amount: number, termWeeks: number, interestRatePercent: number): void => {
@@ -597,7 +608,7 @@ function App(): JSX.Element {
     );
     const next = saves.map((item) => (item.id === saveId ? updated : item));
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
     notify(`Loan of £${amount}m received over ${termWeeks} weeks.`);
   };
 
@@ -618,7 +629,7 @@ function App(): JSX.Element {
     );
     const next = saves.map((item) => (item.id === saveId ? updated : item));
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
     notify(`Loan repayment of £${repayment}m made.`);
   };
 
@@ -634,7 +645,7 @@ function App(): JSX.Element {
         : item,
     );
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
     notify(`Briefing dismissed.`);
   };
 
@@ -663,7 +674,7 @@ function App(): JSX.Element {
         : item,
     );
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
     notify("Stadium capacity increased.");
   };
   const assignScout = (
@@ -687,7 +698,7 @@ function App(): JSX.Element {
         : item,
     );
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
   };
   const hireScout = (saveId: string, scout: Scout): void => {
     const save = saves.find((item) => item.id === saveId);
@@ -717,7 +728,7 @@ function App(): JSX.Element {
         : item,
     );
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
     notify(`${scout.name} joined the scouting department.`);
   };
   const fireScout = (saveId: string, scoutId: string): void => {
@@ -739,7 +750,7 @@ function App(): JSX.Element {
         : item,
     );
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
     notify(`${scout.name} left the scouting department.`);
   };
   const ignoreScoutTarget = (saveId: string, player: Player): void => {
@@ -756,7 +767,7 @@ function App(): JSX.Element {
         : item,
     );
     setSaves(next);
-    saveCareers(next);
+    persistSaves(next);
     notify(`${player.name} removed from scouting reports.`);
   };
   const exportSaves = (): void => {
@@ -778,7 +789,7 @@ function App(): JSX.Element {
         if (!Array.isArray(imported)) throw new Error("Invalid save file");
         const normalized = imported.map(normalizeCareerSave);
         setSaves(normalized);
-        saveCareers(normalized);
+        persistSaves(normalized);
         notify(`${imported.length} career saves imported.`);
       } catch {
         notify("That save file could not be imported.");

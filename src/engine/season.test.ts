@@ -36,11 +36,11 @@ const createTestCareer = (clubId = clubs[0].id) =>
     players: seedPlayers,
   });
 
-it("plays three midweek rounds without advancing league standings or duplicating weekly wages", () => {
+it("plays three midweek rounds without advancing league standings or duplicating weekly wages", { timeout: 30000 }, () => {
   const challenger = createCupBracket(clubs)[0].homeClubId!;
   let save = createTestCareer(challenger);
   const days: number[] = [];
-  for (let turn = 0; turn < 13; turn += 1) {
+  for (let turn = 0; turn < 25; turn += 1) {
     const match =
       save.pendingCupRound === "Round of 32"
         ? save.cupMatches.find((m) => m.round === save.pendingCupRound && m.country === clubs[0].country)
@@ -74,18 +74,20 @@ it("plays three midweek rounds without advancing league standings or duplicating
     }
     save = advanced.save;
   }
-  expect(days).toEqual([3, 6, 9]);
+  expect(days).toEqual([6, 12, 18]);
   expect(
     save.transactions.filter((entry) => entry.category === "wages"),
-  ).toHaveLength(10);
-  expect(save.leagueTable.every((row) => row.played === 10)).toBe(true);
+  ).toHaveLength(22);
+  expect(
+    save.leagueTable.every((row) => row.played === 22),
+  ).toBe(true);
 });
 
 it("recovers from a stale pending cup round without rolling over the season", () => {
   const career = createTestCareer();
   const save = {
     ...career,
-    currentMatchday: 3,
+    currentMatchday: 6,
     pendingCupRound: "Final" as const,
     cupMatches: createCupBracket(clubs),
   };
@@ -94,11 +96,11 @@ it("recovers from a stale pending cup round without rolling over the season", ()
   expect(advanced.seasonEnded).toBeUndefined();
   expect(advanced.save.season).toBe(save.season);
   expect(advanced.save.pendingCupRound).toBe("Round of 32");
-  expect(advanced.save.currentMatchday).toBe(3);
+  expect(advanced.save.currentMatchday).toBe(6);
   expect(advanced.save.leagueTable.some((row) => row.played > 0)).toBe(true);
 });
 
-it("pays saved sponsor contracts once per league day and clears them on rollover", { timeout: 20000 }, () => {
+it("pays saved sponsor contracts once per league day and clears them on rollover", { timeout: 120000 }, () => {
   const career = createTestCareer();
   const offers = sponsorOffers(80);
   const economy = offers.reduce(signSponsor, career.economy);

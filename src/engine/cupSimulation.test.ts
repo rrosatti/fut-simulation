@@ -66,8 +66,8 @@ it("advances every winner through the final exactly once", () => {
 describe("cup scheduling and winner propagation", () => {
   it("schedules the first ready round only once its minimum day is reached", () => {
     const bracket = createCupBracket(clubs, "England");
-    expect(cupAfterMatchday(bracket, 2, engClubs)).toBeUndefined();
-    expect(cupAfterMatchday(bracket, 3, engClubs)).toBe("Round of 32");
+    expect(cupAfterMatchday(bracket, 5, engClubs)).toBeUndefined();
+    expect(cupAfterMatchday(bracket, 6, engClubs)).toBe("Round of 32");
   });
 
   it("keeps placeholders intact when winners are missing and fills them when known", () => {
@@ -92,8 +92,8 @@ describe("cup scheduling and winner propagation", () => {
     expect(firstR16?.awayClubId).toBe(withR32Winners[1].homeClubId);
     expect(firstR16?.awayLabel).toBeUndefined();
     expect(findReadyCupRound(next, engClubs)).toBe("Round of 16");
-    expect(cupAfterMatchday(next, 5, engClubs)).toBeUndefined();
-    expect(cupAfterMatchday(next, 6, engClubs)).toBe("Round of 16");
+    expect(cupAfterMatchday(next, 11, engClubs)).toBeUndefined();
+    expect(cupAfterMatchday(next, 12, engClubs)).toBe("Round of 16");
     const firstQF = next.find(
       (match) => match.round === "Quarter-final" && match.country === "England",
     );
@@ -119,12 +119,12 @@ describe("cup scheduling and winner propagation", () => {
           : match,
       );
     expect(findReadyCupRound(broken, engClubs)).toBeUndefined();
-    expect(cupAfterMatchday(broken, 9, engClubs)).toBeUndefined();
+    expect(cupAfterMatchday(broken, 11, engClubs)).toBeUndefined();
     expect(simulateCupRound(broken, engClubs)).toBe(broken);
 
     const repaired = propagateCupWinners(broken);
     expect(findReadyCupRound(repaired, engClubs)).toBe("Round of 16");
-    expect(cupAfterMatchday(repaired, 9, engClubs)).toBe("Round of 16");
+    expect(cupAfterMatchday(repaired, 12, engClubs)).toBe("Round of 16");
   });
 
   it("uses an injected play callback and advances the bracket", () => {
